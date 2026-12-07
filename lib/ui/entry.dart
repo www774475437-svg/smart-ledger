@@ -835,7 +835,7 @@ class _QuickSheetState extends State<_QuickSheet> {
                 label: tr('سجّل الآن'),
                 icon: Icons.check_rounded,
                 color: u?.dir == null ? null : (u!.dir! > 0 ? kGreen : kRed),
-                onTap: ((u?.ready ?? false) && (u!.account != null || u!.choices.isEmpty)) ? _write : null,
+                onTap: ((u?.ready ?? false) && (u!.account != null || u.choices.isEmpty)) ? _write : null,
               ),
             ),
             SizedBox(width: 10),

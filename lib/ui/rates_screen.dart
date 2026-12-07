@@ -133,9 +133,9 @@ class _RatesScreenState extends State<RatesScreen> {
             Padding(
               padding: EdgeInsets.fromLTRB(26, 0, 26, 0),
               child: Text(
-                '${r.fetchedAt == 0 ? tr('لم تُجلب الأسعار بعد.') : tr('آخر تحديث من الإنترنت: {0} {1}.', [dateText(DateTime.fromMillisecondsSinceEpoch(r.fetchedAt)), timeText(DateTime.fromMillisecondsSinceEpoch(r.fetchedAt))])}'
-                tr('\nالريال اليمني له سعر في صنعاء وآخر في عدن، فاكتب السعر الذي تتعامل به بالضغط عليه.')
-                tr('\nهذه الأسعار للعرض فقط، ولا تغيّر شيئًا من حساباتك.'),
+                '${r.fetchedAt == 0 ? tr('لم تُجلب الأسعار بعد.') : tr('آخر تحديث من الإنترنت: {0} {1}.', [dateText(DateTime.fromMillisecondsSinceEpoch(r.fetchedAt)), timeText(DateTime.fromMillisecondsSinceEpoch(r.fetchedAt))])}' +
+                    tr('\nالريال اليمني له سعر في صنعاء وآخر في عدن، فاكتب السعر الذي تتعامل به بالضغط عليه.') +
+                    tr('\nهذه الأسعار للعرض فقط، ولا تغيّر شيئًا من حساباتك.'),
                 style: TextStyle(color: mutedOf(context), height: 1.7, fontSize: 12.5),
               ),
             ),
