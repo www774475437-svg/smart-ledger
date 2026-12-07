@@ -631,6 +631,22 @@ class _QuickSheetState extends State<_QuickSheet> {
 
   bool _writing = false;
 
+  void _write() {
+    final u = _u;
+    if (u == null || !u.ready) return;
+    final l = Ledger.I;
+    final acc = u.account ?? l.findByName(u.name) ?? l.addAccount(u.name);
+    final cur = u.cur ?? acc.cur;
+    l.addEntry(acc: acc.id, amount: u.amount!, dir: u.dir!, cur: cur, note: u.note);
+    HapticFeedback.mediumImpact();
+    final b = l.balances(acc.id)[cur] ?? 0;
+    toast(context, 'سُجّل لـ${acc.name} • ${b == 0 ? 'الحساب خالص' : '${balanceWords(b)} ${money(b.abs())} $cur'}');
+    // straight to that account's statement, to see the line landed in the right place
+    final nav = Navigator.of(context);
+    nav.pop();
+    nav.push(MaterialPageRoute(builder: (_) => StatementScreen(accId: acc.id)));
+  }
+
   /// He speaks the line; the words are written in the box (with the strong recognition, when he chose it).
   Future<void> _mic() async {
     final l = Ledger.I;
