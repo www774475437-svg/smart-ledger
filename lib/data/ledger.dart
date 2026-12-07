@@ -359,7 +359,7 @@ class Ledger extends ChangeNotifier {
         case 2:
           return a.name.compareTo(b.name);
         default:
-          return lastMove(b).compareTo(lastMove(a));
+          return lastMove(b.id).compareTo(lastMove(a.id));
       }
     });
     return l;

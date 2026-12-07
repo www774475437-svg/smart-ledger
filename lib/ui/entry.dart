@@ -831,7 +831,7 @@ class _TransferScreenState extends State<TransferScreen> {
           icon: Icons.swap_horiz_rounded,
           onTap: ok
               ? () {
-                  l.transfer(from: _from!.id, to: _to!.id, amount: (v! * 100).roundToDouble() / 100, cur: _cur, note: _note.text, date: _date.millisecondsSinceEpoch);
+                  l.transfer(from: _from!.id, to: _to!.id, amount: (v * 100).roundToDouble() / 100, cur: _cur, note: _note.text, date: _date.millisecondsSinceEpoch);
                   toast(context, 'تم التحويل من ${_from!.name} إلى ${_to!.name}');
                   Navigator.pop(context);
                 }

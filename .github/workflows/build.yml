@@ -51,6 +51,7 @@ jobs:
       - name: Create Android project
         run: |
           flutter create --org com.abualathari --project-name smart_ledger --platforms android .
+          rm -rf test
           pip install pillow --break-system-packages -q || pip install pillow -q
           KEY_PATH=$HOME/.ledger-key/release.jks KEY_PASS=$(cat ~/.ledger-key/pass) python3 tool/patch_android.py
 
@@ -88,6 +89,7 @@ jobs:
       - name: Create web project
         run: |
           flutter create --org com.abualathari --project-name smart_ledger --platforms web .
+          rm -rf test
           pip install pillow --break-system-packages -q || pip install pillow -q
           python3 tool/patch_web.py
 
