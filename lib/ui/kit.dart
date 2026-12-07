@@ -559,12 +559,12 @@ class IconSquare extends StatelessWidget {
   const IconSquare(this.icon, {super.key, this.color, this.size = 34});
   @override
   Widget build(BuildContext context) {
-    final c = color ?? toneOf(context);
+    final c = color ?? kGoldDeep;
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: c.withValues(alpha: isDark(context) ? 0.18 : 0.12), borderRadius: BorderRadius.circular(size * 0.3)),
-      child: Icon(icon, color: c, size: size * 0.58),
+      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(size * 0.24)),
+      child: Icon(icon, color: Colors.white, size: size * 0.6),
     );
   }
 }
@@ -701,17 +701,17 @@ class SoftButton extends StatelessWidget {
     final List<Color> faces;
     final Color ink;
     if (color != null) {
-      faces = [Color.lerp(color, Colors.white, 0.10)!, color!];
+      faces = [color!, color!];
       ink = Colors.white;
     } else if (soft) {
       faces = dark
-          ? [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.08)]
-          : [Colors.white.withValues(alpha: 0.92), Colors.white.withValues(alpha: 0.72)];
+          ? [const Color(0xFF2C2C2E), const Color(0xFF2C2C2E)]
+          : [Colors.white, Colors.white];
       ink = inkOf(context);
     } else {
       faces = dark
-          ? [const Color(0xFFF6F4EF), const Color(0xFFE6E2DA)]
-          : [const Color(0xFF332B20), const Color(0xFF1F1B14)];
+          ? [const Color(0xFFF2F2F2), const Color(0xFFF2F2F2)]
+          : [const Color(0xFF1F1B14), const Color(0xFF1F1B14)];
       ink = dark ? Colors.black : Colors.white;
     }
     final off = onTap == null;
@@ -721,7 +721,7 @@ class SoftButton extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: r,
-            boxShadow: [BoxShadow(color: (color ?? Colors.black).withValues(alpha: dark ? 0.25 : 0.14), blurRadius: 16, offset: const Offset(0, 5))],
+            boxShadow: soft && !dark ? const [BoxShadow(color: Color(0x0F000000), blurRadius: 6, offset: Offset(0, 1))] : null,
           ),
           child: ClipRRect(
             borderRadius: r,
@@ -733,7 +733,7 @@ class SoftButton extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: r,
                     gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: faces),
-                    border: Border.all(color: Colors.white.withValues(alpha: soft && !dark ? 0.95 : 0.22), width: 1),
+                    border: soft ? Border.all(color: dark ? Colors.white12 : const Color(0x14000000), width: 0.8) : null,
                   ),
                   child: InkWell(
                     borderRadius: r,

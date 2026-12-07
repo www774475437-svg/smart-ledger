@@ -266,7 +266,7 @@ class _TotalsCard extends StatelessWidget {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(icon, size: 16, color: c),
               const SizedBox(width: 4),
-              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: dark ? Colors.white70 : const Color(0xFF6B5A33))),
+              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: mutedOf(context))),
             ]),
             const SizedBox(height: 4),
             FittedBox(fit: BoxFit.scaleDown, child: Text(money(v), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c))),
@@ -278,13 +278,8 @@ class _TotalsCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: dark ? [const Color(0xFF2B2416), const Color(0xFF1A160E)] : [const Color(0xFFFFF8E6), const Color(0xFFF6E7C1)],
-          ),
-          border: Border.all(color: kGold.withValues(alpha: dark ? 0.35 : 0.45)),
-          boxShadow: dark ? null : [BoxShadow(color: kGold.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 6))],
+          color: Theme.of(context).colorScheme.surface,
+          border: Border.all(color: kGold.withValues(alpha: 0.45), width: 1),
         ),
         child: curs.isEmpty
             ? Row(children: [

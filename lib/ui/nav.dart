@@ -60,17 +60,13 @@ class _NavBarState extends State<NavBar> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: kGoldDeep.withValues(alpha: 0.38), blurRadius: 18, offset: const Offset(0, 6))],
+                boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 10, offset: Offset(0, 3))],
               ),
               child: Material(
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: Ink(
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                        begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE6C878), Color(0xFFB68B32)]),
-                  ),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: kGoldDeep),
                   child: InkWell(
                     customBorder: const CircleBorder(),
                     onTap: () {
@@ -279,19 +275,11 @@ class _DropPainter extends CustomPainter {
                 : [Colors.white.withValues(alpha: 0.98 * t), Colors.white.withValues(alpha: 0.72 * t)],
           ).createShader(Offset.zero & s));
     canvas.drawRRect(
-        rr.deflate(0.9),
+        rr.deflate(0.5),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.8
-          ..shader = SweepGradient(colors: [
-            Colors.white.withValues(alpha: t),
-            const Color(0xFF8FD0FF).withValues(alpha: 0.85 * t),
-            Colors.white.withValues(alpha: t),
-            const Color(0xFFFFB7DA).withValues(alpha: 0.75 * t),
-            Colors.white.withValues(alpha: t),
-            const Color(0xFFFFE19A).withValues(alpha: 0.85 * t),
-            Colors.white.withValues(alpha: t),
-          ]).createShader(Offset.zero & s));
+          ..strokeWidth = 1
+          ..color = (dark ? Colors.white : Colors.black).withValues(alpha: 0.08 * t));
     final hi = RRect.fromRectAndRadius(Rect.fromLTWH(s.width * 0.2, 3, s.width * 0.6, s.height * 0.22), Radius.circular(s.height * 0.11));
     canvas.drawRRect(
         hi,
