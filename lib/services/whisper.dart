@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+import '../l10n/tr.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as so;
 
 /// The strong speech recognition that runs inside the phone with no internet: OpenAI's Whisper
@@ -134,7 +135,7 @@ class Whisper {
 
   /// Opens the microphone. Returns a message when it cannot.
   Future<String?> start() async {
-    if (!await _rec.hasPermission()) return 'اسمح للتطبيق باستخدام الميكروفون من إعدادات الجوال';
+    if (!await _rec.hasPermission()) return tr('اسمح للتطبيق باستخدام الميكروفون من إعدادات الجوال');
     _buf.clear();
     try {
       final s = await _rec.startStream(const RecordConfig(encoder: AudioEncoder.pcm16bits, sampleRate: 16000, numChannels: 1));
@@ -142,7 +143,7 @@ class Whisper {
       recording = true;
       return null;
     } catch (_) {
-      return 'تعذّر فتح الميكروفون';
+      return tr('تعذّر فتح الميكروفون');
     }
   }
 

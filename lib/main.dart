@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -10,16 +11,29 @@ import 'ui/entry.dart';
 import 'ui/kit.dart';
 import 'ui/lock.dart';
 import 'ui/nav.dart';
+import 'ui/rates_screen.dart';
 import 'ui/reminders.dart';
 import 'ui/reports.dart';
 import 'ui/settings.dart';
+import 'ui/statement.dart';
 import 'ui/welcome.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Ledger.I.load();
   if (!Ledger.I.welcomed && Ledger.I.entries.isNotEmpty) Ledger.I.welcomed = true;
-  Rates.I.load();
+  // the website opened with «?shot=accounts&lang=en»: a made-up book, opened on one screen, to take
+  // the pictures shown on the welcome pages
+  await Rates.I.load();
+  final q = kIsWeb ? Uri.base.queryParameters : const <String, String>{};
+  if (q['shot'] != null) {
+    kShot = q['shot'];
+    Ledger.I.fillDemo(q['lang'] ?? 'ar');
+    Ledger.I.themeMode = q['dark'] == '1' ? 2 : 1;
+    Rates.I.setManual('ريال سعودي', 3.75);
+    Rates.I.setManual('ريال يمني', 530);
+    Ledger.I.showIn = 'دولار';
+  }
   runApp(const LedgerApp());
 }
 
@@ -70,6 +84,9 @@ class LedgerApp extends StatelessWidget {
   }
 }
 
+/// The screen the website opens on when it takes a picture for the welcome pages.
+String? kShot;
+
 class RootNav extends StatefulWidget {
   const RootNav({super.key});
   @override
@@ -77,9 +94,32 @@ class RootNav extends StatefulWidget {
 }
 
 class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
-  int _i = 0;
+  int _i = const {'reports': 1, 'reminders': 2, 'settings': 3}[kShot] ?? 0;
   bool _small = false;
   late final AnimationController _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: 1);
+
+  @override
+  void initState() {
+    super.initState();
+    if (kShot != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openShot());
+  }
+
+  /// For the pictures: opens the screen asked for over the book.
+  void _openShot() {
+    final l = Ledger.I;
+    final na = l.accounts.firstWhere((a) => a.name == tr('ناصر'), orElse: () => l.accounts.first);
+    final nav = Navigator.of(context);
+    switch (kShot) {
+      case 'statement':
+        nav.push(MaterialPageRoute(builder: (_) => StatementScreen(accId: na.id)));
+      case 'entry':
+        nav.push(MaterialPageRoute(builder: (_) => EntryScreen(acc: na, dir: kOwedToMe)));
+      case 'quick':
+        openQuick(context, text: tr('عند ناصر 50 دولار حق الباقة'));
+      case 'rates':
+        nav.push(MaterialPageRoute(builder: (_) => const RatesScreen()));
+    }
+  }
 
   void _show(int i) {
     if (i == _i) {

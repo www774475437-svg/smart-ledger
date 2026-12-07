@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/ledger.dart';
+import '../l10n/tr.dart';
 
 /// One line of a statement as it is written out: the line itself and the balance after it.
 class StatementLine {
@@ -45,29 +46,35 @@ const _red = PdfColor.fromInt(0xFFC23B3B);
 const _head = PdfColor.fromInt(0xFFF3ECDC);
 const _line = PdfColor.fromInt(0xFFD9D2C3);
 
-pw.Widget _t(String s, {double size = 10.5, bool bold = false, PdfColor? color, pw.TextAlign align = pw.TextAlign.right}) => pw.Text(s,
-    textDirection: pw.TextDirection.rtl,
-    textAlign: align,
+/// PDF files are written in Arabic or in a language of Latin letters (their font carries no others);
+/// any other language of the app gets them in English.
+String get _pl => const ['ar', 'en', 'tr', 'fr', 'id'].contains(Ledger.I.lang) ? Ledger.I.lang : 'en';
+bool get _prtl => _pl == 'ar';
+pw.TextDirection get _pdir => _prtl ? pw.TextDirection.rtl : pw.TextDirection.ltr;
+
+pw.Widget _t(String s, {double size = 10.5, bool bold = false, PdfColor? color, pw.TextAlign? align}) => pw.Text(s,
+    textDirection: _pdir,
+    textAlign: align ?? (_prtl ? pw.TextAlign.right : pw.TextAlign.left),
     style: pw.TextStyle(font: bold ? _bold : _reg, fontSize: size, color: color ?? PdfColors.black));
 
 pw.Widget _cell(String s, {bool bold = false, PdfColor? color, bool center = false, PdfColor? bg}) => pw.Container(
       color: bg,
       padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-      child: _t(s, bold: bold, color: color, align: center ? pw.TextAlign.center : pw.TextAlign.right),
+      child: _t(s, bold: bold, color: color, align: center ? pw.TextAlign.center : null),
     );
 
 /// A table whose columns are given right to left, as they are read; it is laid out left to right.
 pw.Widget _table(List<String> heads, List<List<pw.Widget>> rows, Map<int, pw.TableColumnWidth> widths) {
   final n = heads.length;
-  final w = <int, pw.TableColumnWidth>{for (final e in widths.entries) n - 1 - e.key: e.value};
+  final w = _prtl ? <int, pw.TableColumnWidth>{for (final e in widths.entries) n - 1 - e.key: e.value} : widths;
   return pw.Directionality(
     textDirection: pw.TextDirection.ltr,
     child: pw.Table(
       border: pw.TableBorder.all(color: _line, width: 0.6),
       columnWidths: w,
       children: [
-        pw.TableRow(children: [for (final h in heads.reversed) _cell(h, bold: true, center: true, bg: _head)]),
-        for (final r in rows) pw.TableRow(children: r.reversed.toList()),
+        pw.TableRow(children: [for (final h in (_prtl ? heads.reversed : heads)) _cell(h, bold: true, center: true, bg: _head)]),
+        for (final r in rows) pw.TableRow(children: _prtl ? r.reversed.toList() : r),
       ],
     ),
   );
@@ -77,13 +84,13 @@ pw.Widget _footer(pw.Context c) {
   final now = DateTime.now();
   final owner = Ledger.I.ownerName.trim();
   return pw.Container(
-    padding: const pw.EdgeInsets.only(top: 6),
-    decoration: const pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _line, width: 0.6))),
+    padding: pw.EdgeInsets.only(top: 6),
+    decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _line, width: 0.6))),
     child: pw.Directionality(
       textDirection: pw.TextDirection.ltr,
       child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
         _t('${c.pageNumber} / ${c.pagesCount}   ${dateText(now)}', size: 8.5, color: PdfColors.grey700, align: pw.TextAlign.left),
-        _t(owner.isEmpty ? 'دفتر الحسابات الذكي' : '$owner  •  دفتر الحسابات الذكي', size: 8.5, color: PdfColors.grey700),
+        _t(owner.isEmpty ? tr('دفتر الحسابات الذكي') : tr('{0}  •  دفتر الحسابات الذكي', [owner]), size: 8.5, color: PdfColors.grey700),
       ]),
     ),
   );
@@ -104,19 +111,20 @@ pw.Widget _title(String title, String sub) => pw.Container(
 Future<Uint8List> statementPdf(Account a, {int? from, int? to}) async {
   await _fonts();
   final l = Ledger.I;
+  trLangOverride = _pl;
   final doc = pw.Document(theme: pw.ThemeData.withFont(base: _reg, bold: _bold));
   final curs = l.entriesOf(a.id).map((e) => e.cur).toSet().toList();
   final period = (from == null && to == null)
-      ? 'كل الحركات'
-      : 'من ${from == null ? 'البداية' : dateText(DateTime.fromMillisecondsSinceEpoch(from))} إلى ${dateText(DateTime.fromMillisecondsSinceEpoch(to ?? DateTime.now().millisecondsSinceEpoch))}';
+      ? tr('كل الحركات')
+      : tr('من {0} إلى {1}', [from == null ? tr('البداية') : dateText(DateTime.fromMillisecondsSinceEpoch(from)), dateText(DateTime.fromMillisecondsSinceEpoch(to ?? DateTime.now().millisecondsSinceEpoch))]);
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.fromLTRB(28, 28, 28, 24),
-    textDirection: pw.TextDirection.rtl,
+    textDirection: _pdir,
     footer: _footer,
     build: (c) {
-      final out = <pw.Widget>[_title('كشف حساب: ${a.name}', period)];
-      if (curs.isEmpty) out.add(_t('لا توجد حركات في هذا الحساب.', align: pw.TextAlign.center));
+      final out = <pw.Widget>[_title(tr('كشف حساب: {0}', [a.name]), period)];
+      if (curs.isEmpty) out.add(_t(tr('لا توجد حركات في هذا الحساب.'), align: pw.TextAlign.center));
       for (final cur in curs) {
         final lines = statementLines(a.id, cur, from: from, to: to);
         if (lines.isEmpty) continue;
@@ -139,24 +147,24 @@ Future<Uint8List> statementPdf(Account a, {int? from, int? to}) async {
         }
         rows.add([
           _cell(''),
-          _cell('إجمالي العمليات', bold: true),
+          _cell(tr('إجمالي العمليات'), bold: true),
           _cell(money(toMe), center: true, bold: true, color: _green),
           _cell(money(iOwe), center: true, bold: true, color: _red),
           _cell(''),
         ]);
         final bal = lines.last.run;
-        if (curs.length > 1) out.add(pw.Padding(padding: const pw.EdgeInsets.only(bottom: 6, top: 6), child: _t('العملة: $cur', bold: true, size: 12)));
+        if (curs.length > 1) out.add(pw.Padding(padding: pw.EdgeInsets.only(bottom: 6, top: 6), child: _t(tr('العملة: {0}', [cur]), bold: true, size: 12)));
         out.add(_table(
-          ['التاريخ', 'التفاصيل', 'عنده لي', 'عندي له', 'الرصيد'],
+          [tr('التاريخ'), tr('التفاصيل'), tr('عنده لي'), tr('عندي له'), tr('الرصيد')],
           rows,
           {0: const pw.FixedColumnWidth(70), 1: const pw.FlexColumnWidth(3), 2: const pw.FixedColumnWidth(66), 3: const pw.FixedColumnWidth(66), 4: const pw.FixedColumnWidth(70)},
         ));
         out.add(pw.Container(
-          margin: const pw.EdgeInsets.only(top: 8, bottom: 14),
-          padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+          margin: pw.EdgeInsets.only(top: 8, bottom: 14),
+          padding: pw.EdgeInsets.symmetric(vertical: 8, horizontal: 12),
           decoration: pw.BoxDecoration(color: bal >= 0 ? const PdfColor.fromInt(0xFFE8F4EE) : const PdfColor.fromInt(0xFFF8E6E6), borderRadius: pw.BorderRadius.circular(6)),
           child: _t(
-              bal == 0 ? 'الرصيد: الحساب خالص' : 'الرصيد: ${bal > 0 ? 'عنده لي' : 'عندي له'} ${money(bal.abs())} $cur',
+              bal == 0 ? tr('الرصيد: الحساب خالص') : tr('الرصيد: {0} {1} {2}', [bal > 0 ? tr('عنده لي') : tr('عندي له'), money(bal.abs()), cur]),
               bold: true,
               size: 12,
               color: bal >= 0 ? _green : _red,
@@ -164,25 +172,32 @@ Future<Uint8List> statementPdf(Account a, {int? from, int? to}) async {
         ));
       }
       if (a.confirmedAt != null) {
-        out.add(_t('صادق الطرف الآخر على الرصيد بتاريخ ${dateText(DateTime.fromMillisecondsSinceEpoch(a.confirmedAt!))}${a.confirmedText == null ? '' : ': ${a.confirmedText}'}',
+        out.add(_t(tr('صادق الطرف الآخر على الرصيد بتاريخ {0}{1}', [dateText(DateTime.fromMillisecondsSinceEpoch(a.confirmedAt!)), a.confirmedText == null ? '' : ': ${a.confirmedText}']),
             size: 9.5, color: PdfColors.grey700));
       }
       return out;
     },
   ));
-  return doc.save();
+  try {
+    return await doc.save();
+  } finally {
+    trLangOverride = null;
+  }
 }
 
 /// A report of every account: balance per currency, with the totals at the end.
-Future<Uint8List> summaryPdf({String? groupId, String title = 'تقرير إجمالي المبالغ'}) async {
+Future<Uint8List> summaryPdf({String? groupId, String? groupTitle}) async {
+  trLangOverride = _pl;
+  final title = groupTitle == null ? tr('تقرير إجمالي المبالغ') : tr('تقرير مجموعة {0}', [groupTitle]);
   await _fonts();
   final l = Ledger.I;
+  trLangOverride = _pl;
   final doc = pw.Document(theme: pw.ThemeData.withFont(base: _reg, bold: _bold));
   final accs = l.accountsIn(groupId);
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.fromLTRB(28, 28, 28, 24),
-    textDirection: pw.TextDirection.rtl,
+    textDirection: _pdir,
     footer: _footer,
     build: (c) {
       final rows = <List<pw.Widget>>[];
@@ -202,41 +217,46 @@ Future<Uint8List> summaryPdf({String? groupId, String title = 'تقرير إجم
         }
       }
       final out = <pw.Widget>[
-        _title(title, '${groupId == null ? 'كل المجموعات' : (l.group(groupId)?.name ?? '')}  •  ${dateText(DateTime.now())}'),
-        _table(['م', 'الحساب', 'المجموعة', 'عنده لي', 'عندي له', 'العملة'], rows,
+        _title(title, '${groupId == null ? tr('كل المجموعات') : (l.group(groupId)?.name ?? '')}  •  ${dateText(DateTime.now())}'),
+        _table([tr('م'), tr('الحساب'), tr('المجموعة'), tr('عنده لي'), tr('عندي له'), tr('العملة')], rows,
             {0: const pw.FixedColumnWidth(26), 1: const pw.FlexColumnWidth(3), 2: const pw.FlexColumnWidth(1.4), 3: const pw.FixedColumnWidth(70), 4: const pw.FixedColumnWidth(70), 5: const pw.FixedColumnWidth(62)}),
         pw.SizedBox(height: 14),
       ];
       for (final t in l.totals(groupId: groupId).entries) {
         out.add(pw.Container(
-          margin: const pw.EdgeInsets.only(bottom: 6),
-          padding: const pw.EdgeInsets.symmetric(vertical: 7, horizontal: 12),
+          margin: pw.EdgeInsets.only(bottom: 6),
+          padding: pw.EdgeInsets.symmetric(vertical: 7, horizontal: 12),
           decoration: pw.BoxDecoration(color: _head, borderRadius: pw.BorderRadius.circular(6)),
-          child: _t('${t.key}:  عنده لي ${money(t.value.toMe)}   •   عندي له ${money(t.value.iOwe)}   •   الصافي ${money(t.value.net, sign: true)}',
+          child: _t(tr('{0}:  عنده لي {1}   •   عندي له {2}   •   الصافي {3}', [t.key, money(t.value.toMe), money(t.value.iOwe), money(t.value.net, sign: true)]),
               bold: true, size: 11, align: pw.TextAlign.center),
         ));
       }
       return out;
     },
   ));
-  return doc.save();
+  try {
+    return await doc.save();
+  } finally {
+    trLangOverride = null;
+  }
 }
 
 /// Every line of the book (or of one group) in one table, newest first.
 Future<Uint8List> allLinesPdf({String? groupId}) async {
   await _fonts();
   final l = Ledger.I;
+  trLangOverride = _pl;
   final doc = pw.Document(theme: pw.ThemeData.withFont(base: _reg, bold: _bold));
   final es = l.entries.where((e) => groupId == null || l.account(e.acc)?.groupId == groupId).toList()..sort((a, b) => b.date.compareTo(a.date));
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.fromLTRB(28, 28, 28, 24),
-    textDirection: pw.TextDirection.rtl,
+    margin: pw.EdgeInsets.fromLTRB(28, 28, 28, 24),
+    textDirection: _pdir,
     footer: _footer,
     build: (c) => [
-      _title('تقرير تفاصيل كل المبالغ', dateText(DateTime.now())),
+      _title(tr('تقرير تفاصيل كل المبالغ'), dateText(DateTime.now())),
       _table(
-        ['التاريخ', 'الحساب', 'التفاصيل', 'عنده لي', 'عندي له', 'العملة'],
+        [tr('التاريخ'), tr('الحساب'), tr('التفاصيل'), tr('عنده لي'), tr('عندي له'), tr('العملة')],
         [
           for (final e in es)
             [
@@ -252,7 +272,11 @@ Future<Uint8List> allLinesPdf({String? groupId}) async {
       ),
     ],
   ));
-  return doc.save();
+  try {
+    return await doc.save();
+  } finally {
+    trLangOverride = null;
+  }
 }
 
 Future<void> sharePdf(Uint8List bytes, String name) async {
@@ -265,7 +289,7 @@ Future<void> shareStatementCsv(Account a) async {
   final l = Ledger.I;
   final b = StringBuffer();
   String q(String s) => '"${s.replaceAll('"', '""')}"';
-  b.writeln([q('التاريخ'), q('الوقت'), q('التفاصيل'), q('عنده لي'), q('عندي له'), q('العملة'), q('الرصيد')].join(','));
+  b.writeln([q(tr('التاريخ')), q(tr('الوقت')), q(tr('التفاصيل')), q(tr('عنده لي')), q(tr('عندي له')), q(tr('العملة')), q(tr('الرصيد'))].join(','));
   for (final cur in l.entriesOf(a.id).map((e) => e.cur).toSet()) {
     for (final s in statementLines(a.id, cur)) {
       final d = DateTime.fromMillisecondsSinceEpoch(s.e.date);
@@ -281,28 +305,28 @@ Future<void> shareStatementCsv(Account a) async {
     }
   }
   final bytes = Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(b.toString())]);
-  final n = '${_safeName('كشف ${a.name}')}.csv';
+  final n = '${_safeName(tr('كشف {0}', [a.name]))}.csv';
   await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'text/csv', name: n)], fileNameOverrides: [n], subject: a.name);
 }
 
 /// The statement as words, to send in a message.
 String statementText(Account a, {int last = 15}) {
   final l = Ledger.I;
-  final b = StringBuffer('كشف حساب: ${a.name}\n');
+  final b = StringBuffer(tr('كشف حساب: {0}\n', [a.name]));
   for (final cur in l.entriesOf(a.id).map((e) => e.cur).toSet()) {
     final lines = statementLines(a.id, cur);
     if (lines.isEmpty) continue;
     b.writeln('');
-    if (lines.length > last) b.writeln('(آخر $last حركة من ${lines.length})');
+    if (lines.length > last) b.writeln(tr('(آخر {0} حركة من {1})', [last, lines.length]));
     for (final s in lines.skip(lines.length > last ? lines.length - last : 0)) {
       final d = DateTime.fromMillisecondsSinceEpoch(s.e.date);
-      b.writeln('${dateText(d)}  ${s.e.dir > 0 ? 'عنده لي' : 'عندي له'} ${money(s.e.amount)} $cur${s.e.note.isEmpty ? '' : ' - ${s.e.note}'}');
+      b.writeln('${dateText(d)}  ${s.e.dir > 0 ? tr('عنده لي') : tr('عندي له')} ${money(s.e.amount)} ${curName(cur)}${s.e.note.isEmpty ? '' : ' - ${s.e.note}'}');
     }
     final bal = lines.last.run;
-    b.writeln(bal == 0 ? 'الرصيد ($cur): الحساب خالص' : 'الرصيد ($cur): ${bal > 0 ? 'عنده لي' : 'عندي له'} ${money(bal.abs())}');
+    b.writeln(bal == 0 ? tr('الرصيد ({0}): الحساب خالص', [cur]) : tr('الرصيد ({0}): {1} {2}', [cur, bal > 0 ? tr('عنده لي') : tr('عندي له'), money(bal.abs())]));
   }
   final owner = l.ownerName.trim();
-  b.write('\n${owner.isEmpty ? '' : '$owner - '}دفتر الحسابات الذكي');
+  b.write(tr('\n{0}دفتر الحسابات الذكي', [owner.isEmpty ? '' : '$owner - ']));
   return b.toString();
 }
 
@@ -314,19 +338,19 @@ String? debtReminderText(Account a) {
   if (owed.isEmpty) return null;
   final now = DateTime.now().millisecondsSinceEpoch;
   final due = (l.reminders.where((r) => r.acc == a.id && !r.done).toList()..sort((x, y) => x.date.compareTo(y.date)));
-  final b = StringBuffer('السلام عليكم ورحمة الله وبركاته\n');
-  b.writeln('أخي ${a.name}، أرجو أن تكون بخير وعافية.');
+  final b = StringBuffer(tr('السلام عليكم ورحمة الله وبركاته\n'));
+  b.writeln(tr('أخي {0}، أرجو أن تكون بخير وعافية.', [a.name]));
   b.writeln('');
-  b.writeln('هذا تذكير لطيف بالحساب الذي بيننا، والباقي عندك:');
+  b.writeln(tr('هذا تذكير لطيف بالحساب الذي بيننا، والباقي عندك:'));
   for (final e in owed) {
     b.writeln('• ${money(e.value)} ${e.key}');
   }
   if (due.isNotEmpty) {
     final d = DateTime.fromMillisecondsSinceEpoch(due.first.date);
-    b.writeln(due.first.date < now ? 'وكان موعد السداد المتفق عليه ${dateText(d)}.' : 'وموعد السداد المتفق عليه ${dateText(d)}.');
+    b.writeln(due.first.date < now ? tr('وكان موعد السداد المتفق عليه {0}.', [dateText(d)]) : tr('وموعد السداد المتفق عليه {0}.', [dateText(d)]));
   }
   b.writeln('');
-  b.writeln('وإن كان عندك أي ملاحظة على الحساب فأخبرني، وجزاك الله خيرًا.');
+  b.writeln(tr('وإن كان عندك أي ملاحظة على الحساب فأخبرني، وجزاك الله خيرًا.'));
   b.writeln('');
   b.write('— — —\n');
   b.write(statementText(a, last: 8));
@@ -360,8 +384,8 @@ Future<void> shareBackup() async {
   j['photos'] = await Photos.all();
   final bytes = Uint8List.fromList(utf8.encode(jsonEncode(j)));
   final d = DateTime.now();
-  final n = 'نسخة دفتر الحسابات ${d.year}-${two(d.month)}-${two(d.day)}.json';
-  await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/json', name: n)], fileNameOverrides: [n], subject: 'نسخة دفتر الحسابات الذكي');
+  final n = tr('نسخة دفتر الحسابات {0}-{1}-{2}.json', [d.year, two(d.month), two(d.day)]);
+  await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/json', name: n)], fileNameOverrides: [n], subject: tr('نسخة دفتر الحسابات الذكي'));
   l.lastBackup = d.millisecondsSinceEpoch;
   l.savePrefs();
 }

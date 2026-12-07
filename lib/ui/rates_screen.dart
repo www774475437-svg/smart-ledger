@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/ledger.dart';
 import '../services/rates.dart';
+import '../l10n/tr.dart';
 import 'kit.dart';
 
 /// «سعر صرف اليوم»: the price of each of his currencies against the dollar (from the internet or
@@ -38,9 +39,9 @@ class _RatesScreenState extends State<RatesScreen> {
   Future<void> _edit(String cur) async {
     final r = Rates.I;
     final now = r.perDollar(cur);
-    final t = await askText(context, 'سعر $cur',
+    final t = await askText(context, tr('سعر {0}', [cur]),
         initial: r.isManual(cur) && now != null ? _plain(now).replaceAll(',', '') : '',
-        hint: 'كم $cur يساوي دولارًا واحدًا؟ اتركه فارغًا ليؤخذ من الإنترنت',
+        hint: tr('كم {0} يساوي دولارًا واحدًا؟ اتركه فارغًا ليؤخذ من الإنترنت', [cur]),
         type: const TextInputType.numberWithOptions(decimal: true));
     if (t == null) return;
     r.setManual(cur, double.tryParse(westDigits(t).replaceAll(',', '')));
@@ -50,16 +51,16 @@ class _RatesScreenState extends State<RatesScreen> {
   Widget build(BuildContext context) {
     final l = Ledger.I;
     return Scaffold(
-      appBar: AppBar(title: const Text('سعر صرف اليوم'), actions: [
+      appBar: AppBar(title: Text(tr('سعر صرف اليوم')), actions: [
         ListenableBuilder(
           listenable: Rates.I,
           builder: (_, __) => Rates.I.loading
-              ? const Padding(padding: EdgeInsets.all(14), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+              ? Padding(padding: EdgeInsets.all(14), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
               : IconButton(
-                  tooltip: 'تحديث',
+                  tooltip: tr('تحديث'),
                   onPressed: () async {
                     final ok = await Rates.I.refresh();
-                    if (context.mounted) toast(context, ok ? 'حُدّثت الأسعار' : 'تعذّر جلب الأسعار، تأكد من الإنترنت', bad: !ok);
+                    if (context.mounted) toast(context, ok ? tr('حُدّثت الأسعار') : tr('تعذّر جلب الأسعار، تأكد من الإنترنت'), bad: !ok);
                   },
                   icon: const Icon(Icons.refresh_rounded)),
         ),
@@ -70,11 +71,11 @@ class _RatesScreenState extends State<RatesScreen> {
           final r = Rates.I;
           final v = double.tryParse(westDigits(_amount.text).replaceAll(',', '')) ?? 0;
           final out = r.convert(v, _from, _to);
-          return ListView(padding: const EdgeInsets.only(top: 4, bottom: 40), children: [
+          return ListView(padding: EdgeInsets.only(top: 4, bottom: 40), children: [
             // the calculator
-            GroupCard(title: 'حاسبة التحويل', children: [
+            GroupCard(title: tr('حاسبة التحويل'), children: [
               Padding(
-                padding: const EdgeInsets.all(14),
+                padding: EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   TextField(
                     controller: _amount,
@@ -82,10 +83,10 @@ class _RatesScreenState extends State<RatesScreen> {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: toneOf(context)),
                   ),
-                  const SizedBox(height: 10),
-                  Text('من', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 6),
-                  Pills<String>(values: l.currencies, selected: _from, label: (c) => c, onChanged: (c) => setState(() => _from = c)),
+                  SizedBox(height: 10),
+                  Text(tr('من'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+                  SizedBox(height: 6),
+                  Pills<String>(values: l.currencies, selected: _from, label: curName, onChanged: (c) => setState(() => _from = c)),
                   Center(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -96,15 +97,15 @@ class _RatesScreenState extends State<RatesScreen> {
                           })),
                     ),
                   ),
-                  Text('إلى', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 6),
-                  Pills<String>(values: l.currencies, selected: _to, label: (c) => c, onChanged: (c) => setState(() => _to = c)),
-                  const SizedBox(height: 14),
+                  Text(tr('إلى'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+                  SizedBox(height: 6),
+                  Pills<String>(values: l.currencies, selected: _to, label: curName, onChanged: (c) => setState(() => _to = c)),
+                  SizedBox(height: 14),
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: EdgeInsets.all(14),
                     decoration: BoxDecoration(color: kGold.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(18)),
                     child: Text(
-                      out == null ? 'لا يُعرف سعر إحدى العملتين، اكتبه من القائمة في الأسفل' : '${money(v)} $_from = ${_plain(out)} $_to',
+                      out == null ? tr('لا يُعرف سعر إحدى العملتين، اكتبه من القائمة في الأسفل') : '${money(v)} $_from = ${_plain(out)} $_to',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: out == null ? 14 : 19, fontWeight: FontWeight.w800),
                     ),
@@ -114,14 +115,14 @@ class _RatesScreenState extends State<RatesScreen> {
             ]),
             // the prices
             GroupCard(
-              title: 'كم يساوي الدولار الواحد',
+              title: tr('كم يساوي الدولار الواحد'),
               children: [
                 for (final c in l.currencies)
                   ListTile(
                     leading: IconSquare(Icons.payments_rounded, color: r.isManual(c) ? kGoldDeep : null),
-                    title: Text(c, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    title: Text(curName(c), style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(
-                      r.isManual(c) ? 'سعر كتبته أنت' : (r.perDollar(c) == null ? 'غير معروف، اضغط لتكتبه' : 'من الإنترنت'),
+                      r.isManual(c) ? tr('سعر كتبته أنت') : (r.perDollar(c) == null ? tr('غير معروف، اضغط لتكتبه') : tr('من الإنترنت')),
                       style: TextStyle(fontSize: 12.5, color: r.isManual(c) ? kGoldDeep : mutedOf(context), fontWeight: FontWeight.w600),
                     ),
                     trailing: Text(r.perDollar(c) == null ? '—' : _plain(r.perDollar(c)!), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
@@ -130,11 +131,11 @@ class _RatesScreenState extends State<RatesScreen> {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(26, 0, 26, 0),
+              padding: EdgeInsets.fromLTRB(26, 0, 26, 0),
               child: Text(
-                '${r.fetchedAt == 0 ? 'لم تُجلب الأسعار بعد.' : 'آخر تحديث من الإنترنت: ${dateText(DateTime.fromMillisecondsSinceEpoch(r.fetchedAt))} ${timeText(DateTime.fromMillisecondsSinceEpoch(r.fetchedAt))}.'}'
-                '\nالريال اليمني له سعر في صنعاء وآخر في عدن، فاكتب السعر الذي تتعامل به بالضغط عليه.'
-                '\nهذه الأسعار للعرض فقط، ولا تغيّر شيئًا من حساباتك.',
+                '${r.fetchedAt == 0 ? tr('لم تُجلب الأسعار بعد.') : tr('آخر تحديث من الإنترنت: {0} {1}.', [dateText(DateTime.fromMillisecondsSinceEpoch(r.fetchedAt)), timeText(DateTime.fromMillisecondsSinceEpoch(r.fetchedAt))])}'
+                tr('\nالريال اليمني له سعر في صنعاء وآخر في عدن، فاكتب السعر الذي تتعامل به بالضغط عليه.')
+                tr('\nهذه الأسعار للعرض فقط، ولا تغيّر شيئًا من حساباتك.'),
                 style: TextStyle(color: mutedOf(context), height: 1.7, fontSize: 12.5),
               ),
             ),

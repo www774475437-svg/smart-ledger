@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import '../l10n/tr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// He is owed (عنده لي) is +1; he owes (عندي له) is -1.
@@ -218,6 +219,19 @@ class Ledger extends ChangeNotifier {
   bool welcomed = false;
   String lang = 'ar';
 
+  /// Changes the language of the app; the groups made by the app at first keep up with it.
+  void setLang(String v) {
+    const made = ['عام', 'موردين', 'عائلة'];
+    final before = {for (final k in made) tr(k): k};
+    lang = v;
+    for (final g in groups) {
+      final k = before[g.name];
+      if (k != null) g.name = tr(k);
+    }
+    savePrefs();
+    _changed();
+  }
+
   /// How he speaks a line: '' not chosen yet, 'system' the phone's own recognition, 'whisper' the strong one.
   String voiceMode = '';
 
@@ -258,7 +272,7 @@ class Ledger extends ChangeNotifier {
       } catch (_) {}
     }
     if (groups.isEmpty) {
-      groups.addAll([Group('g0', 'عام'), Group(newId(), 'موردين'), Group(newId(), 'عائلة')]);
+      groups.addAll([Group('g0', tr('عام')), Group(newId(), tr('موردين')), Group(newId(), tr('عائلة'))]);
     }
     _recount();
     loaded = true;
@@ -560,12 +574,13 @@ class Ledger extends ChangeNotifier {
     final ta = account(to)?.name ?? '';
     final n = note.trim();
     // what he takes from the first is owed to him by the second
-    addEntry(acc: from, amount: amount, dir: kIOwe, cur: cur, note: n.isEmpty ? 'تحويل إلى $ta' : '$n (تحويل إلى $ta)', date: date, link: link);
-    addEntry(acc: to, amount: amount, dir: kOwedToMe, cur: cur, note: n.isEmpty ? 'تحويل من $fa' : '$n (تحويل من $fa)', date: date, link: link);
+    addEntry(acc: from, amount: amount, dir: kIOwe, cur: cur, note: n.isEmpty ? tr('تحويل إلى {0}', [ta]) : tr('{0} (تحويل إلى {1})', [n, ta]), date: date, link: link);
+    addEntry(acc: to, amount: amount, dir: kOwedToMe, cur: cur, note: n.isEmpty ? tr('تحويل من {0}', [fa]) : tr('{0} (تحويل من {1})', [n, fa]), date: date, link: link);
   }
 
   /// Brings an account to nothing in every currency with one closing line each.
-  void settle(String acc, {String note = 'إغلاق الرصيد'}) {
+  void settle(String acc, {String? note}) {
+    note ??= tr('إغلاق الرصيد');
     for (final e in Map.of(balances(acc)).entries) {
       if (e.value == 0) continue;
       addEntry(acc: acc, amount: e.value.abs(), dir: e.value > 0 ? kIOwe : kOwedToMe, cur: e.key, note: note);
@@ -591,7 +606,7 @@ class Ledger extends ChangeNotifier {
     for (var i = 0; i < count; i++) {
       final d = DateTime(first.year, first.month + i * months, first.day, 9);
       final amt = i == count - 1 ? ((total - each * (count - 1)) * 100).roundToDouble() / 100 : each;
-      reminders.add(Reminder(id: newId(), acc: acc, date: d.millisecondsSinceEpoch, note: 'القسط ${i + 1} من $count', amount: amt, cur: cur, payDir: payDir, plan: plan));
+      reminders.add(Reminder(id: newId(), acc: acc, date: d.millisecondsSinceEpoch, note: tr('القسط {0} من {1}', [i + 1, count]), amount: amt, cur: cur, payDir: payDir, plan: plan));
     }
     _changed();
   }
@@ -599,7 +614,7 @@ class Ledger extends ChangeNotifier {
   /// The instalment was paid: its line is written in the account and the reminder is done.
   void payInstalment(Reminder r) {
     if (r.amount == null) return;
-    addEntry(acc: r.acc, amount: r.amount!, dir: r.payDir, cur: r.cur ?? defaultCur, note: r.note.isEmpty ? 'سداد قسط' : 'سداد ${r.note}');
+    addEntry(acc: r.acc, amount: r.amount!, dir: r.payDir, cur: r.cur ?? defaultCur, note: r.note.isEmpty ? tr('سداد قسط') : tr('سداد {0}', [r.note]));
     r.done = true;
     _changed();
   }
@@ -615,7 +630,7 @@ class Ledger extends ChangeNotifier {
       final j = jsonDecode(json) as Map<String, dynamic>;
       if (j['entries'] is! List || j['accounts'] is! List) return false;
       _fromJson(j, replace: replace);
-      if (groups.isEmpty) groups.add(Group('g0', 'عام'));
+      if (groups.isEmpty) groups.add(Group('g0', tr('عام')));
       _changed();
       return true;
     } catch (_) {
@@ -623,10 +638,50 @@ class Ledger extends ChangeNotifier {
     }
   }
 
+  /// Fills the book with a few made-up accounts, used only to take the pictures of the welcome pages
+  /// (the website opened with «?shot=»). Nothing of his is touched: that page has its own storage.
+  void fillDemo(String language) {
+    lang = language;
+    welcomed = true;
+    lockOn = false;
+    ownerName = '';
+    groups
+      ..clear()
+      ..addAll([Group('g0', tr('عام')), Group('g1', tr('موردين')), Group('g2', tr('عائلة'))]);
+    accounts.clear();
+    entries.clear();
+    reminders.clear();
+    final now = DateTime.now();
+    int ago(int days, [int h = 10]) => DateTime(now.year, now.month, now.day - days, h, 15).millisecondsSinceEpoch;
+    final mo = addAccount(tr('محمد أخي'), groupId: 'g2', cur: 'دولار');
+    final sa = addAccount(tr('صالح أخي'), groupId: 'g2', cur: 'دولار');
+    final na = addAccount(tr('ناصر'), groupId: 'g0', cur: 'دولار');
+    final ab = addAccount(tr('أبو جمعة'), groupId: 'g1', cur: 'ريال سعودي');
+    final kh = addAccount(tr('خالد المعزبي'), groupId: 'g0', cur: 'ريال يمني');
+    addEntry(acc: mo.id, amount: 1500, dir: kOwedToMe, cur: 'دولار', note: tr('سلفة'), date: ago(40));
+    addEntry(acc: mo.id, amount: 300, dir: kIOwe, cur: 'دولار', note: tr('سداد قسط'), date: ago(1));
+    addEntry(acc: sa.id, amount: 200, dir: kIOwe, cur: 'ريال سعودي', note: tr('حق باقة شهر'), date: ago(0, 9));
+    addEntry(acc: sa.id, amount: 35, dir: kIOwe, cur: 'دولار', note: tr('حق التلفون'), date: ago(3));
+    addEntry(acc: na.id, amount: 60, dir: kOwedToMe, cur: 'دولار', note: tr('حق باقة شهر'), date: ago(20));
+    addEntry(acc: na.id, amount: 360, dir: kIOwe, cur: 'دولار', note: tr('براج حق الشرايح'), date: ago(12));
+    addEntry(acc: na.id, amount: 300, dir: kOwedToMe, cur: 'دولار', note: tr('حق التلفون'), date: ago(6));
+    addEntry(acc: na.id, amount: 500, dir: kOwedToMe, cur: 'دولار', note: tr('حق التلفون'), date: ago(2));
+    addEntry(acc: na.id, amount: 50, dir: kOwedToMe, cur: 'دولار', note: tr('حق الباقة'), date: ago(0, 11));
+    addEntry(acc: ab.id, amount: 10, dir: kOwedToMe, cur: 'ريال سعودي', note: tr('حق الباقة'), date: ago(31));
+    addEntry(acc: kh.id, amount: 25000, dir: kOwedToMe, cur: 'ريال يمني', note: tr('حق الشرايح'), date: ago(5));
+    na.phone = '967700000000';
+    addInstalments(acc: mo.id, total: 1200, count: 6, first: DateTime(now.year, now.month, now.day - 30), cur: 'دولار', payDir: kIOwe);
+    for (final r in reminders.take(1)) {
+      r.done = true;
+    }
+    addReminder(ab.id, DateTime(now.year, now.month, now.day + 4, 9), tr('تحصيل 10 دولار'));
+    _changed();
+  }
+
   void wipe() {
     groups
       ..clear()
-      ..add(Group('g0', 'عام'));
+      ..add(Group('g0', tr('عام')));
     accounts.clear();
     entries.clear();
     reminders.clear();
@@ -696,7 +751,7 @@ String two(int n) => n.toString().padLeft(2, '0');
 String dateText(DateTime d) => '${two(d.day)}-${two(d.month)}-${d.year}';
 String timeText(DateTime d) => '${two(d.hour)}:${two(d.minute)}';
 
-const kMonths = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+List<String> get kMonths => [tr('يناير'), tr('فبراير'), tr('مارس'), tr('أبريل'), tr('مايو'), tr('يونيو'), tr('يوليو'), tr('أغسطس'), tr('سبتمبر'), tr('أكتوبر'), tr('نوفمبر'), tr('ديسمبر')];
 String monthText(DateTime d) => '${kMonths[d.month - 1]} ${d.year}';
 
 /// «اليوم»، «أمس»، «قبل 5 أيام»، «قبل شهرين»…
@@ -704,24 +759,24 @@ String agoText(int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
   final now = DateTime.now();
   final days = DateTime(now.year, now.month, now.day).difference(DateTime(d.year, d.month, d.day)).inDays;
-  if (days <= 0) return 'اليوم';
-  if (days == 1) return 'أمس';
-  if (days == 2) return 'قبل يومين';
-  if (days < 11) return 'قبل $days أيام';
-  if (days < 30) return 'قبل $days يومًا';
+  if (days <= 0) return tr('اليوم');
+  if (days == 1) return tr('أمس');
+  if (days == 2) return tr('قبل يومين');
+  if (days < 11) return tr('قبل {0} أيام', [days]);
+  if (days < 30) return tr('قبل {0} يومًا', [days]);
   final m = (days / 30).floor();
-  if (m == 1) return 'قبل شهر';
-  if (m == 2) return 'قبل شهرين';
-  if (m < 11) return 'قبل $m أشهر';
-  if (m < 12) return 'قبل $m شهرًا';
+  if (m == 1) return tr('قبل شهر');
+  if (m == 2) return tr('قبل شهرين');
+  if (m < 11) return tr('قبل {0} أشهر', [m]);
+  if (m < 12) return tr('قبل {0} شهرًا', [m]);
   final y = (days / 365).floor();
-  if (y <= 1) return 'قبل سنة';
-  if (y == 2) return 'قبل سنتين';
-  return 'قبل $y سنوات';
+  if (y <= 1) return tr('قبل سنة');
+  if (y == 2) return tr('قبل سنتين');
+  return tr('قبل {0} سنوات', [y]);
 }
 
 /// How a balance reads in words.
-String balanceWords(double v) => v > 0 ? 'عنده لك' : (v < 0 ? 'عندك له' : 'الحساب خالص');
+String balanceWords(double v) => v > 0 ? tr('عنده لك') : (v < 0 ? tr('عندك له') : tr('الحساب خالص'));
 
 @visibleForTesting
 void resetLedgerForTests() {

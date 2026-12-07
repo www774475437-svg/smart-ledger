@@ -1,4 +1,5 @@
 import 'ledger.dart';
+import '../l10n/tr.dart';
 
 /// What was understood from a sentence written as one speaks: «عند ناصر 50 دولار حق الباقة».
 class Understood {
@@ -18,6 +19,7 @@ class Understood {
 
 /// Words that mean he is owed (the other owes him).
 const _toMe = [
+  'owes me', 'owe me', 'i gave', 'i lent', 'i paid for', 'borrowed from me', 'took from me', 'i sent',
   'عنده لي',
   'عليه لي',
   'اعطيته',
@@ -50,6 +52,7 @@ const _toMe = [
 
 /// Words that mean he owes (he owes the other).
 const _iOwe = [
+  'i owe', 'gave me', 'lent me', 'paid me', 'sent me', 'i borrowed from', 'i took from', 'paid',
   'عندي له',
   'علي له',
   'عليّ له',
@@ -81,13 +84,13 @@ const _iOwe = [
 ];
 
 const _curWords = <String, List<String>>{
-  'دولار': ['دولار', 'دولارات', r'$', 'usd', 'دولا'],
-  'ريال سعودي': ['ريال سعودي', 'سعودي', 'ر.س', 'sar'],
-  'ريال يمني': ['ريال يمني', 'يمني', 'ر.ي', 'yer'],
-  'درهم': ['درهم', 'aed'],
+  'دولار': ['دولار', 'دولارات', 'dollars', 'dollar', r'$', 'usd', 'دولا'],
+  'ريال سعودي': ['ريال سعودي', 'سعودي', 'ر.س', 'saudi riyals', 'saudi riyal', 'riyals', 'riyal', 'sar'],
+  'ريال يمني': ['ريال يمني', 'يمني', 'ر.ي', 'yemeni rials', 'yemeni rial', 'yer'],
+  'درهم': ['درهم', 'dirhams', 'dirham', 'aed'],
   'جنيه': ['جنيه', 'جنيه مصري'],
   'دينار': ['دينار'],
-  'يورو': ['يورو', 'eur', '€'],
+  'يورو': ['يورو', 'euros', 'euro', 'eur', '€'],
 };
 
 /// Reads the sentence: the person, the amount, which way it goes, the currency and what it was for.
@@ -238,6 +241,32 @@ Understood understand(String text, Ledger l) {
         u.newName = nameWords.join(' ');
         rest = clean.skip(at).join(' ');
       }
+    } else if (at == 0) {
+      // «I owe Saleh 200», «I gave Nasser 50»: the name comes right after the phrase
+      final ws = rest.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+      final n = dirHit.split(' ').length;
+      final nameWords = <String>[];
+      for (final w in ws.skip(n)) {
+        final k = normName(w);
+        if (w == '¦' || _stops.contains(k) || RegExp(r'\d').hasMatch(k) || nameWords.length == 4) break;
+        nameWords.add(w);
+      }
+      if (nameWords.isNotEmpty) {
+        final name = nameWords.join(' ');
+        final hit = l.findByName(name);
+        if (hit != null) {
+          u.account = hit;
+        } else {
+          final hits = accountsLike(name, l);
+          if (hits.length == 1) {
+            u.account = hits.first;
+          } else {
+            u.newName = name;
+            u.choices = hits;
+          }
+        }
+        rest = [...ws.take(n), ...ws.skip(n + nameWords.length)].join(' ');
+      }
     }
   }
   if (dirHit != null) rest = _removeLoose(rest, dirHit);
@@ -258,13 +287,13 @@ const _markers = {'عند', 'من', 'مع', 'الي', 'حساب', 'لحساب', 
 const _fillers = {'اضف', 'ضيف', 'سجل', 'اكتب', 'قيد', 'حط', 'ضع', 'حساب', 'لحساب', 'للحساب', 'الي', 'في'};
 
 /// Words that end a name: what was paid for, and small words.
-const _stops = {'حق', 'مقابل', 'ثمن', 'قيمه', 'بسبب', 'عشان', 'لاجل', 'من', 'عند', 'لي', 'له', 'منه', 'عنده', 'عليه', 'و', 'دولار', 'ريال', 'مبلغ', 'باقي', 'سلفه', 'دين', 'قرض', 'كاش', 'نقدا'};
+const _stops = {'for', 'me', 'i', 'to', 'from', 'him', 'dollar', 'dollars', 'حق', 'مقابل', 'ثمن', 'قيمه', 'بسبب', 'عشان', 'لاجل', 'من', 'عند', 'لي', 'له', 'منه', 'عنده', 'عليه', 'و', 'دولار', 'ريال', 'مبلغ', 'باقي', 'سلفه', 'دين', 'قرض', 'كاش', 'نقدا'};
 
 /// The first word of each phrase of direction, which can never be part of a name.
 final _dirWords = {for (final w in [..._toMe, ..._iOwe]) normName(w.split(' ').first)}..removeAll({'عند', 'علي'});
 
 /// Small words that open what it was for and are dropped from it.
-const _lead = {'و', 'حق', 'مقابل', 'عن', 'الى', 'الي'};
+const _lead = {'for', 'the', 'to', 'and', 'و', 'حق', 'مقابل', 'عن', 'الى', 'الي'};
 
 const _ones = {
   'واحد': 1, 'واحده': 1, 'اثنين': 2, 'اثنان': 2, 'ثنين': 2, 'ثلاث': 3, 'ثلاثه': 3, 'تلاته': 3, 'اربع': 4, 'اربعه': 4,
@@ -463,17 +492,17 @@ List<Insight> insights(Ledger l) {
       oneQuiet = a;
     }
     if (a.limit != null && a.limit! > 0 && (l.balances(a.id)[a.cur] ?? 0) > a.limit!) {
-      out.add(Insight('${a.name} تجاوز سقف حسابه (${money(a.limit!)} ${a.cur})', 3, a.id));
+      out.add(Insight(tr('{0} تجاوز سقف حسابه ({1} {2})', [a.name, money(a.limit!), a.cur]), 3, a.id));
     }
   }
   final due = l.reminders.where((r) => !r.done && r.date <= now).length;
-  if (due > 0) out.insert(0, Insight(due == 1 ? 'عندك تنبيه حان موعده' : 'عندك $due تنبيهات حان موعدها', 4));
-  if (topMe != null) out.add(Insight('أكبر مبلغ لك عند ${topMe.name}: ${money(vMe)} $cMe', 0, topMe.id));
-  if (topI != null) out.add(Insight('أكبر مبلغ عليك لـ${topI.name}: ${money(vI)} $cI', 1, topI.id));
+  if (due > 0) out.insert(0, Insight(due == 1 ? tr('عندك تنبيه حان موعده') : tr('عندك {0} تنبيهات حان موعدها', [due]), 4));
+  if (topMe != null) out.add(Insight(tr('أكبر مبلغ لك عند {0}: {1} {2}', [topMe.name, money(vMe), cMe]), 0, topMe.id));
+  if (topI != null) out.add(Insight(tr('أكبر مبلغ عليك لـ{0}: {1} {2}', [topI.name, money(vI), cI]), 1, topI.id));
   if (quiet == 1 && oneQuiet != null) {
-    out.add(Insight('حساب ${oneQuiet.name} لم يتحرك منذ أكثر من شهرين وله رصيد عنده', 2, oneQuiet.id));
+    out.add(Insight(tr('حساب {0} لم يتحرك منذ أكثر من شهرين وله رصيد عنده', [oneQuiet.name]), 2, oneQuiet.id));
   } else if (quiet > 1) {
-    out.add(Insight('$quiet حسابات لك فيها مبالغ ولم تتحرك منذ أكثر من شهرين', 2));
+    out.add(Insight(tr('{0} حسابات لك فيها مبالغ ولم تتحرك منذ أكثر من شهرين', [quiet]), 2));
   }
   return out;
 }

@@ -30,13 +30,13 @@ class SettingsScreen extends StatelessWidget {
       if (bytes == null) return;
       final text = utf8.decode(bytes, allowMalformed: true);
       if (!context.mounted) return;
-      final how = await showGlassMenuFrom<String>(context, const [
-        MenuItem('replace', 'استبدال كل ما في الدفتر بالنسخة', Icons.restore_rounded),
-        MenuItem('merge', 'إضافة ما ليس عندي فقط', Icons.merge_rounded),
+      final how = await showGlassMenuFrom<String>(context, [
+        MenuItem('replace', tr('استبدال كل ما في الدفتر بالنسخة'), Icons.restore_rounded),
+        MenuItem('merge', tr('إضافة ما ليس عندي فقط'), Icons.merge_rounded),
       ]);
       if (how == null || !context.mounted) return;
       if (how == 'replace') {
-        final ok = await confirm(context, 'استرجاع النسخة', 'سيُستبدل كل ما في الدفتر الآن بما في النسخة.', yes: 'استرجع', danger: true);
+        final ok = await confirm(context, tr('استرجاع النسخة'), tr('سيُستبدل كل ما في الدفتر الآن بما في النسخة.'), yes: tr('استرجع'), danger: true);
         if (!ok) return;
       }
       final done = l.restore(text, replace: how == 'replace');
@@ -46,9 +46,9 @@ class SettingsScreen extends StatelessWidget {
           if (j['photos'] is Map) await Photos.restore((j['photos'] as Map).cast<String, dynamic>());
         } catch (_) {}
       }
-      if (context.mounted) toast(context, done ? 'تم الاسترجاع: ${l.accounts.length} حساب و${l.entries.length} قيد' : 'هذا الملف ليس نسخة من الدفتر', bad: !done);
+      if (context.mounted) toast(context, done ? tr('تم الاسترجاع: {0} حساب و{1} قيد', [l.accounts.length, l.entries.length]) : tr('هذا الملف ليس نسخة من الدفتر'), bad: !done);
     } catch (_) {
-      if (context.mounted) toast(context, 'تعذّر فتح الملف', bad: true);
+      if (context.mounted) toast(context, tr('تعذّر فتح الملف'), bad: true);
     }
   }
 
@@ -59,24 +59,24 @@ class SettingsScreen extends StatelessWidget {
     final list = await l.snapshots();
     if (!context.mounted) return;
     if (list.isEmpty) {
-      toast(context, 'لا توجد نسخ تلقائية بعد، تُحفظ أول نسخة غدًا', bad: true);
+      toast(context, tr('لا توجد نسخ تلقائية بعد، تُحفظ أول نسخة غدًا'), bad: true);
       return;
     }
     final key = await showGlassMenuFrom<String>(context, [
-      for (final x in list) MenuItem(x.$1, '${dateText(x.$2)} • ${x.$3} قيد', CupertinoIcons.clock),
+      for (final x in list) MenuItem(x.$1, tr('{0} • {1} قيد', [dateText(x.$2), x.$3]), CupertinoIcons.clock),
     ]);
     if (key == null || !context.mounted) return;
-    final ok = await confirm(context, 'الرجوع إلى نسخة سابقة', 'يُستبدل الدفتر الآن بما كان عليه في ذلك اليوم.', yes: 'ارجع إليها', danger: true);
+    final ok = await confirm(context, tr('الرجوع إلى نسخة سابقة'), tr('يُستبدل الدفتر الآن بما كان عليه في ذلك اليوم.'), yes: tr('ارجع إليها'), danger: true);
     if (!ok) return;
     final done = await l.restoreSnapshot(key);
-    if (context.mounted) toast(context, done ? 'رجع الدفتر إلى تلك النسخة' : 'تعذّر الرجوع إليها', bad: !done);
+    if (context.mounted) toast(context, done ? tr('رجع الدفتر إلى تلك النسخة') : tr('تعذّر الرجوع إليها'), bad: !done);
   }
 
   Future<void> _language(BuildContext context) async {
     final l = Ledger.I;
     final v = await showGlassMenuFrom<String>(context, [for (final x in kLangs) MenuItem(x.$1, x.$2, x.$1 == l.lang ? CupertinoIcons.checkmark_alt : null)]);
     if (v == null) return;
-    l.lang = v;
+    l.setLang(v);
     l.savePrefs();
   }
 
@@ -96,13 +96,13 @@ class SettingsScreen extends StatelessWidget {
                 PageHead(title: tr('الإعدادات')),
                 // the app's own card: the gold mark and its name
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                  padding: EdgeInsets.fromLTRB(16, 6, 16, 6),
                   child: Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(16),
                     decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(24)),
                     child: Row(children: [
                       ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.asset('assets/images/icon.png', width: 60, height: 60)),
-                      const SizedBox(width: 14),
+                      SizedBox(width: 14),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(tr('دفتر الحسابات الذكي'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -115,7 +115,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 GroupCard(title: tr('المظهر'), children: [
                   Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(12),
                     child: LensTabs(
                       items: [tr('حسب الجهاز'), tr('فاتح'), tr('ليلي')],
                       selected: l.themeMode,
@@ -139,16 +139,16 @@ class SettingsScreen extends StatelessWidget {
                   GroupTile(
                     icon: CupertinoIcons.money_dollar_circle,
                     title: tr('العملات'),
-                    subtitle: '${l.currencies.join('، ')} • ${l.defaultCur}',
+                    subtitle: '${l.currencies.map(curName).join(tr('، '))} • ${curName(l.defaultCur)}',
                     onTap: () => _currencies(context),
                   ),
-                  GroupTile(icon: CupertinoIcons.folder, title: tr('المجموعات'), subtitle: l.groups.map((g) => g.name).join('، '), onTap: () => manageGroups(context)),
+                  GroupTile(icon: CupertinoIcons.folder, title: tr('المجموعات'), subtitle: l.groups.map((g) => g.name).join(tr('، ')), onTap: () => manageGroups(context)),
                   GroupTile(
                     icon: CupertinoIcons.signature,
-                    title: 'اسمك في الكشوف',
-                    subtitle: l.ownerName.isEmpty ? 'يُكتب أسفل كل كشف PDF' : l.ownerName,
+                    title: tr('اسمك في الكشوف'),
+                    subtitle: l.ownerName.isEmpty ? tr('يُكتب أسفل كل كشف PDF') : l.ownerName,
                     onTap: () async {
-                      final n = await askText(context, 'اسمك في الكشوف', initial: l.ownerName, hint: 'مثل: الزوقري');
+                      final n = await askText(context, tr('اسمك في الكشوف'), initial: l.ownerName, hint: tr('مثل: الزوقري'));
                       if (n != null) {
                         l.ownerName = n;
                         l.savePrefs();
@@ -157,8 +157,8 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   GroupTile(
                     icon: CupertinoIcons.lightbulb,
-                    title: 'ملاحظات الدفتر الذكية',
-                    subtitle: 'أكبر المبالغ، والحسابات الساكنة، وتجاوز السقف',
+                    title: tr('ملاحظات الدفتر الذكية'),
+                    subtitle: tr('أكبر المبالغ، والحسابات الساكنة، وتجاوز السقف'),
                     trailing: Switch(
                       value: l.showInsights,
                       onChanged: (v) {
@@ -169,7 +169,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   GroupTile(
                     icon: CupertinoIcons.eye_slash,
-                    title: 'إخفاء الحسابات الخالصة',
+                    title: tr('إخفاء الحسابات الخالصة'),
                     trailing: Switch(
                       value: l.hideZero,
                       onChanged: (v) {
@@ -184,24 +184,24 @@ class SettingsScreen extends StatelessWidget {
                     future: Whisper.I.installedKind(),
                     builder: (context, snap) {
                       final k = snap.data;
-                      return GroupCard(title: 'الصوت', children: [
+                      return GroupCard(title: tr('الصوت'), children: [
                         GroupTile(
                           icon: CupertinoIcons.waveform,
                           color: kGoldDeep,
-                          title: 'التعرّف على صوتك',
+                          title: tr('التعرّف على صوتك'),
                           subtitle: l.voiceMode == 'whisper' && k != null
-                              ? 'التعرّف القوي بلا إنترنت (${k == 'small' ? 'الكامل' : 'الخفيف'})'
-                              : 'صوت الجوال',
+                              ? tr('التعرّف القوي بلا إنترنت ({0})', [k == 'small' ? tr('الكامل') : tr('الخفيف')])
+                              : tr('صوت الجوال'),
                           onTap: () => askVoiceMode(context),
                         ),
                         if (k != null)
                           GroupTile(
                             icon: CupertinoIcons.trash,
                             color: kRed,
-                            title: 'حذف ملف التعرّف القوي',
-                            subtitle: 'يُفرغ ${Whisper.sizeMb[k]} ميغا من الجوال',
+                            title: tr('حذف ملف التعرّف القوي'),
+                            subtitle: tr('يُفرغ {0} ميغا من الجوال', [Whisper.sizeMb[k]]),
                             onTap: () async {
-                              final ok = await confirm(context, 'حذف ملف الصوت', 'يرجع التطبيق إلى صوت الجوال، ويمكنك تنزيله مرة أخرى متى شئت.', yes: 'احذف', danger: true);
+                              final ok = await confirm(context, tr('حذف ملف الصوت'), tr('يرجع التطبيق إلى صوت الجوال، ويمكنك تنزيله مرة أخرى متى شئت.'), yes: tr('احذف'), danger: true);
                               if (!ok) return;
                               await Whisper.I.remove(k);
                               l.voiceMode = 'system';
@@ -215,13 +215,13 @@ class SettingsScreen extends StatelessWidget {
                   GroupTile(
                     icon: CupertinoIcons.arrow_2_circlepath,
                     title: tr('سعر صرف اليوم'),
-                    subtitle: 'الأسعار وحاسبة التحويل بين العملات',
+                    subtitle: tr('الأسعار وحاسبة التحويل بين العملات'),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RatesScreen())),
                   ),
                   GroupTile(
                     icon: CupertinoIcons.sum,
                     title: tr('المجموع بعملة واحدة'),
-                    subtitle: l.showIn == null ? 'يظهر تحت المجاميع في صفحة الحسابات' : 'بـ${l.showIn}',
+                    subtitle: l.showIn == null ? tr('يظهر تحت المجاميع في صفحة الحسابات') : tr('بـ{0}', [l.showIn]),
                     trailing: Switch(
                       value: l.showIn != null,
                       onChanged: (v) {
@@ -235,12 +235,12 @@ class SettingsScreen extends StatelessWidget {
                 FutureBuilder<bool>(
                   future: Lock.available(),
                   builder: (context, snap) => snap.data != true
-                      ? const SizedBox.shrink()
+                      ? SizedBox.shrink()
                       : GroupCard(title: tr('الأمان'), children: [
                           GroupTile(
                             icon: CupertinoIcons.lock_shield,
                             title: tr('قفل بالبصمة'),
-                            subtitle: 'لا يُفتح الدفتر إلا ببصمتك أو وجهك',
+                            subtitle: tr('لا يُفتح الدفتر إلا ببصمتك أو وجهك'),
                             trailing: Switch(
                               value: l.lockOn,
                               onChanged: (v) async {
@@ -259,15 +259,15 @@ class SettingsScreen extends StatelessWidget {
                     icon: CupertinoIcons.cloud_upload,
                     color: kGreen,
                     title: tr('حفظ نسخة احتياطية'),
-                    subtitle: days < 0 ? 'لم تحفظ نسخة بعد، احفظها في الملفات أو جوجل درايف' : (days == 0 ? 'آخر نسخة اليوم' : 'آخر نسخة قبل $days يوم'),
+                    subtitle: days < 0 ? tr('لم تحفظ نسخة بعد، احفظها في الملفات أو جوجل درايف') : (days == 0 ? tr('آخر نسخة اليوم') : tr('آخر نسخة قبل {0} يوم', [days])),
                     titleColor: days < 0 || days > 14 ? kRed : null,
                     onTap: () => shareBackup(),
                   ),
-                  GroupTile(icon: CupertinoIcons.arrow_counterclockwise, title: tr('استرجاع نسخة'), subtitle: 'من ملف نسخة حفظته من قبل', onTap: () => _restore(context)),
+                  GroupTile(icon: CupertinoIcons.arrow_counterclockwise, title: tr('استرجاع نسخة'), subtitle: tr('من ملف نسخة حفظته من قبل'), onTap: () => _restore(context)),
                   GroupTile(
                     icon: CupertinoIcons.clock,
                     title: tr('النسخ التلقائية'),
-                    subtitle: 'نسخة كل يوم على الجوال، وتبقى آخر 7 أيام',
+                    subtitle: tr('نسخة كل يوم على الجوال، وتبقى آخر 7 أيام'),
                     trailing: Switch(
                       value: l.autoBackup,
                       onChanged: (v) {
@@ -279,8 +279,8 @@ class SettingsScreen extends StatelessWidget {
                   Builder(
                     builder: (bc) => GroupTile(
                       icon: CupertinoIcons.time,
-                      title: 'الرجوع إلى يوم سابق',
-                      subtitle: 'من النسخ التلقائية',
+                      title: tr('الرجوع إلى يوم سابق'),
+                      subtitle: tr('من النسخ التلقائية'),
                       onTap: () => _snapshots(bc),
                     ),
                   ),
@@ -291,8 +291,8 @@ class SettingsScreen extends StatelessWidget {
                 ]),
                 // the developer's name, small, under the version
                 Padding(
-                  padding: const EdgeInsets.only(top: 2, bottom: 6),
-                  child: Text('أبو عبد الرحمن أحمد الأثري', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: mutedOf(context).withValues(alpha: 0.7))),
+                  padding: EdgeInsets.only(top: 2, bottom: 6),
+                  child: Text(tr('أبو عبد الرحمن أحمد الأثري'), textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: mutedOf(context).withValues(alpha: 0.7))),
                 ),
                 GroupCard(children: [
                   GroupTile(
@@ -301,12 +301,12 @@ class SettingsScreen extends StatelessWidget {
                     title: tr('مسح كل البيانات'),
                     titleColor: kRed,
                     onTap: () async {
-                      final ok = await confirm(context, tr('مسح كل البيانات'), 'تُحذف كل الحسابات والقيود من هذا الجهاز. احفظ نسخة احتياطية قبل ذلك.', yes: 'امسح', danger: true);
+                      final ok = await confirm(context, tr('مسح كل البيانات'), tr('تُحذف كل الحسابات والقيود من هذا الجهاز. احفظ نسخة احتياطية قبل ذلك.'), yes: tr('امسح'), danger: true);
                       if (!ok || !context.mounted) return;
-                      final sure = await confirm(context, 'متأكد؟', 'لا يمكن التراجع عن هذا.', yes: 'نعم، امسح الكل', danger: true);
+                      final sure = await confirm(context, tr('متأكد؟'), tr('لا يمكن التراجع عن هذا.'), yes: tr('نعم، امسح الكل'), danger: true);
                       if (sure) {
                         l.wipe();
-                        if (context.mounted) toast(context, 'مُسح الدفتر');
+                        if (context.mounted) toast(context, tr('مُسح الدفتر'));
                       }
                     },
                   ),
@@ -326,31 +326,31 @@ class _CurrenciesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = Ledger.I;
     return Scaffold(
-      appBar: AppBar(title: const Text('العملات')),
+      appBar: AppBar(title: Text(tr('العملات'))),
       body: ListenableBuilder(
         listenable: l,
-        builder: (context, _) => ListView(padding: const EdgeInsets.only(top: 6, bottom: 40), children: [
+        builder: (context, _) => ListView(padding: EdgeInsets.only(top: 6, bottom: 40), children: [
           GroupCard(children: [
             for (final c in l.currencies)
               ListTile(
                 leading: IconSquare(Icons.payments_rounded, color: c == l.defaultCur ? kGoldDeep : null),
-                title: Text(c, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: c == l.defaultCur ? const Text('الأساسية', style: TextStyle(color: kGoldDeep, fontWeight: FontWeight.w700)) : null,
+                title: Text(curName(c), style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: c == l.defaultCur ? Text(tr('الأساسية'), style: TextStyle(color: kGoldDeep, fontWeight: FontWeight.w700)) : null,
                 trailing: Builder(
                   builder: (bc) => IconButton(
                     icon: const Icon(Icons.more_horiz_rounded),
                     onPressed: () async {
                       final used = l.entries.any((e) => e.cur == c);
                       final v = await showGlassMenuFrom<String>(bc, [
-                        if (c != l.defaultCur) const MenuItem('def', 'اجعلها الأساسية', Icons.star_rounded),
-                        const MenuItem('rename', 'إعادة التسمية', Icons.edit_rounded),
-                        if (!used && l.currencies.length > 1) const MenuItem('del', 'حذف', Icons.delete_outline_rounded, kRed),
+                        if (c != l.defaultCur) MenuItem('def', tr('اجعلها الأساسية'), Icons.star_rounded),
+                        MenuItem('rename', tr('إعادة التسمية'), Icons.edit_rounded),
+                        if (!used && l.currencies.length > 1) MenuItem('del', tr('حذف'), Icons.delete_outline_rounded, kRed),
                       ]);
                       if (v == 'def') {
                         l.defaultCur = c;
                         l.touch();
                       } else if (v == 'rename' && context.mounted) {
-                        final n = await askText(context, 'اسم العملة', initial: c);
+                        final n = await askText(context, tr('اسم العملة'), initial: c);
                         if (n == null || n.isEmpty || n == c || l.currencies.contains(n)) return;
                         l.currencies[l.currencies.indexOf(c)] = n;
                         for (final e in l.entries) {
@@ -372,13 +372,13 @@ class _CurrenciesScreen extends StatelessWidget {
               ),
           ]),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: 16),
             child: SoftButton(
-              label: 'عملة جديدة',
+              label: tr('عملة جديدة'),
               icon: Icons.add_rounded,
               soft: true,
               onTap: () async {
-                final n = await askText(context, 'عملة جديدة', hint: 'مثل: درهم، يورو، محلي');
+                final n = await askText(context, tr('عملة جديدة'), hint: tr('مثل: درهم، يورو، محلي'));
                 if (n != null && n.isNotEmpty && !l.currencies.contains(n)) {
                   l.currencies.add(n);
                   l.touch();

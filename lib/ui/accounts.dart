@@ -34,14 +34,14 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
   Future<void> _more(BuildContext bc) async {
     final v = await showGlassMenuFrom<String>(bc, [
-      const MenuItem('new', 'حساب جديد', Icons.person_add_alt_1_rounded),
-      const MenuItem('transfer', 'تحويل بين حسابين', Icons.swap_horiz_rounded),
-      const MenuItem('groups', 'المجموعات', Icons.folder_copy_rounded),
-      MenuItem('s0', 'الترتيب: الأحدث حركة${l.sortMode == 0 ? '  ✓' : ''}', Icons.history_rounded),
-      MenuItem('s1', 'الترتيب: الأكبر مبلغًا${l.sortMode == 1 ? '  ✓' : ''}', Icons.trending_up_rounded),
-      MenuItem('s2', 'الترتيب: حسب الاسم${l.sortMode == 2 ? '  ✓' : ''}', Icons.sort_by_alpha_rounded),
-      MenuItem('zero', l.hideZero ? 'إظهار الحسابات الخالصة' : 'إخفاء الحسابات الخالصة', Icons.filter_alt_rounded),
-      MenuItem('arch', _archived ? 'الحسابات المفتوحة' : 'الحسابات المغلقة', Icons.inventory_2_rounded),
+      MenuItem('new', tr('حساب جديد'), Icons.person_add_alt_1_rounded),
+      MenuItem('transfer', tr('تحويل بين حسابين'), Icons.swap_horiz_rounded),
+      MenuItem('groups', tr('المجموعات'), Icons.folder_copy_rounded),
+      MenuItem('s0', tr('الترتيب: الأحدث حركة{0}', [l.sortMode == 0 ? '  ✓' : '']), Icons.history_rounded),
+      MenuItem('s1', tr('الترتيب: الأكبر مبلغًا{0}', [l.sortMode == 1 ? '  ✓' : '']), Icons.trending_up_rounded),
+      MenuItem('s2', tr('الترتيب: حسب الاسم{0}', [l.sortMode == 2 ? '  ✓' : '']), Icons.sort_by_alpha_rounded),
+      MenuItem('zero', l.hideZero ? tr('إظهار الحسابات الخالصة') : tr('إخفاء الحسابات الخالصة'), Icons.filter_alt_rounded),
+      MenuItem('arch', _archived ? tr('الحسابات المفتوحة') : tr('الحسابات المغلقة'), Icons.inventory_2_rounded),
     ]);
     if (!mounted || v == null) return;
     switch (v) {
@@ -101,11 +101,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   Builder(builder: (bc) => IconButton(tooltip: tr('المزيد'), onPressed: () => _more(bc), icon: const Icon(CupertinoIcons.ellipsis_circle))),
                 ]),
                 AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
+                  duration: Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
                   child: _searching
                       ? Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                          padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
                           child: TextField(
                             controller: _q,
                             autofocus: true,
@@ -120,7 +120,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 if (!l.hints.contains('quick2'))
                   HintCard(
                     icon: Icons.lightbulb_rounded,
-                    text: 'زر الذهب في الأسفل يكتب قيدًا جديدًا، وزر المصباح في الأعلى بجانب البحث يكتب القيد كما تتكلم: «عند محمد علي قاسم المعزبي 50 دولار حق الباقة».',
+                    text: tr('زر الذهب في الأسفل يكتب قيدًا جديدًا، وزر المصباح في الأعلى بجانب البحث يكتب القيد كما تتكلم: «عند محمد علي قاسم المعزبي 50 دولار حق الباقة».'),
                     onClose: () => l.seeHint('quick2'),
                   ),
                 if (ins.isNotEmpty) _Insights(ins),
@@ -128,7 +128,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   _empty(k.isNotEmpty)
                 else
                   GroupCard(
-                    title: '${list.length} ${list.length == 1 ? 'حساب' : (list.length <= 10 ? 'حسابات' : 'حسابًا')}',
+                    title: '${list.length} ${list.length == 1 ? tr('حساب') : (list.length <= 10 ? tr('حسابات') : tr('حسابًا'))}',
                     children: [for (final a in list) AccountRow(a)],
                   ),
               ],
@@ -145,11 +145,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
       height: 50,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         children: [
           for (final id in ids)
             Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
+              padding: EdgeInsetsDirectional.only(end: 8),
               child: _GroupPill(
                 label: id == null ? tr('الكل') : l.group(id)!.name,
                 count: id == null ? l.accounts.where((a) => !a.archived).length : l.accounts.where((a) => a.groupId == id && !a.archived).length,
@@ -162,7 +162,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () async {
-                final n = await askText(context, 'مجموعة جديدة', hint: 'مثل: موردين، عائلة، عمال');
+                final n = await askText(context, tr('مجموعة جديدة'), hint: tr('مثل: موردين، عائلة، عمال'));
                 if (n != null && n.isNotEmpty) {
                   final g = Group(newId(), n);
                   l.groups.add(g);
@@ -185,7 +185,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
   Widget _empty(bool searched) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(30, 40, 30, 20),
+      padding: EdgeInsets.fromLTRB(30, 40, 30, 20),
       child: Column(children: [
         Container(
           width: 92,
@@ -193,16 +193,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
           decoration: BoxDecoration(shape: BoxShape.circle, color: kGold.withValues(alpha: 0.14)),
           child: Icon(searched ? Icons.search_off_rounded : Icons.menu_book_rounded, size: 46, color: toneOf(context)),
         ),
-        const SizedBox(height: 16),
-        Text(searched ? 'لا يوجد حساب بهذا الاسم' : (_archived ? 'لا توجد حسابات مغلقة' : tr('دفترك فارغ')),
+        SizedBox(height: 16),
+        Text(searched ? tr('لا يوجد حساب بهذا الاسم') : (_archived ? tr('لا توجد حسابات مغلقة') : tr('دفترك فارغ')),
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         if (!searched && !_archived)
-          Text('ابدأ بقيدك الأول من زر الذهب في الأسفل،\nأو أنشئ حسابًا من هنا.',
+          Text(tr('ابدأ بقيدك الأول من زر الذهب في الأسفل،\nأو أنشئ حسابًا من هنا.'),
               textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), height: 1.7)),
         if (!searched && !_archived) ...[
-          const SizedBox(height: 18),
-          SizedBox(width: 220, child: SoftButton(label: 'حساب جديد', icon: Icons.person_add_alt_1_rounded, onTap: () => newAccount(context, groupId: _group))),
+          SizedBox(height: 18),
+          SizedBox(width: 220, child: SoftButton(label: tr('حساب جديد'), icon: Icons.person_add_alt_1_rounded, onTap: () => newAccount(context, groupId: _group))),
         ],
       ]),
     );
@@ -273,9 +273,9 @@ class _TotalsCard extends StatelessWidget {
           ]),
         );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+        padding: EdgeInsets.fromLTRB(14, 14, 14, 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
           color: Theme.of(context).colorScheme.surface,
@@ -284,8 +284,8 @@ class _TotalsCard extends StatelessWidget {
         child: curs.isEmpty
             ? Row(children: [
                 Icon(Icons.verified_rounded, color: toneOf(context)),
-                const SizedBox(width: 10),
-                const Expanded(child: Text('لا مبالغ معلّقة، كل الحسابات خالصة', style: TextStyle(fontWeight: FontWeight.w700))),
+                SizedBox(width: 10),
+                Expanded(child: Text(tr('لا مبالغ معلّقة، كل الحسابات خالصة'), style: TextStyle(fontWeight: FontWeight.w700))),
               ])
             : Column(children: [
                 for (var i = 0; i < curs.length; i++) ...[
@@ -295,9 +295,9 @@ class _TotalsCard extends StatelessWidget {
                     Container(width: 1, height: 40, color: kGold.withValues(alpha: 0.3)),
                     col(tr('عندي له'), t[curs[i]]!.iOwe, kRed, CupertinoIcons.arrow_down),
                   ]),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   Text(
-                    'الصافي ${t[curs[i]]!.net >= 0 ? 'لك' : 'عليك'}: ${money(t[curs[i]]!.net.abs())} ${curs[i]}',
+                    tr('الصافي {0}: {1} {2}', [t[curs[i]]!.net >= 0 ? tr('لك') : tr('عليك'), money(t[curs[i]]!.net.abs()), curs[i]]),
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: toneOf(context)),
                   ),
                 ],
@@ -339,26 +339,26 @@ class _OneCurrency extends StatelessWidget {
     final r = Rates.I.totalIn(to, groupId: groupId);
     final net = r.toMe - r.iOwe;
     return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+      margin: EdgeInsets.only(top: 10),
+      padding: EdgeInsets.fromLTRB(12, 8, 6, 8),
       decoration: BoxDecoration(color: Colors.white.withValues(alpha: isDark(context) ? 0.06 : 0.55), borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
         Icon(Icons.currency_exchange_rounded, size: 20, color: tone),
-        const SizedBox(width: 8),
+        SizedBox(width: 8),
         Expanded(
           child: Builder(
             builder: (bc) => InkWell(
               onTap: () async {
-                final v = await showGlassMenuFrom<String>(bc, [for (final c in l.currencies) MenuItem(c, c, c == to ? Icons.check_rounded : null)]);
+                final v = await showGlassMenuFrom<String>(bc, [for (final c in l.currencies) MenuItem(c, curName(c), c == to ? Icons.check_rounded : null)]);
                 if (v != null) {
                   l.showIn = v;
                   l.savePrefs();
                 }
               },
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('الكل بـ$to: لك ${money(r.toMe)} • عليك ${money(r.iOwe)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                Text(tr('الكل بـ{0}: لك {1} • عليك {2}', [to, money(r.toMe), money(r.iOwe)]), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                 Text(
-                  'الصافي ${net >= 0 ? 'لك' : 'عليك'} ${money(net.abs())} $to • بسعر صرف اليوم${r.missing.isEmpty ? '' : ' (بدون: ${r.missing.join('، ')})'}',
+                  tr('الصافي {0} {1} {2} • بسعر صرف اليوم{3}', [net >= 0 ? tr('لك') : tr('عليك'), money(net.abs()), to, r.missing.isEmpty ? '' : tr(' (بدون: {0})', [r.missing.map(curName).join(tr('، '))])]),
                   style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600),
                 ),
               ]),
@@ -366,13 +366,13 @@ class _OneCurrency extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'سعر صرف اليوم',
+          tooltip: tr('سعر صرف اليوم'),
           visualDensity: VisualDensity.compact,
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RatesScreen())),
           icon: Icon(Icons.tune_rounded, size: 20, color: mutedOf(context)),
         ),
         IconButton(
-          tooltip: 'إخفاء',
+          tooltip: tr('إخفاء'),
           visualDensity: VisualDensity.compact,
           onPressed: () {
             l.showIn = null;
@@ -444,12 +444,12 @@ class AccountRow extends StatelessWidget {
   Future<void> _menu(BuildContext context) async {
     final l = Ledger.I;
     final v = await showGlassMenuFrom<String>(context, [
-      const MenuItem('add', 'قيد جديد', Icons.add_circle_outline_rounded),
-      const MenuItem('open', 'كشف الحساب', Icons.receipt_long_rounded),
-      const MenuItem('edit', 'تعديل الحساب', Icons.edit_rounded),
-      MenuItem('pin', a.pinned ? 'إلغاء التثبيت' : 'تثبيت في الأعلى', Icons.push_pin_rounded),
-      MenuItem('arch', a.archived ? 'إعادة فتح الحساب' : 'إغلاق الحساب (أرشفة)', Icons.inventory_2_rounded),
-      const MenuItem('del', 'حذف الحساب', Icons.delete_outline_rounded, kRed),
+      MenuItem('add', tr('قيد جديد'), Icons.add_circle_outline_rounded),
+      MenuItem('open', tr('كشف الحساب'), Icons.receipt_long_rounded),
+      MenuItem('edit', tr('تعديل الحساب'), Icons.edit_rounded),
+      MenuItem('pin', a.pinned ? tr('إلغاء التثبيت') : tr('تثبيت في الأعلى'), Icons.push_pin_rounded),
+      MenuItem('arch', a.archived ? tr('إعادة فتح الحساب') : tr('إغلاق الحساب (أرشفة)'), Icons.inventory_2_rounded),
+      MenuItem('del', tr('حذف الحساب'), Icons.delete_outline_rounded, kRed),
     ]);
     if (v == null || !context.mounted) return;
     switch (v) {
@@ -469,7 +469,7 @@ class AccountRow extends StatelessWidget {
       case 'arch':
         a.archived = !a.archived;
         l.touch();
-        toast(context, a.archived ? 'أُغلق الحساب، تجده في «الحسابات المغلقة»' : 'أُعيد فتح الحساب');
+        toast(context, a.archived ? tr('أُغلق الحساب، تجده في «الحسابات المغلقة»') : tr('أُعيد فتح الحساب'));
         break;
       case 'del':
         deleteAccountAsk(context, a);
@@ -493,10 +493,10 @@ class AccountRow extends StatelessWidget {
         _menu(context);
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 11, 14, 11),
+        padding: EdgeInsets.fromLTRB(12, 11, 14, 11),
         child: Row(children: [
           NameCircle(a.name),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
@@ -504,18 +504,18 @@ class AccountRow extends StatelessWidget {
                 if (a.pinned) ...[const SizedBox(width: 4), Icon(Icons.push_pin_rounded, size: 14, color: toneOf(context))],
                 if (a.confirmedAt != null) ...[const SizedBox(width: 4), const Icon(Icons.verified_rounded, size: 15, color: kGreen)],
               ]),
-              const SizedBox(height: 2),
-              Text(n == 0 ? 'لا حركات بعد' : '$n ${n == 1 ? 'قيد' : (n <= 10 ? 'قيود' : 'قيدًا')} • ${agoText(l.lastMove(a.id))}',
+              SizedBox(height: 2),
+              Text(n == 0 ? tr('لا حركات بعد') : '${n} ${n == 1 ? tr('قيد') : (n <= 10 ? tr('قيود') : tr('قيدًا'))} • ${agoText(l.lastMove(a.id))}',
                   style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w500)),
             ]),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (v != 0) Icon(v > 0 ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, color: c, size: 26),
               Text(v == 0 ? tr('خالص') : money(v.abs()), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c)),
             ]),
-            if (v != 0) Text(main.$1, style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
+            if (v != 0) Text(curName(main.$1), style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
             for (final o in others.take(2))
               Text('${money(o.value.abs())} ${o.key}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: o.value > 0 ? kGreen : kRed)),
           ]),

@@ -30,11 +30,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _pdf(Future<dynamic> Function() make, String name) async {
-    toast(context, 'يُجهَّز التقرير…');
+    toast(context, tr('يُجهَّز التقرير…'));
     try {
       await sharePdf(await make(), name);
     } catch (_) {
-      if (mounted) toast(context, 'تعذّر إنشاء ملف PDF', bad: true);
+      if (mounted) toast(context, tr('تعذّر إنشاء ملف PDF'), bad: true);
     }
   }
 
@@ -54,31 +54,31 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 PageHead(title: tr('التقارير'), actions: [
                   Builder(
                     builder: (bc) => IconButton(
-                      tooltip: 'تصدير',
+                      tooltip: tr('تصدير'),
                       icon: const Icon(Icons.ios_share_rounded),
                       onPressed: () async {
-                        final v = await showGlassMenuFrom<String>(bc, const [
-                          MenuItem('sum', 'تقرير إجمالي المبالغ (PDF)', Icons.summarize_rounded),
-                          MenuItem('all', 'تقرير تفاصيل كل المبالغ (PDF)', Icons.receipt_long_rounded),
+                        final v = await showGlassMenuFrom<String>(bc, [
+                          MenuItem('sum', tr('تقرير إجمالي المبالغ (PDF)'), Icons.summarize_rounded),
+                          MenuItem('all', tr('تقرير تفاصيل كل المبالغ (PDF)'), Icons.receipt_long_rounded),
                         ]);
-                        if (v == 'sum') _pdf(() => summaryPdf(), 'تقرير إجمالي المبالغ');
-                        if (v == 'all') _pdf(() => allLinesPdf(), 'تقرير تفاصيل كل المبالغ');
+                        if (v == 'sum') _pdf(() => summaryPdf(), tr('تقرير إجمالي المبالغ'));
+                        if (v == 'all') _pdf(() => allLinesPdf(), tr('تقرير تفاصيل كل المبالغ'));
                       },
                     ),
                   ),
                 ]),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: LensTabs(items: [tr('الإجمالي'), tr('شهريًا'), tr('المجموعات'), tr('الحركة')], selected: _tab, onChanged: (i) => setState(() => _tab = i)),
                 ),
                 if (l.entries.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.all(40),
-                    child: Text('لا قيود بعد، وستظهر التقارير هنا حين تبدأ.', textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), height: 1.7)),
+                    padding: EdgeInsets.all(40),
+                    child: Text(tr('لا قيود بعد، وستظهر التقارير هنا حين تبدأ.'), textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), height: 1.7)),
                   )
                 else ...[
                   if ((_tab == 1) && curs.length > 1)
-                    Pills<String>(scroll: true, values: curs, selected: _cur!, label: (c) => c, onChanged: (c) => setState(() => _cur = c)),
+                    Pills<String>(scroll: true, values: curs, selected: _cur!, label: curName, onChanged: (c) => setState(() => _cur = c)),
                   if (_tab == 0) ..._totals(),
                   if (_tab == 1) ..._monthly(_cur!),
                   if (_tab == 2) ..._groups(),
@@ -129,33 +129,33 @@ class _ReportsScreenState extends State<ReportsScreen> {
       for (final e in t.entries)
         GroupCard(title: e.key, children: [
           Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(14),
             child: Column(children: [
               _bar(e.value.toMe, e.value.iOwe),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               Row(children: [
-                Expanded(child: _num('عنده لي', e.value.toMe, kGreen)),
-                Expanded(child: _num('عندي له', e.value.iOwe, kRed)),
-                Expanded(child: _num(e.value.net >= 0 ? 'الصافي لك' : 'الصافي عليك', e.value.net.abs(), toneOf(context))),
+                Expanded(child: _num(tr('عنده لي'), e.value.toMe, kGreen)),
+                Expanded(child: _num(tr('عندي له'), e.value.iOwe, kRed)),
+                Expanded(child: _num(e.value.net >= 0 ? tr('الصافي لك') : tr('الصافي عليك'), e.value.net.abs(), toneOf(context))),
               ]),
             ]),
           ),
         ]),
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
         child: Row(children: [
-          _stat('عليهم لك', '$owing', kGreen, Icons.call_received_rounded),
-          const SizedBox(width: 8),
-          _stat('لهم عليك', '$owed', kRed, Icons.call_made_rounded),
-          const SizedBox(width: 8),
-          _stat('خالصة', '$settled', kGoldDeep, Icons.verified_rounded),
+          _stat(tr('عليهم لك'), '$owing', kGreen, Icons.call_received_rounded),
+          SizedBox(width: 8),
+          _stat(tr('لهم عليك'), '$owed', kRed, Icons.call_made_rounded),
+          SizedBox(width: 8),
+          _stat(tr('خالصة'), '$settled', kGoldDeep, Icons.verified_rounded),
         ]),
       ),
-      if (me.isNotEmpty) GroupCard(title: 'أكبر المبالغ التي لك', children: [for (final x in me.take(5)) row(x)]),
-      if (i.isNotEmpty) GroupCard(title: 'أكبر المبالغ التي عليك', children: [for (final x in i.take(5)) row(x)]),
+      if (me.isNotEmpty) GroupCard(title: tr('أكبر المبالغ التي لك'), children: [for (final x in me.take(5)) row(x)]),
+      if (i.isNotEmpty) GroupCard(title: tr('أكبر المبالغ التي عليك'), children: [for (final x in i.take(5)) row(x)]),
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-        child: SoftButton(label: 'تقرير إجمالي المبالغ PDF', icon: Icons.picture_as_pdf_rounded, soft: true, onTap: () => _pdf(() => summaryPdf(), 'تقرير إجمالي المبالغ')),
+        padding: EdgeInsets.fromLTRB(16, 6, 16, 0),
+        child: SoftButton(label: tr('تقرير إجمالي المبالغ PDF'), icon: Icons.picture_as_pdf_rounded, soft: true, onTap: () => _pdf(() => summaryPdf(), tr('تقرير إجمالي المبالغ'))),
       ),
     ];
   }
@@ -204,27 +204,27 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final peak = months.fold<double>(0, (p, m) => math.max(p, math.max(m.$2, m.$3)));
     return [
       Padding(
-        padding: const EdgeInsets.fromLTRB(24, 10, 24, 4),
+        padding: EdgeInsets.fromLTRB(24, 10, 24, 4),
         child: Row(children: [
           Container(width: 10, height: 10, decoration: const BoxDecoration(color: kGreen, shape: BoxShape.circle)),
-          const SizedBox(width: 6),
-          Text('عنده لي (أعطيت)', style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
-          const SizedBox(width: 16),
+          SizedBox(width: 6),
+          Text(tr('عنده لي (أعطيت)'), style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
+          SizedBox(width: 16),
           Container(width: 10, height: 10, decoration: const BoxDecoration(color: kRed, shape: BoxShape.circle)),
-          const SizedBox(width: 6),
-          Text('عندي له (أخذت)', style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
+          SizedBox(width: 6),
+          Text(tr('عندي له (أخذت)'), style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
         ]),
       ),
       GroupCard(children: [
         for (final m in months)
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            padding: EdgeInsets.fromLTRB(14, 10, 14, 10),
             child: Row(children: [
               SizedBox(
                 width: 86,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(kMonths[m.$1.month - 1], style: const TextStyle(fontWeight: FontWeight.w800)),
-                  Text('${m.$1.year} • ${m.$4} قيد', style: TextStyle(fontSize: 11.5, color: mutedOf(context))),
+                  Text(tr('{0} • {1} قيد', [m.$1.year, m.$4]), style: TextStyle(fontSize: 11.5, color: mutedOf(context))),
                 ]),
               ),
               Expanded(
@@ -261,33 +261,33 @@ class _ReportsScreenState extends State<ReportsScreen> {
   List<Widget> _groups() => [
         for (final g in l.groups)
           GroupCard(
-            title: '${g.name} • ${l.accounts.where((a) => a.groupId == g.id && !a.archived).length} حساب',
+            title: tr('{0} • {1} حساب', [g.name, l.accounts.where((a) => a.groupId == g.id && !a.archived).length]),
             action: IconButton(
               tooltip: 'PDF',
               icon: Icon(Icons.picture_as_pdf_rounded, color: toneOf(context), size: 22),
-              onPressed: () => _pdf(() => summaryPdf(groupId: g.id, title: 'تقرير مجموعة ${g.name}'), 'تقرير ${g.name}'),
+              onPressed: () => _pdf(() => summaryPdf(groupId: g.id, groupTitle: g.name), tr('تقرير {0}', [g.name])),
             ),
             children: [
               if (l.totals(groupId: g.id).isEmpty)
-                ListTile(title: Text('لا مبالغ معلّقة', style: TextStyle(color: mutedOf(context))))
+                ListTile(title: Text(tr('لا مبالغ معلّقة'), style: TextStyle(color: mutedOf(context))))
               else
                 for (final e in l.totals(groupId: g.id).entries)
                   Padding(
-                    padding: const EdgeInsets.all(14),
+                    padding: EdgeInsets.all(14),
                     child: Column(children: [
                       Row(children: [
                         Text(e.key, style: const TextStyle(fontWeight: FontWeight.w800)),
-                        const Spacer(),
-                        Text('الصافي ${e.value.net >= 0 ? 'لك' : 'عليك'} ${money(e.value.net.abs())}',
+                        Spacer(),
+                        Text(tr('الصافي {0} {1}', [e.value.net >= 0 ? tr('لك') : tr('عليك'), money(e.value.net.abs())]),
                             style: TextStyle(fontWeight: FontWeight.w800, color: toneOf(context))),
                       ]),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       _bar(e.value.toMe, e.value.iOwe),
-                      const SizedBox(height: 6),
+                      SizedBox(height: 6),
                       Row(children: [
-                        Text('عنده لي ${money(e.value.toMe)}', style: const TextStyle(color: kGreen, fontWeight: FontWeight.w700, fontSize: 13)),
-                        const Spacer(),
-                        Text('عندي له ${money(e.value.iOwe)}', style: const TextStyle(color: kRed, fontWeight: FontWeight.w700, fontSize: 13)),
+                        Text(tr('عنده لي {0}', [money(e.value.toMe)]), style: const TextStyle(color: kGreen, fontWeight: FontWeight.w700, fontSize: 13)),
+                        Spacer(),
+                        Text(tr('عندي له {0}', [money(e.value.iOwe)]), style: const TextStyle(color: kRed, fontWeight: FontWeight.w700, fontSize: 13)),
                       ]),
                     ]),
                   ),
@@ -305,15 +305,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ..sort((a, b) => b.date != a.date ? b.date.compareTo(a.date) : b.created.compareTo(a.created));
     return [
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
         child: TextField(
           controller: _q,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: 'ابحث في كل الحركات', prefixIcon: Icon(Icons.search_rounded)),
+          decoration: InputDecoration(hintText: tr('ابحث في كل الحركات'), prefixIcon: Icon(Icons.search_rounded)),
         ),
       ),
       GroupCard(
-        title: k.isEmpty ? 'آخر الحركات' : '${es.length} نتيجة',
+        title: k.isEmpty ? tr('آخر الحركات') : tr('{0} نتيجة', [es.length]),
         children: [
           for (final e in es.take(150))
             ListTile(
@@ -324,7 +324,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mutedOf(context), fontSize: 12.5)),
               trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text('${e.dir > 0 ? '+' : '−'}${money(e.amount)}', style: TextStyle(fontWeight: FontWeight.w800, color: e.dir > 0 ? kGreen : kRed)),
-                Text(e.cur, style: TextStyle(fontSize: 11, color: mutedOf(context))),
+                Text(curName(e.cur), style: TextStyle(fontSize: 11, color: mutedOf(context))),
               ]),
             ),
         ],

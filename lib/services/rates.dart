@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/ledger.dart';
+import '../l10n/tr.dart';
 
 /// Today's exchange rates, kept as «how many of this currency make one dollar».
 /// They come from the internet once a day; any of them can be written by hand instead
@@ -82,7 +83,7 @@ class Rates extends ChangeNotifier {
       await _save();
       return true;
     } catch (_) {
-      error = 'تعذّر جلب الأسعار، تأكد من الإنترنت';
+      error = tr('تعذّر جلب الأسعار، تأكد من الإنترنت');
       return false;
     } finally {
       loading = false;

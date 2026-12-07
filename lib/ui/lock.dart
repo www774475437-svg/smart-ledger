@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../data/ledger.dart';
+import '../l10n/tr.dart';
 import 'kit.dart';
 
 /// The fingerprint (or face) lock of the book.
@@ -21,7 +22,7 @@ class Lock {
   static Future<bool> ask() async {
     try {
       return await _auth.authenticate(
-        localizedReason: 'افتح دفتر الحسابات',
+        localizedReason: tr('افتح دفتر الحسابات'),
         options: const AuthenticationOptions(stickyAuth: true),
       );
     } catch (_) {
@@ -87,10 +88,10 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
       body: Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ClipRRect(borderRadius: BorderRadius.circular(28), child: Image.asset('assets/images/icon.png', width: 110, height: 110)),
-          const SizedBox(height: 22),
-          const Text('دفتر الحسابات مقفل', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 24),
-          SizedBox(width: 230, child: SoftButton(label: 'افتح بالبصمة', icon: Icons.fingerprint_rounded, onTap: _open)),
+          SizedBox(height: 22),
+          Text(tr('دفتر الحسابات مقفل'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          SizedBox(height: 24),
+          SizedBox(width: 230, child: SoftButton(label: tr('افتح بالبصمة'), icon: Icons.fingerprint_rounded, onTap: _open)),
         ]),
       ),
     );

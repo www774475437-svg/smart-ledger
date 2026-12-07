@@ -886,7 +886,7 @@ class NameCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = name.trim();
-    final letter = t.isEmpty ? '؟' : t.characters.first;
+    final letter = t.isEmpty ? tr('؟') : t.characters.first;
     var h = 0;
     for (final r in t.runes) {
       h = (h * 31 + r) & 0x7fffffff;
