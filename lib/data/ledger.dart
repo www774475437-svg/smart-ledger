@@ -148,10 +148,37 @@ class Reminder {
   int date;
   String note;
   bool done;
-  Reminder({required this.id, required this.acc, required this.date, this.note = '', this.done = false});
-  Map<String, dynamic> toJson() => {'id': id, 'a': acc, 't': date, if (note.isNotEmpty) 'n': note, if (done) 'ok': 1};
-  factory Reminder.fromJson(Map<String, dynamic> j) =>
-      Reminder(id: j['id'] as String, acc: j['a'] as String, date: (j['t'] as num).toInt(), note: (j['n'] ?? '') as String, done: j['ok'] == 1);
+
+  /// An instalment: the amount due that day, its currency and which way the payment goes
+  /// (he is paid back: -1; he pays: +1), and the plan it belongs to.
+  double? amount;
+  String? cur;
+  int payDir;
+  String? plan;
+
+  Reminder({required this.id, required this.acc, required this.date, this.note = '', this.done = false, this.amount, this.cur, this.payDir = -1, this.plan});
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'a': acc,
+        't': date,
+        if (note.isNotEmpty) 'n': note,
+        if (done) 'ok': 1,
+        if (amount != null) 'm': amount,
+        if (cur != null) 'c': cur,
+        if (amount != null) 'pd': payDir,
+        if (plan != null) 'pl': plan,
+      };
+  factory Reminder.fromJson(Map<String, dynamic> j) => Reminder(
+        id: j['id'] as String,
+        acc: j['a'] as String,
+        date: (j['t'] as num).toInt(),
+        note: (j['n'] ?? '') as String,
+        done: j['ok'] == 1,
+        amount: (j['m'] as num?)?.toDouble(),
+        cur: j['c'] as String?,
+        payDir: (j['pd'] as num?)?.toInt() ?? -1,
+        plan: j['pl'] as String?,
+      );
 }
 
 /// What is owed in one currency: to him, by him, and what remains between them.
@@ -184,6 +211,13 @@ class Ledger extends ChangeNotifier {
   final Set<String> hints = {};
   int lastBackup = 0;
 
+  /// The currency the totals are also shown in at today's price; null when he has not asked for it.
+  String? showIn;
+  bool lockOn = false;
+  bool autoBackup = true;
+  bool welcomed = false;
+  String lang = 'ar';
+
   SharedPreferences? _sp;
   Timer? _saveT;
   bool loaded = false;
@@ -212,6 +246,11 @@ class Ledger extends ChangeNotifier {
         hideZero = j['hz'] == 1;
         hints.addAll(((j['hints'] ?? const []) as List).cast<String>());
         lastBackup = (j['bk'] as num?)?.toInt() ?? 0;
+        showIn = j['in'] as String?;
+        lockOn = j['lock'] == 1;
+        autoBackup = j['ab'] != 0;
+        welcomed = j['wel'] == 1;
+        lang = (j['lang'] ?? 'ar') as String;
       } catch (_) {}
     }
     if (groups.isEmpty) {
@@ -220,6 +259,50 @@ class Ledger extends ChangeNotifier {
     _recount();
     loaded = true;
     notifyListeners();
+    _snapshot();
+  }
+
+  // ───────────────────────── the automatic copies ─────────────────────────
+
+  static const _snap = 'snap_';
+
+  /// Once a day the whole book is copied aside on the phone, and the last seven copies are kept:
+  /// a line deleted by mistake, or a bad restore, can be undone from them.
+  Future<void> _snapshot() async {
+    if (!autoBackup || entries.isEmpty) return;
+    final sp = _sp ?? await SharedPreferences.getInstance();
+    final d = DateTime.now();
+    final key = '$_snap${d.year}${two(d.month)}${two(d.day)}';
+    if (sp.containsKey(key)) return;
+    await sp.setString(key, jsonEncode(toJson()));
+    final keys = sp.getKeys().where((k) => k.startsWith(_snap)).toList()..sort();
+    while (keys.length > 7) {
+      await sp.remove(keys.removeAt(0));
+    }
+  }
+
+  /// The daily copies kept on the phone, newest first: their day, and how many lines each holds.
+  Future<List<(String, DateTime, int)>> snapshots() async {
+    final sp = _sp ?? await SharedPreferences.getInstance();
+    final out = <(String, DateTime, int)>[];
+    for (final k in sp.getKeys().where((k) => k.startsWith(_snap))) {
+      final t = k.substring(_snap.length);
+      if (t.length != 8) continue;
+      final d = DateTime(int.parse(t.substring(0, 4)), int.parse(t.substring(4, 6)), int.parse(t.substring(6, 8)));
+      var n = 0;
+      try {
+        n = ((jsonDecode(sp.getString(k) ?? '{}') as Map)['entries'] as List?)?.length ?? 0;
+      } catch (_) {}
+      out.add((k, d, n));
+    }
+    out.sort((a, b) => b.$2.compareTo(a.$2));
+    return out;
+  }
+
+  Future<bool> restoreSnapshot(String key) async {
+    final sp = _sp ?? await SharedPreferences.getInstance();
+    final raw = sp.getString(key);
+    return raw != null && restore(raw);
   }
 
   void _fromJson(Map<String, dynamic> j, {required bool replace}) {
@@ -285,6 +368,11 @@ class Ledger extends ChangeNotifier {
           'hz': hideZero ? 1 : 0,
           'hints': hints.toList(),
           'bk': lastBackup,
+          if (showIn != null) 'in': showIn,
+          'lock': lockOn ? 1 : 0,
+          'ab': autoBackup ? 1 : 0,
+          'wel': welcomed ? 1 : 0,
+          'lang': lang,
         }));
   }
 
@@ -487,6 +575,27 @@ class Ledger extends ChangeNotifier {
 
   void addReminder(String acc, DateTime when, String note) {
     reminders.add(Reminder(id: newId(), acc: acc, date: when.millisecondsSinceEpoch, note: note));
+    _changed();
+  }
+
+  /// Splits [total] into [count] instalments, one every [months] month(s) from [first].
+  /// The last one takes what rounding left over.
+  void addInstalments({required String acc, required double total, required int count, required DateTime first, required String cur, required int payDir, int months = 1}) {
+    final plan = newId();
+    final each = (total / count * 100).floorToDouble() / 100;
+    for (var i = 0; i < count; i++) {
+      final d = DateTime(first.year, first.month + i * months, first.day, 9);
+      final amt = i == count - 1 ? ((total - each * (count - 1)) * 100).roundToDouble() / 100 : each;
+      reminders.add(Reminder(id: newId(), acc: acc, date: d.millisecondsSinceEpoch, note: 'القسط ${i + 1} من $count', amount: amt, cur: cur, payDir: payDir, plan: plan));
+    }
+    _changed();
+  }
+
+  /// The instalment was paid: its line is written in the account and the reminder is done.
+  void payInstalment(Reminder r) {
+    if (r.amount == null) return;
+    addEntry(acc: r.acc, amount: r.amount!, dir: r.payDir, cur: r.cur ?? defaultCur, note: r.note.isEmpty ? 'سداد قسط' : 'سداد ${r.note}');
+    r.done = true;
     _changed();
   }
 

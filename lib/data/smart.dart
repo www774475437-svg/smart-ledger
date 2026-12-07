@@ -9,6 +9,9 @@ class Understood {
   String? cur;
   String note = '';
 
+  /// Several of his accounts fit the name written: he picks one before it is saved.
+  List<Account> choices = const [];
+
   String get name => account?.name ?? newName ?? '';
   bool get ready => name.isNotEmpty && (amount ?? 0) > 0 && dir != null;
 }
@@ -98,17 +101,12 @@ Understood understand(String text, Ledger l) {
     u.amount = double.tryParse(nm.group(1)!.replaceAll(',', ''));
     s = s.replaceRange(nm.start, nm.end, ' ¦ ');
   }
-  // «ألف» and «مية» written in words, when no digits were written
+  // a number said in words («خمسين»، «ألف وخمسمية»), as the phone writes what he speaks
   if (u.amount == null) {
-    final w = normName(s);
-    if (w.contains('الفين')) {
-      u.amount = 2000;
-    } else if (w.contains('الف')) {
-      u.amount = 1000;
-    } else if (w.contains('ميتين') || w.contains('مئتين') || w.contains('مائتين')) {
-      u.amount = 200;
-    } else if (w.contains('مية') || w.contains('مئه') || w.contains('مائه') || w.contains('ميه')) {
-      u.amount = 100;
+    final w = wordsNumber(s);
+    if (w != null) {
+      u.amount = w.$1;
+      s = s.replaceRange(w.$2, w.$3, ' ¦ ');
     }
   }
 
@@ -181,12 +179,14 @@ Understood understand(String text, Ledger l) {
     if (exact != null) {
       u.account = exact;
     } else {
-      // one word only («ناصر»): the account that starts with it, when there is just one
-      final hits = run.length == 1 ? l.accounts.where((a) => normName(a.name).split(' ').first == normName(name)).toList() : <Account>[];
+      // a shorter way of writing a name he has: «محمد المعزبي» for «محمد علي قاسم المعزبي».
+      // One such account is taken; several are offered to choose from before saving.
+      final hits = accountsLike(name, l);
       if (hits.length == 1) {
         u.account = hits.first;
       } else {
         u.newName = name;
+        u.choices = hits;
       }
     }
   } else {
@@ -265,6 +265,72 @@ final _dirWords = {for (final w in [..._toMe, ..._iOwe]) normName(w.split(' ').f
 
 /// Small words that open what it was for and are dropped from it.
 const _lead = {'و', 'حق', 'مقابل', 'عن', 'الى', 'الي'};
+
+const _ones = {
+  'واحد': 1, 'واحده': 1, 'اثنين': 2, 'اثنان': 2, 'ثنين': 2, 'ثلاث': 3, 'ثلاثه': 3, 'تلاته': 3, 'اربع': 4, 'اربعه': 4,
+  'خمس': 5, 'خمسه': 5, 'ست': 6, 'سته': 6, 'سبع': 7, 'سبعه': 7, 'ثمان': 8, 'ثمانيه': 8, 'ثماني': 8, 'تسع': 9, 'تسعه': 9,
+  'عشر': 10, 'عشره': 10, 'احدعش': 11, 'حدعش': 11, 'اثنعش': 12, 'اطنعش': 12, 'ثلاثطعش': 13, 'اربعطعش': 14, 'خمسطعش': 15,
+  'عشرين': 20, 'عشرون': 20, 'ثلاثين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60, 'سبعين': 70, 'ثمانين': 80, 'تسعين': 90,
+  'ميه': 100, 'مية': 100, 'مئه': 100, 'مائه': 100, 'ميتين': 200, 'مئتين': 200, 'مائتين': 200, 'ميتان': 200,
+  'ثلاثميه': 300, 'ثلثميه': 300, 'اربعميه': 400, 'خمسميه': 500, 'ستميه': 600, 'سبعميه': 700, 'ثمانميه': 800, 'تسعميه': 900,
+  'ثلاثمائه': 300, 'اربعمائه': 400, 'خمسمائه': 500, 'ستمائه': 600, 'سبعمائه': 700, 'ثمانمائه': 800, 'تسعمائه': 900,
+  'نص': 0.5, 'نصف': 0.5, 'ربع': 0.25,
+};
+
+/// A number said in words: «ألف وخمسمية وخمسين» → 1550. Gives the number and where it was written.
+(double, int, int)? wordsNumber(String text) {
+  final re = RegExp(r'\S+');
+  double total = 0, part = 0;
+  int? start;
+  var end = 0;
+  for (final m in re.allMatches(text)) {
+    var w = normName(m.group(0)!);
+    if (w.startsWith('و') && w.length > 2 && !_ones.containsKey(w)) w = w.substring(1);
+    double? v;
+    var thousand = false;
+    if (_ones.containsKey(w)) {
+      v = _ones[w]!.toDouble();
+    } else if (w == 'الف' || w == 'الاف' || w == 'الفين' || w == 'الفان' || w == 'مليون' || w == 'ملايين') {
+      thousand = true;
+    }
+    if (v == null && !thousand) {
+      if (start != null) break;
+      continue;
+    }
+    start ??= m.start;
+    end = m.end;
+    if (thousand) {
+      final mult = w.startsWith('مليون') || w.startsWith('ملايين') ? 1000000.0 : 1000.0;
+      final n = w == 'الفين' || w == 'الفان' ? 2.0 : (part == 0 ? 1.0 : part);
+      total += n * mult;
+      part = 0;
+    } else {
+      part += v!;
+    }
+  }
+  if (start == null) return null;
+  final r = total + part;
+  return r > 0 ? (r, start, end) : null;
+}
+
+/// His accounts whose name holds every word written, in the same order: «محمد المعزبي» fits
+/// «محمد علي قاسم المعزبي». The first word must be the first word of the name.
+List<Account> accountsLike(String written, Ledger l) {
+  final ws = normName(written).split(' ').where((w) => w.isNotEmpty).toList();
+  if (ws.isEmpty) return const [];
+  final out = <Account>[];
+  for (final a in l.accounts) {
+    final ns = normName(a.name).split(' ').where((w) => w.isNotEmpty).toList();
+    if (ns.isEmpty || ns.first != ws.first || ns.length < ws.length) continue;
+    var k = 0;
+    for (final n in ns) {
+      if (k < ws.length && n == ws[k]) k++;
+    }
+    if (k == ws.length) out.add(a);
+  }
+  out.sort((a, b) => b.created.compareTo(a.created));
+  return out;
+}
 
 /// Takes a phrase out of a sentence, whichever way its hamzas and taa marbuta were written.
 String _removeLoose(String s, String phrase) {

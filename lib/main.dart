@@ -3,17 +3,23 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/ledger.dart';
+import 'l10n/tr.dart';
+import 'services/rates.dart';
 import 'ui/accounts.dart';
 import 'ui/entry.dart';
 import 'ui/kit.dart';
+import 'ui/lock.dart';
 import 'ui/nav.dart';
 import 'ui/reminders.dart';
 import 'ui/reports.dart';
 import 'ui/settings.dart';
+import 'ui/welcome.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Ledger.I.load();
+  if (!Ledger.I.welcomed && Ledger.I.entries.isNotEmpty) Ledger.I.welcomed = true;
+  Rates.I.load();
   runApp(const LedgerApp());
 }
 
@@ -26,10 +32,10 @@ class LedgerApp extends StatelessWidget {
       builder: (context, _) {
         final m = Ledger.I.themeMode;
         return MaterialApp(
-          title: 'دفتر الحسابات الذكي',
+          title: tr('دفتر الحسابات الذكي'),
           debugShowCheckedModeBanner: false,
-          locale: const Locale('ar'),
-          supportedLocales: const [Locale('ar'), Locale('en')],
+          locale: Locale(Ledger.I.lang),
+          supportedLocales: [for (final l in kLangs) Locale(l.$1)],
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
@@ -53,7 +59,11 @@ class LedgerApp extends StatelessWidget {
               ),
             );
           },
-          home: const RootNav(),
+          // the first open greets him; then the book (behind the lock when he set one)
+          home: ListenableBuilder(
+            listenable: Ledger.I,
+            builder: (_, __) => Ledger.I.welcomed ? const LockGate(child: RootNav()) : const WelcomeScreen(first: true),
+          ),
         );
       },
     );

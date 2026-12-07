@@ -306,6 +306,33 @@ String statementText(Account a, {int last = 15}) {
   return b.toString();
 }
 
+/// A gentle reminder of what someone owes him, ready to send on WhatsApp, with the statement under it.
+/// Null when nothing is owed to him.
+String? debtReminderText(Account a) {
+  final l = Ledger.I;
+  final owed = l.balances(a.id).entries.where((e) => e.value > 0).toList();
+  if (owed.isEmpty) return null;
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final due = (l.reminders.where((r) => r.acc == a.id && !r.done).toList()..sort((x, y) => x.date.compareTo(y.date)));
+  final b = StringBuffer('السلام عليكم ورحمة الله وبركاته\n');
+  b.writeln('أخي ${a.name}، أرجو أن تكون بخير وعافية.');
+  b.writeln('');
+  b.writeln('هذا تذكير لطيف بالحساب الذي بيننا، والباقي عندك:');
+  for (final e in owed) {
+    b.writeln('• ${money(e.value)} ${e.key}');
+  }
+  if (due.isNotEmpty) {
+    final d = DateTime.fromMillisecondsSinceEpoch(due.first.date);
+    b.writeln(due.first.date < now ? 'وكان موعد السداد المتفق عليه ${dateText(d)}.' : 'وموعد السداد المتفق عليه ${dateText(d)}.');
+  }
+  b.writeln('');
+  b.writeln('وإن كان عندك أي ملاحظة على الحساب فأخبرني، وجزاك الله خيرًا.');
+  b.writeln('');
+  b.write('— — —\n');
+  b.write(statementText(a, last: 8));
+  return b.toString();
+}
+
 Future<void> shareText(String text, {String? subject}) => Share.share(text, subject: subject);
 
 /// Opens WhatsApp with the words ready; to the person's number when it is known.

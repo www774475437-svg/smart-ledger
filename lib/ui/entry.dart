@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,7 +9,10 @@ import 'package:image_picker/image_picker.dart';
 import '../data/ledger.dart';
 import '../data/smart.dart';
 import '../services/export.dart';
+import '../services/voice.dart';
+import '../l10n/tr.dart';
 import 'kit.dart';
+import 'statement.dart';
 
 /// Opens the page that writes a line (or changes one).
 Future<void> openEntry(BuildContext c, {Account? acc, Entry? edit, int? dir, Understood? from}) =>
@@ -225,6 +229,9 @@ class _EntryScreenState extends State<EntryScreen> {
         _date = DateTime.now();
       });
       _amountFocus.requestFocus();
+    } else if (widget.from != null) {
+      // written as one speaks: he goes straight to that account's statement to see it landed right
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => StatementScreen(accId: acc.id)));
     } else {
       Navigator.of(context).pop();
     }
@@ -277,8 +284,12 @@ class _EntryScreenState extends State<EntryScreen> {
     final acc = _account;
     final isNew = !_editing && _name.text.trim().isNotEmpty && acc == null;
     final k = normName(_name.text);
-    final matches = (!_editing && _nameFocused)
-        ? l.accountsIn(null).where((a) => k.isEmpty || (normName(a.name).contains(k) && normName(a.name) != k)).take(8).toList()
+    final like = k.isEmpty ? const <Account>[] : accountsLike(_name.text, l);
+    final matches = (!_editing && (_nameFocused || (acc == null && like.isNotEmpty)))
+        ? l.accountsIn(null)
+            .where((a) => k.isEmpty || ((normName(a.name).contains(k) || like.contains(a)) && normName(a.name) != k))
+            .take(8)
+            .toList()
         : <Account>[];
     final v = _value;
     final showCalc = hasOperator(_amount.text);
@@ -288,7 +299,7 @@ class _EntryScreenState extends State<EntryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editing ? 'تعديل القيد' : 'قيد جديد'),
+        title: Text(_editing ? tr('تعديل القيد') : tr('قيد جديد')),
         actions: [
           if (_editing) IconButton(tooltip: 'حذف', onPressed: _delete, icon: const Icon(Icons.delete_outline_rounded, color: kRed)),
           if (!_editing) IconButton(tooltip: 'اكتب كما تتكلم', onPressed: () => openQuick(context, replace: true), icon: const Icon(Icons.lightbulb_outline_rounded)),
@@ -300,7 +311,7 @@ class _EntryScreenState extends State<EntryScreen> {
         children: [
           // which way the money goes
           LensTabs(
-            items: const ['عنده لي', 'عندي له'],
+            items: [tr('عنده لي'), tr('عندي له')],
             selected: _dir > 0 ? 0 : 1,
             tones: const [kGreen, kRed],
             height: 52,
@@ -323,7 +334,7 @@ class _EntryScreenState extends State<EntryScreen> {
               onSubmitted: (_) => _amountFocus.requestFocus(),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               decoration: InputDecoration(
-                hintText: 'اسم الحساب',
+                hintText: tr('اسم الحساب'),
                 prefixIcon: Padding(
                   padding: const EdgeInsets.all(8),
                   child: _name.text.trim().isEmpty ? const Icon(Icons.person_rounded) : NameCircle(_name.text, size: 30),
@@ -453,7 +464,7 @@ class _EntryScreenState extends State<EntryScreen> {
             minLines: 1,
             maxLines: 4,
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(hintText: 'التفاصيل (اختياري)', prefixIcon: Icon(Icons.notes_rounded)),
+            decoration: InputDecoration(hintText: tr('التفاصيل (اختياري)'), prefixIcon: const Icon(CupertinoIcons.text_alignright)),
           ),
           if (notes.isNotEmpty)
             Padding(
@@ -511,10 +522,10 @@ class _EntryScreenState extends State<EntryScreen> {
                   textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
             ),
           const SizedBox(height: 22),
-          SoftButton(label: _editing ? 'حفظ التعديل' : 'حفظ', icon: Icons.check_rounded, color: tone, onTap: () => _save()),
+          SoftButton(label: _editing ? tr('حفظ التعديل') : tr('حفظ'), icon: CupertinoIcons.checkmark_alt, color: tone, onTap: () => _save()),
           if (!_editing) ...[
             const SizedBox(height: 10),
-            SoftButton(label: 'حفظ وكتابة قيد آخر', icon: Icons.playlist_add_rounded, soft: true, onTap: () => _save(another: true)),
+            SoftButton(label: tr('حفظ وكتابة قيد آخر'), icon: CupertinoIcons.plus_rectangle_on_rectangle, soft: true, onTap: () => _save(another: true)),
           ],
         ],
       ),
@@ -603,11 +614,38 @@ class _QuickSheet extends StatefulWidget {
 class _QuickSheetState extends State<_QuickSheet> {
   final _t = TextEditingController();
   Understood? _u;
+  bool _listening = false;
 
   @override
   void dispose() {
+    Voice.I.stop();
     _t.dispose();
     super.dispose();
+  }
+
+  void _read(String v) => setState(() => _u = v.trim().isEmpty ? null : understand(v, Ledger.I));
+
+  /// He speaks the line; the words are written in the box as he says them.
+  Future<void> _mic() async {
+    if (_listening) {
+      await Voice.I.stop();
+      setState(() => _listening = false);
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    final ok = await Voice.I.start((words, done) {
+      if (!mounted) return;
+      _t.text = words;
+      _t.selection = TextSelection.collapsed(offset: words.length);
+      _read(words);
+      if (done) setState(() => _listening = false);
+    });
+    if (!mounted) return;
+    if (!ok) {
+      toast(context, 'تعذّر تشغيل الميكروفون، اسمح للتطبيق به من إعدادات الجوال', bad: true);
+      return;
+    }
+    setState(() => _listening = true);
   }
 
   void _write() {
@@ -620,7 +658,10 @@ class _QuickSheetState extends State<_QuickSheet> {
     HapticFeedback.mediumImpact();
     final b = l.balances(acc.id)[cur] ?? 0;
     toast(context, 'سُجّل لـ${acc.name} • ${b == 0 ? 'الحساب خالص' : '${balanceWords(b)} ${money(b.abs())} $cur'}');
-    Navigator.pop(context);
+    // straight to that account's statement, to see the line landed in the right place
+    final nav = Navigator.of(context);
+    nav.pop();
+    nav.push(MaterialPageRoute(builder: (_) => StatementScreen(accId: acc.id)));
   }
 
   @override
@@ -648,10 +689,10 @@ class _QuickSheetState extends State<_QuickSheet> {
           Row(children: [
             IconSquare(Icons.lightbulb_rounded, color: kGoldDeep, size: 38),
             const SizedBox(width: 10),
-            const Expanded(child: Text('اكتب كما تتكلم', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+            Expanded(child: Text(tr('اكتب كما تتكلم'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
           ]),
           const SizedBox(height: 6),
-          Text('مثل: «عند ناصر 50 دولار حق الباقة» أو «أعطاني صالح 200 سعودي» أو «محمد سدد 100».',
+          Text('اكتب أو تكلّم، مثل: «عند ناصر 50 دولار حق الباقة» أو «أعطاني صالح 200 سعودي» أو «محمد سدد 100».',
               style: TextStyle(color: mutedOf(context), height: 1.6, fontSize: 13.5)),
           const SizedBox(height: 12),
           TextField(
@@ -660,9 +701,54 @@ class _QuickSheetState extends State<_QuickSheet> {
             minLines: 2,
             maxLines: 4,
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.5),
-            decoration: const InputDecoration(hintText: 'اكتب هنا…'),
-            onChanged: (v) => setState(() => _u = v.trim().isEmpty ? null : understand(v, Ledger.I)),
+            decoration: InputDecoration(
+              hintText: _listening ? 'تكلّم الآن…' : 'اكتب هنا، أو اضغط الميكروفون وتكلّم',
+              suffixIcon: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Pulse(
+                  low: 0.88,
+                  child: Material(
+                    color: _listening ? kRed : toneOf(context).withValues(alpha: 0.14),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _mic,
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, color: _listening ? Colors.white : toneOf(context)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            onChanged: _read,
           ),
+          if (u != null && u.account == null && u.choices.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(u.choices.length == 1 ? 'هل تقصد؟' : 'يوجد أكثر من حساب بهذا الاسم، أيّهم تقصد؟',
+                style: const TextStyle(fontWeight: FontWeight.w800, color: kGoldDeep)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final a in u.choices)
+                ActionChip(
+                  avatar: NameCircle(a.name, size: 22),
+                  label: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  shape: const StadiumBorder(),
+                  onPressed: () => setState(() {
+                    u.account = a;
+                    u.newName = null;
+                  }),
+                ),
+              ActionChip(
+                avatar: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                label: Text('حساب جديد: ${u.newName ?? ''}'),
+                shape: const StadiumBorder(),
+                onPressed: () => setState(() => u.choices = const []),
+              ),
+            ]),
+          ],
           if (u != null) ...[
             const SizedBox(height: 12),
             Container(
@@ -693,7 +779,7 @@ class _QuickSheetState extends State<_QuickSheet> {
                 label: 'سجّل الآن',
                 icon: Icons.check_rounded,
                 color: u?.dir == null ? null : (u!.dir! > 0 ? kGreen : kRed),
-                onTap: (u?.ready ?? false) ? _write : null,
+                onTap: ((u?.ready ?? false) && (u!.account != null || u!.choices.isEmpty)) ? _write : null,
               ),
             ),
             const SizedBox(width: 10),

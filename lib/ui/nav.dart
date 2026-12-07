@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/tr.dart';
 import 'kit.dart';
 
 /// The main bar of the app: a see-through floating pill like the one of «تبيان القرآن».
@@ -24,12 +26,12 @@ class NavBar extends StatefulWidget {
       required this.onExpand,
       this.badge = 0});
 
-  static const items = <(IconData, String)>[
-    (Icons.account_balance_wallet_rounded, 'الحسابات'),
-    (Icons.insert_chart_rounded, 'التقارير'),
-    (Icons.notifications_rounded, 'التنبيهات'),
-    (Icons.settings_rounded, 'الإعدادات'),
-  ];
+  static List<(IconData, String)> get items => [
+        (CupertinoIcons.book_fill, tr('الحسابات')),
+        (CupertinoIcons.chart_bar_alt_fill, tr('التقارير')),
+        (CupertinoIcons.bell_fill, tr('التنبيهات')),
+        (CupertinoIcons.gear_alt_fill, tr('الإعدادات')),
+      ];
 
   @override
   State<NavBar> createState() => _NavBarState();
@@ -52,7 +54,7 @@ class _NavBarState extends State<NavBar> {
     Widget glass(Widget child, double r) => Glass(radius: r, tint: 0.8, child: child);
 
     Widget addCircle({double size = 62}) => Tooltip(
-          message: 'قيد جديد',
+          message: tr('قيد جديد'),
           child: Pulse(
             low: 0.9,
             child: DecoratedBox(
@@ -79,7 +81,7 @@ class _NavBarState extends State<NavBar> {
                       HapticFeedback.heavyImpact();
                       widget.onAddLong();
                     },
-                    child: SizedBox(width: size, height: size, child: const Icon(Icons.add_rounded, size: 34, color: Colors.white)),
+                    child: SizedBox(width: size, height: size, child: const Icon(CupertinoIcons.add, size: 32, color: Colors.white)),
                   ),
                 ),
               ),
@@ -150,7 +152,7 @@ class _NavBarState extends State<NavBar> {
                   final n = items.length;
                   final w = c.maxWidth / n;
                   _w = w;
-                  double pos(double dx) => c.maxWidth - dx; // right to left
+                  double pos(double dx) => uiRtl ? c.maxWidth - dx : dx;
                   int at(double dx) => (pos(dx) / w).floor().clamp(0, n - 1);
                   const grow = 18.0;
                   final lw = live ? w + grow : w;
@@ -241,7 +243,7 @@ class _NavBarState extends State<NavBar> {
         switchOutCurve: Curves.easeIn,
         transitionBuilder: (child, a) => FadeTransition(
           opacity: a,
-          child: ScaleTransition(scale: Tween<double>(begin: 0.86, end: 1).animate(a), alignment: Alignment.centerRight, child: child),
+          child: ScaleTransition(scale: Tween<double>(begin: 0.86, end: 1).animate(a), alignment: uiRtl ? Alignment.centerRight : Alignment.centerLeft, child: child),
         ),
         child: KeyedSubtree(key: ValueKey<bool>(widget.collapsed), child: widget.collapsed ? small : full),
       ),

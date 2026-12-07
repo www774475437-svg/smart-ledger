@@ -1,10 +1,14 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/ledger.dart';
 import '../data/smart.dart';
 import 'entry.dart';
+import '../services/rates.dart';
+import '../l10n/tr.dart';
 import 'kit.dart';
+import 'rates_screen.dart';
 import 'statement.dart';
 
 /// «الحسابات»: the totals at the top, the groups under them, then every account with its balance.
@@ -85,16 +89,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
             return ListView(
               padding: EdgeInsets.only(bottom: barRoom(context)),
               children: [
-                PageHead(title: _archived ? 'الحسابات المغلقة' : 'الحسابات', actions: [
+                PageHead(title: _archived ? tr('الحسابات المغلقة') : tr('الحسابات'), actions: [
                   IconButton(
-                      tooltip: 'بحث',
+                      tooltip: tr('بحث'),
                       onPressed: () => setState(() {
                             _searching = !_searching;
                             if (!_searching) _q.clear();
                           }),
-                      icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded)),
-                  IconButton(tooltip: 'اكتب كما تتكلم', onPressed: () => openQuick(context), icon: const Icon(Icons.lightbulb_outline_rounded)),
-                  Builder(builder: (bc) => IconButton(tooltip: 'المزيد', onPressed: () => _more(bc), icon: const Icon(Icons.more_horiz_rounded))),
+                      icon: Icon(_searching ? CupertinoIcons.xmark : CupertinoIcons.search)),
+                  IconButton(tooltip: tr('اكتب كما تتكلم'), onPressed: () => openQuick(context), icon: const Icon(CupertinoIcons.lightbulb)),
+                  Builder(builder: (bc) => IconButton(tooltip: tr('المزيد'), onPressed: () => _more(bc), icon: const Icon(CupertinoIcons.ellipsis_circle))),
                 ]),
                 AnimatedSize(
                   duration: const Duration(milliseconds: 220),
@@ -106,7 +110,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                             controller: _q,
                             autofocus: true,
                             onChanged: (_) => setState(() {}),
-                            decoration: const InputDecoration(hintText: 'ابحث باسم الحساب أو رقمه', prefixIcon: Icon(Icons.search_rounded)),
+                            decoration: InputDecoration(hintText: tr('ابحث باسم الحساب أو رقمه'), prefixIcon: const Icon(CupertinoIcons.search)),
                           ),
                         )
                       : const SizedBox(width: double.infinity),
@@ -147,7 +151,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: _GroupPill(
-                label: id == null ? 'الكل' : l.group(id)!.name,
+                label: id == null ? tr('الكل') : l.group(id)!.name,
                 count: id == null ? l.accounts.where((a) => !a.archived).length : l.accounts.where((a) => a.groupId == id && !a.archived).length,
                 on: _group == id,
                 onTap: () => setState(() => _group = id),
@@ -190,7 +194,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           child: Icon(searched ? Icons.search_off_rounded : Icons.menu_book_rounded, size: 46, color: toneOf(context)),
         ),
         const SizedBox(height: 16),
-        Text(searched ? 'لا يوجد حساب بهذا الاسم' : (_archived ? 'لا توجد حسابات مغلقة' : 'دفترك فارغ'),
+        Text(searched ? 'لا يوجد حساب بهذا الاسم' : (_archived ? 'لا توجد حسابات مغلقة' : tr('دفترك فارغ')),
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         if (!searched && !_archived)
@@ -292,9 +296,9 @@ class _TotalsCard extends StatelessWidget {
                 for (var i = 0; i < curs.length; i++) ...[
                   if (i > 0) Divider(height: 18, color: kGold.withValues(alpha: 0.25)),
                   Row(children: [
-                    col('عنده لي', t[curs[i]]!.toMe, kGreen, Icons.arrow_upward_rounded),
+                    col(tr('عنده لي'), t[curs[i]]!.toMe, kGreen, CupertinoIcons.arrow_up),
                     Container(width: 1, height: 40, color: kGold.withValues(alpha: 0.3)),
-                    col('عندي له', t[curs[i]]!.iOwe, kRed, Icons.arrow_downward_rounded),
+                    col(tr('عندي له'), t[curs[i]]!.iOwe, kRed, CupertinoIcons.arrow_down),
                   ]),
                   const SizedBox(height: 6),
                   Text(
@@ -302,8 +306,86 @@ class _TotalsCard extends StatelessWidget {
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: toneOf(context)),
                   ),
                 ],
+                // everything written in one currency at today's price: only shown, nothing in the book changes
+                ListenableBuilder(
+                  listenable: Rates.I,
+                  builder: (context, _) => _OneCurrency(groupId: groupId),
+                ),
               ]),
       ),
+    );
+  }
+}
+
+/// The totals shown in one currency at today's price. A tap on the small mark turns it on;
+/// a tap on the line changes the currency. It writes nothing in the book.
+class _OneCurrency extends StatelessWidget {
+  final String? groupId;
+  const _OneCurrency({this.groupId});
+  @override
+  Widget build(BuildContext context) {
+    final l = Ledger.I;
+    final to = l.showIn;
+    final tone = toneOf(context);
+    if (to == null) {
+      return Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: TextButton.icon(
+          onPressed: () {
+            l.showIn = l.defaultCur;
+            l.savePrefs();
+            Rates.I.refresh();
+          },
+          icon: Icon(Icons.currency_exchange_rounded, size: 18, color: tone),
+          label: Text(tr('المجموع بعملة واحدة'), style: TextStyle(fontSize: 12.5, color: tone)),
+        ),
+      );
+    }
+    final r = Rates.I.totalIn(to, groupId: groupId);
+    final net = r.toMe - r.iOwe;
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: isDark(context) ? 0.06 : 0.55), borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        Icon(Icons.currency_exchange_rounded, size: 20, color: tone),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Builder(
+            builder: (bc) => InkWell(
+              onTap: () async {
+                final v = await showGlassMenuFrom<String>(bc, [for (final c in l.currencies) MenuItem(c, c, c == to ? Icons.check_rounded : null)]);
+                if (v != null) {
+                  l.showIn = v;
+                  l.savePrefs();
+                }
+              },
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('الكل بـ$to: لك ${money(r.toMe)} • عليك ${money(r.iOwe)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                Text(
+                  'الصافي ${net >= 0 ? 'لك' : 'عليك'} ${money(net.abs())} $to • بسعر صرف اليوم${r.missing.isEmpty ? '' : ' (بدون: ${r.missing.join('، ')})'}',
+                  style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600),
+                ),
+              ]),
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'سعر صرف اليوم',
+          visualDensity: VisualDensity.compact,
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RatesScreen())),
+          icon: Icon(Icons.tune_rounded, size: 20, color: mutedOf(context)),
+        ),
+        IconButton(
+          tooltip: 'إخفاء',
+          visualDensity: VisualDensity.compact,
+          onPressed: () {
+            l.showIn = null;
+            l.savePrefs();
+          },
+          icon: Icon(Icons.close_rounded, size: 18, color: mutedOf(context)),
+        ),
+      ]),
     );
   }
 }
@@ -436,7 +518,7 @@ class AccountRow extends StatelessWidget {
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (v != 0) Icon(v > 0 ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, color: c, size: 26),
-              Text(v == 0 ? 'خالص' : money(v.abs()), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c)),
+              Text(v == 0 ? tr('خالص') : money(v.abs()), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c)),
             ]),
             if (v != 0) Text(main.$1, style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
             for (final o in others.take(2))

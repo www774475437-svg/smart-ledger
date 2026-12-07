@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoPageTransitionsBuilder;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import '../l10n/tr.dart';
 
 /// The colours of the app: gold for the app itself, green for what he is owed, red for what he owes.
 const kGold = Color(0xFFC9A24A);
@@ -128,7 +131,7 @@ void toast(BuildContext c, String m, {bool bad = false}) {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 child: Directionality(
-                  textDirection: TextDirection.rtl,
+                  textDirection: uiDir,
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(bad ? Icons.info_rounded : Icons.check_circle_rounded, color: bad ? kGoldDeep : kGreen, size: 22),
                     const SizedBox(width: 8),
@@ -296,7 +299,7 @@ class CrystalBack extends StatelessWidget {
               ),
               border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.18 : 0.95), width: 1),
             ),
-            child: Icon(Icons.chevron_right_rounded, size: 27, color: inkOf(context)),
+            child: Icon(uiRtl ? CupertinoIcons.chevron_right : CupertinoIcons.chevron_left, size: 21, color: inkOf(context)),
           ),
         ),
       ),
@@ -335,7 +338,7 @@ class _LensTabsState extends State<LensTabs> {
       child: LayoutBuilder(builder: (context, c) {
         final w = c.maxWidth / n;
         // right to left: the first place is at the right
-        int idx(double dx) => ((c.maxWidth - dx) / w).floor().clamp(0, n - 1);
+        int idx(double dx) => ((uiRtl ? c.maxWidth - dx : dx) / w).floor().clamp(0, n - 1);
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapUp: (d) {
@@ -500,7 +503,7 @@ class _GlassMenuState<T> extends State<_GlassMenu<T>> {
     );
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: uiDir,
       child: Stack(children: [
         Positioned(
           left: left,
@@ -623,7 +626,7 @@ class GroupTile extends StatelessWidget {
         leading: IconSquare(icon, color: color),
         title: Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: titleColor)),
         subtitle: subtitle == null ? null : Text(subtitle!, style: TextStyle(fontSize: 12.5, color: mutedOf(context))),
-        trailing: trailing ?? (onTap != null ? Icon(Icons.chevron_left_rounded, color: mutedOf(context)) : null),
+        trailing: trailing ?? (onTap != null ? Icon(uiRtl ? CupertinoIcons.chevron_left : CupertinoIcons.chevron_right, size: 18, color: mutedOf(context)) : null),
       );
 }
 
@@ -823,17 +826,17 @@ class HintCard extends StatelessWidget {
 }
 
 /// A yes/no question in the app's own look.
-Future<bool> confirm(BuildContext c, String title, String body, {String yes = 'نعم', bool danger = false}) async {
+Future<bool> confirm(BuildContext c, String title, String body, {String? yes, bool danger = false}) async {
   final r = await showDialog<bool>(
     context: c,
     builder: (ctx) => AlertDialog(
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
       content: Text(body, style: const TextStyle(height: 1.6)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('إلغاء'))),
         TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(yes, style: TextStyle(color: danger ? kRed : null, fontWeight: FontWeight.w800))),
+            child: Text(yes ?? tr('نعم'), style: TextStyle(color: danger ? kRed : null, fontWeight: FontWeight.w800))),
       ],
     ),
   );
@@ -855,8 +858,8 @@ Future<String?> askText(BuildContext c, String title, {String initial = '', Stri
         onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-        TextButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('حفظ', style: TextStyle(fontWeight: FontWeight.w800))),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء'))),
+        TextButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: Text(tr('حفظ'), style: const TextStyle(fontWeight: FontWeight.w800))),
       ],
     ),
   );

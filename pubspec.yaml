@@ -17,6 +17,9 @@ dependencies:
   pdf: ^3.11.1
   file_picker: ^10.3.2
   image_picker: ^1.1.2
+  http: ^1.2.2
+  speech_to_text: ^7.0.0
+  local_auth: ^2.3.0
 
 flutter:
   uses-material-design: true

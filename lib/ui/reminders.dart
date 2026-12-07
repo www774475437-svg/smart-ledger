@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/ledger.dart';
 import 'entry.dart';
+import '../l10n/tr.dart';
 import 'kit.dart';
 import 'statement.dart';
 
@@ -56,7 +57,8 @@ class RemindersScreen extends StatelessWidget {
             return ListView(
               padding: EdgeInsets.only(bottom: barRoom(context)),
               children: [
-                PageHead(title: 'التنبيهات', actions: [
+                PageHead(title: tr('التنبيهات'), actions: [
+                  IconButton(tooltip: 'تقسيط', onPressed: () => addInstalmentsFlow(context, null), icon: const Icon(Icons.event_repeat_rounded)),
                   IconButton(tooltip: 'تنبيه جديد', onPressed: () => addReminderFlow(context, null), icon: const Icon(Icons.alarm_add_rounded)),
                 ]),
                 if (open.isEmpty && quiet.isEmpty)
@@ -70,15 +72,15 @@ class RemindersScreen extends StatelessWidget {
                         child: Icon(Icons.notifications_none_rounded, size: 46, color: toneOf(context)),
                       ),
                       const SizedBox(height: 16),
-                      const Text('لا تنبيهات', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                      Text(tr('لا تنبيهات'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 8),
                       Text('ضع تنبيهًا بموعد تحصيل أو سداد من كشف أي حساب،\nأو من الزر في الأعلى.',
                           textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), height: 1.7)),
                     ]),
                   ),
-                if (late.isNotEmpty) GroupCard(title: 'فات موعدها', children: [for (final r in late) _RemRow(r, tone: kRed)]),
-                if (now0.isNotEmpty) GroupCard(title: 'اليوم', children: [for (final r in now0) _RemRow(r, tone: kGoldDeep)]),
-                if (next.isNotEmpty) GroupCard(title: 'القادمة', children: [for (final r in next) _RemRow(r)]),
+                if (late.isNotEmpty) GroupCard(title: tr('فات موعدها'), children: [for (final r in late) _RemRow(r, tone: kRed)]),
+                if (now0.isNotEmpty) GroupCard(title: tr('اليوم'), children: [for (final r in now0) _RemRow(r, tone: kGoldDeep)]),
+                if (next.isNotEmpty) GroupCard(title: tr('القادمة'), children: [for (final r in next) _RemRow(r)]),
                 if (quiet.isNotEmpty)
                   GroupCard(
                     title: 'لك عندهم مبالغ ولم يتحركوا منذ شهر',
@@ -154,11 +156,153 @@ class _RemRow extends StatelessWidget {
         ),
         title: Text(a.name,
             style: TextStyle(fontWeight: FontWeight.w800, decoration: r.done ? TextDecoration.lineThrough : null, color: r.done ? mutedOf(context) : null)),
-        subtitle: Text('${dateText(d)}${r.note.isEmpty ? '' : ' • ${r.note}'}',
+        subtitle: Text('${dateText(d)}${r.note.isEmpty ? '' : ' • ${r.note}'}${r.amount == null ? '' : ' • ${money(r.amount!)} ${r.cur ?? ''}'}',
             maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: tone ?? mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w600)),
-        trailing: b.$2 == 0
-            ? Text('خالص', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700))
-            : Text('${money(b.$2.abs())} ${b.$1}', style: TextStyle(color: b.$2 > 0 ? kGreen : kRed, fontWeight: FontWeight.w800)),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          b.$2 == 0
+              ? Text('خالص', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700))
+              : Text('${money(b.$2.abs())} ${b.$1}', style: TextStyle(color: b.$2 > 0 ? kGreen : kRed, fontWeight: FontWeight.w800)),
+          if (!r.done && r.amount != null)
+            TextButton(
+              onPressed: () async {
+                final ok = await confirm(context, 'سُدّد القسط؟', 'يُكتب في حساب ${a.name} سداد ${money(r.amount!)} ${r.cur ?? ''}.', yes: 'سُدّد');
+                if (ok) {
+                  l.payInstalment(r);
+                  if (context.mounted) toast(context, 'سُجّل سداد القسط');
+                }
+              },
+              child: const Text('سُدّد'),
+            ),
+          if (!r.done && b.$2 > 0 && r.amount == null)
+            IconButton(
+              tooltip: 'ذكّره بواتساب',
+              onPressed: () => sendDebtReminder(context, a),
+              icon: const Icon(Icons.mark_chat_unread_rounded, color: kGoldDeep),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+// ───────────────────────── instalments ─────────────────────────
+
+/// Splits what is owed into monthly instalments, each with its own reminder.
+Future<void> addInstalmentsFlow(BuildContext c, Account? acc) async {
+  final a = acc ?? await pickAccount(c, title: 'تقسيط حساب من؟');
+  if (a == null || !c.mounted) return;
+  await showModalBottomSheet<void>(context: c, isScrollControlled: true, useSafeArea: true, builder: (_) => _InstalmentSheet(a));
+}
+
+class _InstalmentSheet extends StatefulWidget {
+  final Account a;
+  const _InstalmentSheet(this.a);
+  @override
+  State<_InstalmentSheet> createState() => _InstalmentSheetState();
+}
+
+class _InstalmentSheetState extends State<_InstalmentSheet> {
+  late final Ledger l = Ledger.I;
+  late String _cur = l.mainBalance(widget.a).$1;
+  late final _total = TextEditingController(text: () {
+    final v = l.mainBalance(widget.a).$2.abs();
+    return v == 0 ? '' : (v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString());
+  }());
+  int _count = 6;
+  int _every = 1;
+  late DateTime _first = () {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month + 1, n.day);
+  }();
+
+  @override
+  void initState() {
+    super.initState();
+    _total.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _total.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = double.tryParse(westDigits(_total.text).replaceAll(',', '')) ?? 0;
+    final bal = l.balances(widget.a.id)[_cur] ?? 0;
+    // he is owed: each instalment paid lowers what the other owes; he owes: each one he pays
+    final payDir = bal >= 0 ? kIOwe : kOwedToMe;
+    final each = _count == 0 ? 0.0 : total / _count;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 22),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Center(child: Container(width: 40, height: 5, decoration: BoxDecoration(color: mutedOf(context).withValues(alpha: 0.4), borderRadius: BorderRadius.circular(3)))),
+          const SizedBox(height: 14),
+          Text('تقسيط حساب ${widget.a.name}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text(bal >= 0 ? 'أقساط يسدّدها لك، ويذكّرك الدفتر بكل قسط في موعده.' : 'أقساط تسدّدها أنت له، ويذكّرك الدفتر بكل قسط في موعده.',
+              textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), fontSize: 13.5)),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _total,
+            textAlign: TextAlign.center,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: toneOf(context)),
+            decoration: const InputDecoration(hintText: 'المبلغ كله'),
+          ),
+          const SizedBox(height: 10),
+          Pills<String>(values: l.currencies, selected: _cur, label: (c) => c, onChanged: (c) => setState(() => _cur = c)),
+          const SizedBox(height: 16),
+          Text('عدد الأقساط', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Pills<int>(values: const [2, 3, 4, 5, 6, 8, 10, 12, 24], selected: _count, label: (n) => '$n', onChanged: (n) => setState(() => _count = n)),
+          const SizedBox(height: 16),
+          Text('كل', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          LensTabs(items: const ['شهر', 'شهرين', '3 أشهر'], selected: _every - 1, onChanged: (i) => setState(() => _every = i + 1)),
+          const SizedBox(height: 12),
+          Material(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(18),
+            child: ListTile(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              leading: Icon(Icons.calendar_month_rounded, color: toneOf(context)),
+              title: const Text('موعد القسط الأول', style: TextStyle(fontWeight: FontWeight.w700)),
+              trailing: Text(dateText(_first), style: const TextStyle(fontWeight: FontWeight.w800)),
+              onTap: () async {
+                final d = await showDatePicker(context: context, initialDate: _first, firstDate: DateTime(2000), lastDate: DateTime(2100));
+                if (d != null) setState(() => _first = d);
+              },
+            ),
+          ),
+          if (total > 0) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: kGold.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(18)),
+              child: Text(
+                '$_count أقساط، كل قسط ${money(each)} $_cur\nمن ${dateText(_first)} إلى ${dateText(DateTime(_first.year, _first.month + (_count - 1) * _every, _first.day))}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w800, height: 1.7),
+              ),
+            ),
+          ],
+          const SizedBox(height: 18),
+          SoftButton(
+            label: 'أنشئ الأقساط',
+            icon: Icons.event_repeat_rounded,
+            onTap: total <= 0
+                ? null
+                : () {
+                    l.addInstalments(acc: widget.a.id, total: total, count: _count, first: _first, cur: _cur, payDir: payDir, months: _every);
+                    toast(context, 'أُنشئت $_count أقساط، تجدها في «التنبيهات»');
+                    Navigator.pop(context);
+                  },
+          ),
+        ]),
       ),
     );
   }

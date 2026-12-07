@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/ledger.dart';
 import '../services/export.dart';
 import 'entry.dart';
+import '../l10n/tr.dart';
 import 'kit.dart';
 import 'statement.dart';
 
@@ -50,7 +51,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             return ListView(
               padding: EdgeInsets.only(bottom: barRoom(context)),
               children: [
-                PageHead(title: 'التقارير', actions: [
+                PageHead(title: tr('التقارير'), actions: [
                   Builder(
                     builder: (bc) => IconButton(
                       tooltip: 'تصدير',
@@ -68,7 +69,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ]),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: LensTabs(items: const ['الإجمالي', 'شهريًا', 'المجموعات', 'الحركة'], selected: _tab, onChanged: (i) => setState(() => _tab = i)),
+                  child: LensTabs(items: [tr('الإجمالي'), tr('شهريًا'), tr('المجموعات'), tr('الحركة')], selected: _tab, onChanged: (i) => setState(() => _tab = i)),
                 ),
                 if (l.entries.isEmpty)
                   Padding(

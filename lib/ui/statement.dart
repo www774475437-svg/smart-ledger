@@ -1,11 +1,24 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/ledger.dart';
 import '../services/export.dart';
 import 'entry.dart';
+import '../l10n/tr.dart';
 import 'kit.dart';
 import 'reminders.dart';
+
+/// Opens WhatsApp with a gentle reminder of what he is owed, ready to send.
+Future<void> sendDebtReminder(BuildContext c, Account a) async {
+  final t = debtReminderText(a);
+  if (t == null) {
+    toast(c, 'لا يوجد له مبلغ عندك يُذكَّر به', bad: true);
+    return;
+  }
+  final ok = await sendWhatsApp(t, phone: a.phone);
+  if (!ok && c.mounted) toast(c, 'تعذّر فتح واتساب', bad: true);
+}
 
 Future<void> openStatement(BuildContext c, Account a) =>
     Navigator.of(c).push(MaterialPageRoute(builder: (_) => StatementScreen(accId: a.id)));
@@ -53,10 +66,12 @@ class _StatementScreenState extends State<StatementScreen> {
       MenuItem('csv', 'إكسل', Icons.grid_on_rounded),
       MenuItem('search', 'بحث في الكشف', Icons.manage_search_rounded),
       MenuItem('wa', 'واتساب', Icons.chat_rounded),
+      MenuItem('remindwa', 'تذكير بالدَّين (واتساب)', Icons.mark_chat_unread_rounded),
       MenuItem('share', 'مشاركة نصًّا', Icons.ios_share_rounded),
       MenuItem('sms', 'رسالة نصية', Icons.sms_rounded),
       MenuItem('settle', 'إغلاق الرصيد (تصفير)', Icons.done_all_rounded),
       MenuItem('remind', 'تنبيه بموعد السداد', Icons.alarm_add_rounded),
+      MenuItem('inst', 'تقسيط المبلغ', Icons.event_repeat_rounded),
       MenuItem('limit', 'سقف الحساب', Icons.speed_rounded),
       MenuItem('confirm', 'مصادقة على الرصيد', Icons.verified_rounded),
       MenuItem('transfer', 'تحويل إلى حساب آخر', Icons.swap_horiz_rounded),
@@ -87,6 +102,9 @@ class _StatementScreenState extends State<StatementScreen> {
       case 'share':
         await shareText(statementText(a), subject: 'كشف حساب ${a.name}');
         break;
+      case 'remindwa':
+        await sendDebtReminder(context, a);
+        break;
       case 'sms':
         await sendSms(statementText(a, last: 6), phone: a.phone);
         break;
@@ -103,6 +121,9 @@ class _StatementScreenState extends State<StatementScreen> {
         break;
       case 'remind':
         await addReminderFlow(context, a);
+        break;
+      case 'inst':
+        await addInstalmentsFlow(context, a);
         break;
       case 'limit':
         final t = await askText(context, 'سقف الحساب (${a.cur})',
@@ -186,7 +207,7 @@ class _StatementScreenState extends State<StatementScreen> {
                         if (!_searching) _q.clear();
                       }),
                   icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded)),
-              Builder(builder: (bc) => IconButton(tooltip: 'المزيد', onPressed: () => _menu(bc, a), icon: const Icon(Icons.more_horiz_rounded))),
+              Builder(builder: (bc) => IconButton(tooltip: tr('المزيد'), onPressed: () => _menu(bc, a), icon: const Icon(CupertinoIcons.ellipsis_circle))),
               const SizedBox(width: 4),
             ],
           ),
@@ -207,7 +228,7 @@ class _StatementScreenState extends State<StatementScreen> {
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: LensTabs(items: const ['الكل', 'هذا الشهر', '3 أشهر', 'هذه السنة'], selected: _period, onChanged: (i) => setState(() => _period = i)),
+                child: LensTabs(items: [tr('الكل'), tr('هذا الشهر'), tr('3 أشهر'), tr('هذه السنة')], selected: _period, onChanged: (i) => setState(() => _period = i)),
               ),
               if (curs.length > 1)
                 Padding(
@@ -239,9 +260,9 @@ class _StatementScreenState extends State<StatementScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
               child: Row(children: [
-                Expanded(child: SoftButton(label: 'عنده لي', icon: Icons.arrow_upward_rounded, color: kGreen, onTap: () => openEntry(context, acc: a, dir: kOwedToMe))),
+                Expanded(child: SoftButton(label: tr('عنده لي'), icon: CupertinoIcons.arrow_up, color: kGreen, onTap: () => openEntry(context, acc: a, dir: kOwedToMe))),
                 const SizedBox(width: 10),
-                Expanded(child: SoftButton(label: 'عندي له', icon: Icons.arrow_downward_rounded, color: kRed, onTap: () => openEntry(context, acc: a, dir: kIOwe))),
+                Expanded(child: SoftButton(label: tr('عندي له'), icon: CupertinoIcons.arrow_down, color: kRed, onTap: () => openEntry(context, acc: a, dir: kIOwe))),
               ]),
             ),
           ),
@@ -261,7 +282,7 @@ class _StatementScreenState extends State<StatementScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
       child: Row(children: [
-        b(Icons.chat_rounded, 'واتساب', () async {
+        b(CupertinoIcons.chat_bubble_2_fill, tr('واتساب'), () async {
           final ok = await sendWhatsApp(statementText(a), phone: a.phone);
           if (!ok && mounted) toast(context, 'تعذّر فتح واتساب', bad: true);
         }, c: const Color(0xFF25A35A)),
@@ -273,9 +294,10 @@ class _StatementScreenState extends State<StatementScreen> {
             if (mounted) toast(context, 'تعذّر إنشاء ملف PDF', bad: true);
           }
         }, c: const Color(0xFFD9542B)),
-        b(Icons.alarm_add_rounded, 'تنبيه', () => addReminderFlow(context, a)),
-        b(Icons.swap_horiz_rounded, 'تحويل', () => openTransfer(context, from: a)),
-        if (a.phone.isNotEmpty) b(Icons.call_rounded, 'اتصال', () => callPhone(a.phone)),
+        if (Ledger.I.mainBalance(a).$2 > 0) b(CupertinoIcons.bell_circle_fill, tr('ذكّره'), () => sendDebtReminder(context, a), c: kGoldDeep),
+        b(CupertinoIcons.alarm, tr('تنبيه'), () => addReminderFlow(context, a)),
+        b(CupertinoIcons.arrow_right_arrow_left, tr('تحويل'), () => openTransfer(context, from: a)),
+        if (a.phone.isNotEmpty) b(CupertinoIcons.phone_fill, tr('اتصال'), () => callPhone(a.phone)),
       ]),
     );
   }
