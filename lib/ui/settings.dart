@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/ledger.dart';
 import '../l10n/tr.dart';
@@ -288,14 +287,13 @@ class SettingsScreen extends StatelessWidget {
                 ]),
                 GroupCard(title: tr('عن التطبيق'), children: [
                   GroupTile(icon: CupertinoIcons.book, title: tr('شرح التطبيق'), onTap: () => showWelcome(context)),
-                  GroupTile(
-                    icon: CupertinoIcons.paperplane,
-                    title: tr('تواصل مع المطوّر'),
-                    subtitle: 'أبو عبد الرحمن الأثري',
-                    onTap: () => launchUrl(Uri.parse('https://t.me/alhsaar4'), mode: LaunchMode.externalApplication),
-                  ),
                   GroupTile(icon: CupertinoIcons.info, title: tr('الإصدار'), trailing: Text('1.0.$kVersion', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700))),
                 ]),
+                // the developer's name, small, under the version
+                Padding(
+                  padding: const EdgeInsets.only(top: 2, bottom: 6),
+                  child: Text('أبو عبد الرحمن أحمد الأثري', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: mutedOf(context).withValues(alpha: 0.7))),
+                ),
                 GroupCard(children: [
                   GroupTile(
                     icon: CupertinoIcons.trash,
