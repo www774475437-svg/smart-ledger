@@ -113,11 +113,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
                 _groupsRow(),
                 _TotalsCard(groupId: _group),
-                if (!l.hints.contains('quick'))
+                if (!l.hints.contains('quick2'))
                   HintCard(
                     icon: Icons.lightbulb_rounded,
-                    text: 'زر الذهب في الأسفل يكتب قيدًا جديدًا، واضغط عليه مطوّلًا لتكتب القيد كما تتكلم: «عند ناصر 50 دولار حق الباقة».',
-                    onClose: () => l.seeHint('quick'),
+                    text: 'زر الذهب في الأسفل يكتب قيدًا جديدًا، وزر المصباح في الأعلى بجانب البحث يكتب القيد كما تتكلم: «عند محمد علي قاسم المعزبي 50 دولار حق الباقة».',
+                    onClose: () => l.seeHint('quick2'),
                   ),
                 if (ins.isNotEmpty) _Insights(ins),
                 if (list.isEmpty)

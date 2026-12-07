@@ -96,7 +96,7 @@ Understood understand(String text, Ledger l) {
   final nm = RegExp(r'(\d[\d,]*(?:\.\d+)?)').firstMatch(s);
   if (nm != null) {
     u.amount = double.tryParse(nm.group(1)!.replaceAll(',', ''));
-    s = s.replaceRange(nm.start, nm.end, ' ');
+    s = s.replaceRange(nm.start, nm.end, ' ¦ ');
   }
   // «ألف» and «مية» written in words, when no digits were written
   if (u.amount == null) {
@@ -134,35 +134,87 @@ Understood understand(String text, Ledger l) {
       if (u.cur != null) break;
     }
   }
-  if (curHit != null) s = s.replaceFirst(RegExp(RegExp.escape(curHit), caseSensitive: false), ' ');
-  s = s.replaceAll(RegExp(r'\s(ريال|ريالات)\s'), ' ');
+  if (curHit != null) s = s.replaceFirst(RegExp(RegExp.escape(curHit), caseSensitive: false), ' ¦ ');
+  s = s.replaceAll(RegExp(r'\s(ريال|ريالات)\s'), ' ¦ ');
 
-  // the person: the longest of his account names written in the sentence
-  final ns = normName(s);
-  Account? best;
-  for (final a in l.accounts) {
-    final k = normName(a.name);
-    if (k.isEmpty) continue;
-    if (' $ns '.contains(' $k ') && (best == null || k.length > normName(best.name).length)) best = a;
+  // the person. First the words written after «عند»، «من»، «مع»، «إلى»، «حساب»…: the whole name, as long
+  // as it is (محمد علي قاسم المعزبي), up to what was paid for, the amount or the words of direction.
+  var words = s.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  String? marker;
+  final run = <String>[];
+  var mi = -1;
+  for (var i = 0; i < words.length; i++) {
+    final w = normName(words[i]);
+    if (_markers.contains(w) || (w.startsWith('لـ') && w.length > 2)) {
+      mi = i;
+      marker = w;
+      break;
+    }
   }
-  // or the first word of a name (a short «ناصر» for «ناصر اخي»), when only one account starts so
-  if (best == null) {
-    final words = ns.split(' ').where((w) => w.length > 2).toSet();
-    final hits = l.accounts.where((a) {
-      final first = normName(a.name).split(' ').first;
-      return first.length > 2 && words.contains(first);
-    }).toList();
-    if (hits.length == 1) best = hits.first;
+  if (mi >= 0) {
+    var j = mi;
+    if (marker!.startsWith('لـ')) {
+      words[mi] = words[mi].substring(2);
+    } else {
+      j = mi + 1;
+    }
+    while (j < words.length && _fillers.contains(normName(words[j]))) {
+      j++;
+    }
+    final from = j;
+    while (j < words.length && run.length < 6) {
+      final w = normName(words[j]);
+      if (w == '¦' || _stops.contains(w) || _dirWords.contains(w) || RegExp(r'\d').hasMatch(w)) break;
+      run.add(words[j]);
+      j++;
+    }
+    if (run.isNotEmpty) {
+      words = [...words.take(mi), ...words.skip(j)];
+    } else {
+      j = from;
+    }
   }
-  var rest = s;
-  if (best != null) {
-    final full = ' $ns '.contains(' ${normName(best.name)} ');
-    rest = _removeLoose(rest, full ? best.name : best.name.trim().split(RegExp(r'\s+')).first);
-    u.account = best;
+  var rest = ' ${words.join(' ')} ';
+  if (run.isNotEmpty) {
+    final name = run.join(' ');
+    final exact = l.findByName(name);
+    if (exact != null) {
+      u.account = exact;
+    } else {
+      // one word only («ناصر»): the account that starts with it, when there is just one
+      final hits = run.length == 1 ? l.accounts.where((a) => normName(a.name).split(' ').first == normName(name)).toList() : <Account>[];
+      if (hits.length == 1) {
+        u.account = hits.first;
+      } else {
+        u.newName = name;
+      }
+    }
+  } else {
+    // no such word: the longest of his account names written anywhere in the sentence
+    final ns = ' ${normName(rest)} ';
+    Account? best;
+    for (final a in l.accounts) {
+      final k = normName(a.name);
+      if (k.isEmpty) continue;
+      if (ns.contains(' $k ') && (best == null || k.length > normName(best.name).length)) best = a;
+    }
+    if (best == null) {
+      final ws = ns.split(' ').where((w) => w.length > 2).toSet();
+      final hits = l.accounts.where((a) {
+        final first = normName(a.name).split(' ').first;
+        return first.length > 2 && ws.contains(first);
+      }).toList();
+      if (hits.length == 1) best = hits.first;
+    }
+    if (best != null) {
+      final full = ns.contains(' ${normName(best.name)} ');
+      rest = _removeLoose(rest, full ? best.name : best.name.trim().split(RegExp(r'\s+')).first);
+      u.account = best;
+    }
   }
 
-  // which way: the longest phrase found decides (looked for once the name is out of the way)
-  final nr = ' ${normName(rest)} ';
+  // which way: the longest phrase found decides
+  final nr = ' ${normName(rest.replaceAll('¦', ' '))} '.replaceAll(RegExp(r'\s+'), ' ');
   String? dirHit;
   final phrases = [..._toMe.map((w) => (w, kOwedToMe)), ..._iOwe.map((w) => (w, kIOwe))]
     ..sort((a, b) => b.$1.length.compareTo(a.$1.length));
@@ -173,33 +225,46 @@ Understood understand(String text, Ledger l) {
       break;
     }
   }
+  // «عند محمد 50»: the word before the name says it
+  if (u.dir == null && marker == 'عند') u.dir = kOwedToMe;
 
-  if (best == null) {
-    // a new person: the words after «عند»/«من»/«مع»/«إلى»/«لـ»
-    final m = RegExp(r'(?:^|\s)(?:(?:عند|من|مع|إلى|الى)\s+|لـ\s*)([^\s]+(?:\s+(?:اخي|أخي|اخوي|ابو|أبو|ام|أم|بن|ابن)(?:\s+[^\s]+)?)?)').firstMatch(rest);
-    final cand = m?.group(1)?.trim();
-    if (m != null && cand != null && !['لي', 'له', 'منه', 'عنده', 'عليه'].contains(cand)) {
-      u.newName = cand;
-      rest = rest.replaceRange(m.start, m.end, ' ');
-    } else if (dirHit != null) {
-      // or the words written before the phrase of direction: «ناصر عنده 50»
-      final at = normName(rest).indexOf(normName(dirHit));
-      if (at > 0) {
-        final before = normName(rest).substring(0, at).trim().split(' ').where((w) => w.isNotEmpty).toList();
-        if (before.isNotEmpty && before.length <= 3) {
-          final words = rest.trim().split(RegExp(r'\s+'));
-          u.newName = words.take(before.length).join(' ');
-          rest = words.skip(before.length).join(' ');
-        }
+  if (u.account == null && u.newName == null && dirHit != null) {
+    // the words written before the phrase of direction: «ناصر عنده 50»
+    final clean = rest.replaceAll('¦', ' ').trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final at = clean.indexWhere((w) => normName(w) == normName(dirHit!.split(' ').first));
+    if (at > 0 && at <= 5) {
+      final nameWords = clean.take(at).where((w) => !_fillers.contains(normName(w))).toList();
+      if (nameWords.isNotEmpty) {
+        u.newName = nameWords.join(' ');
+        rest = clean.skip(at).join(' ');
       }
     }
   }
   if (dirHit != null) rest = _removeLoose(rest, dirHit);
 
-  rest = rest.replaceAll(RegExp(r'\s+'), ' ').trim().replaceAll(RegExp(r'^(?:و|حق|مقابل|على|عن)\s+'), '');
-  u.note = rest;
+  // what remains is what it was for
+  var noteWords = rest.replaceAll('¦', ' ').trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  while (noteWords.isNotEmpty && (_fillers.contains(normName(noteWords.first)) || _lead.contains(normName(noteWords.first)))) {
+    noteWords = noteWords.skip(1).toList();
+  }
+  u.note = noteWords.join(' ');
   return u;
 }
+
+/// Words after which a name is written.
+const _markers = {'عند', 'من', 'مع', 'الي', 'حساب', 'لحساب', 'للحساب', 'بحساب'};
+
+/// Words of asking that come before a name and are not part of it.
+const _fillers = {'اضف', 'ضيف', 'سجل', 'اكتب', 'قيد', 'حط', 'ضع', 'حساب', 'لحساب', 'للحساب', 'الي', 'في'};
+
+/// Words that end a name: what was paid for, and small words.
+const _stops = {'حق', 'مقابل', 'ثمن', 'قيمه', 'بسبب', 'عشان', 'لاجل', 'من', 'عند', 'لي', 'له', 'منه', 'عنده', 'عليه', 'و', 'دولار', 'ريال', 'مبلغ', 'باقي', 'سلفه', 'دين', 'قرض', 'كاش', 'نقدا'};
+
+/// The first word of each phrase of direction, which can never be part of a name.
+final _dirWords = {for (final w in [..._toMe, ..._iOwe]) normName(w.split(' ').first)}..removeAll({'عند', 'علي'});
+
+/// Small words that open what it was for and are dropped from it.
+const _lead = {'و', 'حق', 'مقابل', 'عن', 'الى', 'الي'};
 
 /// Takes a phrase out of a sentence, whichever way its hamzas and taa marbuta were written.
 String _removeLoose(String s, String phrase) {
