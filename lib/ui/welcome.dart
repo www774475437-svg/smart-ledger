@@ -15,8 +15,12 @@ class _Page {
   final String? shot; // the picture's name in assets/shots/<language>/; none for the first page
   final String title;
   final String body;
-  const _Page(this.shot, this.title, this.body);
+  final int part; // the pages come in three parts: writing, following up, tools and safety
+  const _Page(this.shot, this.title, this.body, [this.part = 0]);
 }
+
+/// The names of the parts of the tour, shown small above each page's title.
+List<String> get _parts => ['', tr('التسجيل'), tr('المتابعة'), tr('الأدوات والأمان')];
 
 /// The pages that greet a new owner. Each shows a real picture of one screen of the app, taken from
 /// the app itself in the chosen language, and says what it does. He goes through all of them with
@@ -34,18 +38,18 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   List<_Page> get _pages => [
         _Page(null, tr('دفتر الحسابات الذكي'), tr('كل حساباتك مع الناس في مكان واحد: ما لك عندهم، وما عليك لهم، بكل العملات.')),
-        _Page('accounts', tr('عنده لي، وعندي له'), tr('في الأعلى مجموع ما لك وما عليك والصافي، وتحته كل حساب برصيده. والسهم الأخضر لك، والأحمر عليك.')),
+        _Page('accounts', tr('عنده لي، وعندي له'), tr('في الأعلى مجموع ما لك وما عليك والصافي، وتحته كل حساب برصيده. والسهم الأخضر لك، والأحمر عليك.'), 1),
         _Page('quick', tr('اكتب كما تتكلم'),
-            tr('من زر المصباح في الأعلى اكتب أو تكلّم: «عند ناصر 50 دولار حق الباقة»، فيفهم الدفتر الاسم والمبلغ والاتجاه، ويسجّله ثم يفتح لك حسابه.')),
+            tr('من زر المصباح في الأعلى اكتب أو تكلّم: «عند ناصر 50 دولار حق الباقة»، فيفهم الدفتر الاسم والمبلغ والاتجاه، ويسجّله ثم يفتح لك حسابه.'), 1),
         _Page('entry', tr('قيد جديد'),
-            tr('من الزر الذهبي في الأسفل: اختر «عنده لي» أو «عندي له»، واكتب المبلغ ولو بعملية مثل 50+25، واختر العملة، وأرفق صورة الإيصال إن شئت.')),
-        _Page('statement', tr('كشف الحساب'), tr('كل حركة بتاريخها والرصيد بعدها، وترسل الكشف بواتساب أو PDF أو إكسل، وتذكّر صاحبك بلطف بما عليه.')),
-        _Page('reminders', tr('التنبيهات والأقساط'), tr('ضع موعدًا للسداد، أو قسّط المبلغ على أشهر، ويذكّرك الدفتر بكل قسط في وقته.')),
-        _Page('reports', tr('التقارير'), tr('مجموع ما لك وما عليك في كل عملة، وحركة كل شهر، وأكبر المبالغ، وتقرير PDF لكل مجموعة أو للدفتر كله.')),
+            tr('من الزر الذهبي في الأسفل: اختر «عنده لي» أو «عندي له»، واكتب المبلغ ولو بعملية مثل 50+25، واختر العملة، وأرفق صورة الإيصال إن شئت.'), 1),
+        _Page('statement', tr('كشف الحساب'), tr('كل حركة بتاريخها والرصيد بعدها، وترسل الكشف بواتساب أو PDF أو إكسل، وتذكّر صاحبك بلطف بما عليه.'), 2),
+        _Page('reminders', tr('التنبيهات والأقساط'), tr('ضع موعدًا للسداد، أو قسّط المبلغ على أشهر، ويذكّرك الدفتر بكل قسط في وقته.'), 2),
+        _Page('reports', tr('التقارير'), tr('مجموع ما لك وما عليك في كل عملة، وحركة كل شهر، وأكبر المبالغ، وتقرير PDF لكل مجموعة أو للدفتر كله.'), 2),
         _Page('rates', tr('سعر صرف اليوم'),
-            tr('اعرف مجموع حساباتك كلها بعملة واحدة بسعر اليوم، وحوّل بين العملات بالحاسبة. قيودك المكتوبة لا تتغيّر.')),
+            tr('اعرف مجموع حساباتك كلها بعملة واحدة بسعر اليوم، وحوّل بين العملات بالحاسبة. قيودك المكتوبة لا تتغيّر.'), 3),
         _Page('settings', tr('دفترك في أمان'),
-            tr('قفل بالبصمة، ونسخة احتياطية كل يوم تبقى منها آخر 7 أيام، وتختار لغتك والمظهر الليلي كما تحب.')),
+            tr('قفل بالبصمة، ونسخة احتياطية كل يوم تبقى منها آخر 7 أيام، وتختار لغتك والمظهر الليلي كما تحب.'), 3),
       ];
 
   void _done() {
@@ -118,7 +122,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               for (var i = 0; i < pages.length; i++)
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 260),
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  // a wider gap where a new part begins
+                  margin: EdgeInsetsDirectional.only(start: i > 0 && pages[i].part != pages[i - 1].part ? 11 : 3, end: 3),
                   width: i == _i ? 20 : 6,
                   height: 6,
                   decoration: BoxDecoration(color: i == _i ? kGold : muted.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(3)),
@@ -164,6 +169,11 @@ class _PageView extends StatelessWidget {
               : _Phone(shot: shot, lang: lang),
         ),
         const SizedBox(height: 22),
+        if (page.part > 0) ...[
+          Text(_parts[page.part].toUpperCase(),
+              style: const TextStyle(fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w800, color: kGoldDeep)),
+          const SizedBox(height: 6),
+        ],
         Text(page.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.25)),
         const SizedBox(height: 10),
         SizedBox(
@@ -189,7 +199,16 @@ class _Phone extends StatelessWidget {
     final dark = isDark(context);
     Widget img(String path, Widget fallback) => Image.asset(path,
         fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true, errorBuilder: (_, __, ___) => fallback);
-    return Center(
+    // a soft gold light behind the phone, like a picture on a page
+    return Stack(alignment: Alignment.center, children: [
+      Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(radius: 0.62, colors: [kGold.withValues(alpha: dark ? 0.16 : 0.20), kGold.withValues(alpha: 0)]),
+          ),
+        ),
+      ),
+      Center(
       child: AspectRatio(
         aspectRatio: 390 / 844,
         child: Container(
@@ -208,6 +227,7 @@ class _Phone extends StatelessWidget {
           ),
         ),
       ),
-    );
+      ),
+    ]);
   }
 }
