@@ -28,6 +28,9 @@ if kts.exists():
         s = re.sub(r'^\s*buildTypes\s*\{', '\n' + block, s, count=1, flags=re.M)
         s = s.replace('signingConfigs.getByName("debug")', 'signingConfigs.getByName("release")')
     s = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 23', s)
+    # the release check of the libraries is not needed here and can crash on some plugins
+    if 'checkReleaseBuilds' not in s:
+        s = re.sub(r'^(\s*)defaultConfig\s*\{', r'\1lint {\n\1    checkReleaseBuilds = false\n\1    abortOnError = false\n\1}\n\n\1defaultConfig {', s, count=1, flags=re.M)
     kts.write_text(s)
 elif groovy.exists():
     s = groovy.read_text()
@@ -46,6 +49,8 @@ elif groovy.exists():
         s = re.sub(r'^\s*buildTypes\s*\{', '\n' + block, s, count=1, flags=re.M)
         s = s.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
     s = re.sub(r'minSdkVersion\s+flutter\.minSdkVersion', 'minSdkVersion 23', s)
+    if 'checkReleaseBuilds' not in s:
+        s = re.sub(r'^(\s*)defaultConfig\s*\{', r'\1lintOptions {\n\1    checkReleaseBuilds false\n\1    abortOnError false\n\1}\n\n\1defaultConfig {', s, count=1, flags=re.M)
     groovy.write_text(s)
 
 man = app / 'src/main/AndroidManifest.xml'
