@@ -10,9 +10,11 @@ import '../data/ledger.dart';
 import '../data/smart.dart';
 import '../services/export.dart';
 import '../services/voice.dart';
+import '../services/whisper.dart';
 import '../l10n/tr.dart';
 import 'kit.dart';
 import 'statement.dart';
+import 'voice_setup.dart';
 
 /// Opens the page that writes a line (or changes one).
 Future<void> openEntry(BuildContext c, {Account? acc, Entry? edit, int? dir, Understood? from}) =>
@@ -620,14 +622,53 @@ class _QuickSheetState extends State<_QuickSheet> {
   @override
   void dispose() {
     Voice.I.stop();
+    if (Whisper.I.recording) Whisper.I.stopAndWrite('base').catchError((_) => '');
     _t.dispose();
     super.dispose();
   }
 
   void _read(String v) => setState(() => _u = v.trim().isEmpty ? null : understand(v, Ledger.I));
 
-  /// He speaks the line; the words are written in the box as he says them.
+  bool _writing = false;
+
+  /// He speaks the line; the words are written in the box (with the strong recognition, when he chose it).
   Future<void> _mic() async {
+    final l = Ledger.I;
+    // the first time: he chooses how his voice is heard
+    if (l.voiceMode.isEmpty && Whisper.supported) {
+      final go = await askVoiceMode(context);
+      if (!go || !mounted) return;
+    }
+    final strong = l.voiceMode == 'whisper' ? await Whisper.I.installedKind() : null;
+    if (!mounted) return;
+    if (strong != null) {
+      if (Whisper.I.recording) {
+        setState(() {
+          _listening = false;
+          _writing = true;
+        });
+        final t = await Whisper.I.stopAndWrite(strong).catchError((_) => '');
+        if (!mounted) return;
+        setState(() => _writing = false);
+        if (t.isEmpty) {
+          toast(context, 'لم أسمع كلامًا واضحًا، حاول مرة أخرى', bad: true);
+          return;
+        }
+        _t.text = t;
+        _t.selection = TextSelection.collapsed(offset: t.length);
+        _read(t);
+        return;
+      }
+      HapticFeedback.mediumImpact();
+      final err = await Whisper.I.start();
+      if (!mounted) return;
+      if (err != null) {
+        toast(context, err, bad: true);
+        return;
+      }
+      setState(() => _listening = true);
+      return;
+    }
     if (_listening) {
       await Voice.I.stop();
       setState(() => _listening = false);
@@ -647,22 +688,6 @@ class _QuickSheetState extends State<_QuickSheet> {
       return;
     }
     setState(() => _listening = true);
-  }
-
-  void _write() {
-    final u = _u;
-    if (u == null || !u.ready) return;
-    final l = Ledger.I;
-    final acc = u.account ?? l.findByName(u.name) ?? l.addAccount(u.name);
-    final cur = u.cur ?? acc.cur;
-    l.addEntry(acc: acc.id, amount: u.amount!, dir: u.dir!, cur: cur, note: u.note);
-    HapticFeedback.mediumImpact();
-    final b = l.balances(acc.id)[cur] ?? 0;
-    toast(context, 'سُجّل لـ${acc.name} • ${b == 0 ? 'الحساب خالص' : '${balanceWords(b)} ${money(b.abs())} $cur'}');
-    // straight to that account's statement, to see the line landed in the right place
-    final nav = Navigator.of(context);
-    nav.pop();
-    nav.push(MaterialPageRoute(builder: (_) => StatementScreen(accId: acc.id)));
   }
 
   @override
@@ -703,7 +728,7 @@ class _QuickSheetState extends State<_QuickSheet> {
             maxLines: 4,
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.5),
             decoration: InputDecoration(
-              hintText: _listening ? 'تكلّم الآن…' : 'اكتب هنا، أو اضغط الميكروفون وتكلّم',
+              hintText: _writing ? 'يكتب ما قلته…' : (_listening ? 'تكلّم الآن، ثم اضغط إيقاف' : 'اكتب هنا، أو اضغط الميكروفون وتكلّم'),
               suffixIcon: Padding(
                 padding: const EdgeInsets.all(6),
                 child: Pulse(
@@ -713,11 +738,13 @@ class _QuickSheetState extends State<_QuickSheet> {
                     shape: const CircleBorder(),
                     child: InkWell(
                       customBorder: const CircleBorder(),
-                      onTap: _mic,
+                      onTap: _writing ? null : _mic,
                       child: SizedBox(
                         width: 44,
                         height: 44,
-                        child: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, color: _listening ? Colors.white : toneOf(context)),
+                        child: _writing
+                            ? Padding(padding: const EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2.4, color: toneOf(context)))
+                            : Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, color: _listening ? Colors.white : toneOf(context)),
                       ),
                     ),
                   ),

@@ -82,6 +82,18 @@ for f in app.glob('src/main/kotlin/**/MainActivity.kt'):
     f.write_text(t)
     print('MainActivity:', t)
 
+# the speech engine is reached only by name: the code shrinker must leave it whole
+(app / 'proguard-rules.pro').write_text('-keep class com.k2fsa.sherpa.onnx.** { *; }\n')
+for f in (app / 'build.gradle.kts', app / 'build.gradle'):
+    if f.exists():
+        g = f.read_text()
+        if 'proguard-rules.pro' not in g:
+            if f.suffix == '.kts':
+                g = re.sub(r'(buildTypes\s*\{\s*release\s*\{)', r'\1\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")', g, count=1)
+            else:
+                g = re.sub(r'(buildTypes\s*\{\s*release\s*\{)', r"\1\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'", g, count=1)
+            f.write_text(g)
+
 # the gold icon in every size
 src = Image.open('assets/images/icon.png').convert('RGBA')
 sizes = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}

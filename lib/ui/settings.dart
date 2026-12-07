@@ -13,7 +13,9 @@ import 'kit.dart';
 import 'lock.dart';
 import 'rates_screen.dart';
 import 'statement.dart';
+import 'voice_setup.dart';
 import 'welcome.dart';
+import '../services/whisper.dart';
 
 const kVersion = String.fromEnvironment('BUILD', defaultValue: 'dev');
 
@@ -178,6 +180,38 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ]),
+                if (Whisper.supported)
+                  FutureBuilder<String?>(
+                    future: Whisper.I.installedKind(),
+                    builder: (context, snap) {
+                      final k = snap.data;
+                      return GroupCard(title: 'الصوت', children: [
+                        GroupTile(
+                          icon: CupertinoIcons.waveform,
+                          color: kGoldDeep,
+                          title: 'التعرّف على صوتك',
+                          subtitle: l.voiceMode == 'whisper' && k != null
+                              ? 'التعرّف القوي بلا إنترنت (${k == 'small' ? 'الكامل' : 'الخفيف'})'
+                              : 'صوت الجوال',
+                          onTap: () => askVoiceMode(context),
+                        ),
+                        if (k != null)
+                          GroupTile(
+                            icon: CupertinoIcons.trash,
+                            color: kRed,
+                            title: 'حذف ملف التعرّف القوي',
+                            subtitle: 'يُفرغ ${Whisper.sizeMb[k]} ميغا من الجوال',
+                            onTap: () async {
+                              final ok = await confirm(context, 'حذف ملف الصوت', 'يرجع التطبيق إلى صوت الجوال، ويمكنك تنزيله مرة أخرى متى شئت.', yes: 'احذف', danger: true);
+                              if (!ok) return;
+                              await Whisper.I.remove(k);
+                              l.voiceMode = 'system';
+                              l.savePrefs();
+                            },
+                          ),
+                      ]);
+                    },
+                  ),
                 GroupCard(title: tr('سعر صرف اليوم'), children: [
                   GroupTile(
                     icon: CupertinoIcons.arrow_2_circlepath,

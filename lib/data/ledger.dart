@@ -218,6 +218,9 @@ class Ledger extends ChangeNotifier {
   bool welcomed = false;
   String lang = 'ar';
 
+  /// How he speaks a line: '' not chosen yet, 'system' the phone's own recognition, 'whisper' the strong one.
+  String voiceMode = '';
+
   SharedPreferences? _sp;
   Timer? _saveT;
   bool loaded = false;
@@ -251,6 +254,7 @@ class Ledger extends ChangeNotifier {
         autoBackup = j['ab'] != 0;
         welcomed = j['wel'] == 1;
         lang = (j['lang'] ?? 'ar') as String;
+        voiceMode = (j['vm'] ?? '') as String;
       } catch (_) {}
     }
     if (groups.isEmpty) {
@@ -373,6 +377,7 @@ class Ledger extends ChangeNotifier {
           'ab': autoBackup ? 1 : 0,
           'wel': welcomed ? 1 : 0,
           'lang': lang,
+          'vm': voiceMode,
         }));
   }
 

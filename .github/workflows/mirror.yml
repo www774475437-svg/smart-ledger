@@ -1,0 +1,32 @@
+name: Copy the speech models
+
+# Keeps a copy of the Whisper speech files (as published on Hugging Face) in this repository's
+# releases, so the app can still download them if Hugging Face cannot be reached.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mirror.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download from Hugging Face
+        run: |
+          mkdir m && cd m
+          H=https://huggingface.co/csukuangfj
+          for f in small-encoder.int8.onnx small-decoder.int8.onnx small-tokens.txt; do curl -fsSL -o $f $H/sherpa-onnx-whisper-small/resolve/main/$f; done
+          for f in base-encoder.int8.onnx base-decoder.int8.onnx base-tokens.txt; do curl -fsSL -o $f $H/sherpa-onnx-whisper-base/resolve/main/$f; done
+          ls -la
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: whisper-models
+          name: ملفات التعرّف على الصوت
+          body: نسخة من ملفات Whisper (رخصة MIT) كما نشرها مشروع sherpa-onnx، يُنزّلها التطبيق عند الحاجة.
+          files: m/*
+          make_latest: false
