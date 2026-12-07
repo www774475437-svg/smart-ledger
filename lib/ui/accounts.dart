@@ -1,0 +1,465 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/ledger.dart';
+import '../data/smart.dart';
+import 'entry.dart';
+import 'kit.dart';
+import 'statement.dart';
+
+/// «الحسابات»: the totals at the top, the groups under them, then every account with its balance.
+class AccountsScreen extends StatefulWidget {
+  const AccountsScreen({super.key});
+  @override
+  State<AccountsScreen> createState() => _AccountsScreenState();
+}
+
+class _AccountsScreenState extends State<AccountsScreen> {
+  String? _group; // null: all groups
+  bool _archived = false;
+  bool _searching = false;
+  final _q = TextEditingController();
+
+  Ledger get l => Ledger.I;
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  Future<void> _more(BuildContext bc) async {
+    final v = await showGlassMenuFrom<String>(bc, [
+      const MenuItem('new', 'حساب جديد', Icons.person_add_alt_1_rounded),
+      const MenuItem('transfer', 'تحويل بين حسابين', Icons.swap_horiz_rounded),
+      const MenuItem('groups', 'المجموعات', Icons.folder_copy_rounded),
+      MenuItem('s0', 'الترتيب: الأحدث حركة${l.sortMode == 0 ? '  ✓' : ''}', Icons.history_rounded),
+      MenuItem('s1', 'الترتيب: الأكبر مبلغًا${l.sortMode == 1 ? '  ✓' : ''}', Icons.trending_up_rounded),
+      MenuItem('s2', 'الترتيب: حسب الاسم${l.sortMode == 2 ? '  ✓' : ''}', Icons.sort_by_alpha_rounded),
+      MenuItem('zero', l.hideZero ? 'إظهار الحسابات الخالصة' : 'إخفاء الحسابات الخالصة', Icons.filter_alt_rounded),
+      MenuItem('arch', _archived ? 'الحسابات المفتوحة' : 'الحسابات المغلقة', Icons.inventory_2_rounded),
+    ]);
+    if (!mounted || v == null) return;
+    switch (v) {
+      case 'new':
+        await newAccount(context, groupId: _group);
+        break;
+      case 'transfer':
+        await openTransfer(context);
+        break;
+      case 'groups':
+        await manageGroups(context);
+        break;
+      case 's0':
+      case 's1':
+      case 's2':
+        l.sortMode = int.parse(v.substring(1));
+        l.savePrefs();
+        break;
+      case 'zero':
+        l.hideZero = !l.hideZero;
+        l.savePrefs();
+        break;
+      case 'arch':
+        setState(() => _archived = !_archived);
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListenableBuilder(
+          listenable: l,
+          builder: (context, _) {
+            if (_group != null && l.group(_group!) == null) _group = null;
+            final k = normName(_q.text);
+            var list = l.accountsIn(_group, archived: _archived);
+            if (k.isNotEmpty) {
+              list = list.where((a) => normName(a.name).contains(k) || normName(a.note).contains(k) || a.phone.contains(k)).toList();
+            }
+            if (l.hideZero && k.isEmpty && !_archived) list = list.where((a) => !l.isSettled(a.id)).toList();
+            final ins = (l.showInsights && _group == null && !_archived && k.isEmpty) ? insights(l) : const <Insight>[];
+            return ListView(
+              padding: EdgeInsets.only(bottom: barRoom(context)),
+              children: [
+                PageHead(title: _archived ? 'الحسابات المغلقة' : 'الحسابات', actions: [
+                  IconButton(
+                      tooltip: 'بحث',
+                      onPressed: () => setState(() {
+                            _searching = !_searching;
+                            if (!_searching) _q.clear();
+                          }),
+                      icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded)),
+                  IconButton(tooltip: 'اكتب كما تتكلم', onPressed: () => openQuick(context), icon: const Icon(Icons.lightbulb_outline_rounded)),
+                  Builder(builder: (bc) => IconButton(tooltip: 'المزيد', onPressed: () => _more(bc), icon: const Icon(Icons.more_horiz_rounded))),
+                ]),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  child: _searching
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                          child: TextField(
+                            controller: _q,
+                            autofocus: true,
+                            onChanged: (_) => setState(() {}),
+                            decoration: const InputDecoration(hintText: 'ابحث باسم الحساب أو رقمه', prefixIcon: Icon(Icons.search_rounded)),
+                          ),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
+                _groupsRow(),
+                _TotalsCard(groupId: _group),
+                if (!l.hints.contains('quick'))
+                  HintCard(
+                    icon: Icons.lightbulb_rounded,
+                    text: 'زر الذهب في الأسفل يكتب قيدًا جديدًا، واضغط عليه مطوّلًا لتكتب القيد كما تتكلم: «عند ناصر 50 دولار حق الباقة».',
+                    onClose: () => l.seeHint('quick'),
+                  ),
+                if (ins.isNotEmpty) _Insights(ins),
+                if (list.isEmpty)
+                  _empty(k.isNotEmpty)
+                else
+                  GroupCard(
+                    title: '${list.length} ${list.length == 1 ? 'حساب' : (list.length <= 10 ? 'حسابات' : 'حسابًا')}',
+                    children: [for (final a in list) AccountRow(a)],
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _groupsRow() {
+    final ids = <String?>[null, ...l.groups.map((g) => g.id)];
+    return SizedBox(
+      height: 50,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        children: [
+          for (final id in ids)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: _GroupPill(
+                label: id == null ? 'الكل' : l.group(id)!.name,
+                count: id == null ? l.accounts.where((a) => !a.archived).length : l.accounts.where((a) => a.groupId == id && !a.archived).length,
+                on: _group == id,
+                onTap: () => setState(() => _group = id),
+                onLong: id == null ? null : () => manageGroups(context),
+              ),
+            ),
+          Pulse(
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () async {
+                final n = await askText(context, 'مجموعة جديدة', hint: 'مثل: موردين، عائلة، عمال');
+                if (n != null && n.isNotEmpty) {
+                  final g = Group(newId(), n);
+                  l.groups.add(g);
+                  l.touch();
+                  setState(() => _group = g.id);
+                }
+              },
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: toneOf(context).withValues(alpha: 0.5), width: 1.2)),
+                child: Icon(Icons.add_rounded, color: toneOf(context)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _empty(bool searched) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(30, 40, 30, 20),
+      child: Column(children: [
+        Container(
+          width: 92,
+          height: 92,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: kGold.withValues(alpha: 0.14)),
+          child: Icon(searched ? Icons.search_off_rounded : Icons.menu_book_rounded, size: 46, color: toneOf(context)),
+        ),
+        const SizedBox(height: 16),
+        Text(searched ? 'لا يوجد حساب بهذا الاسم' : (_archived ? 'لا توجد حسابات مغلقة' : 'دفترك فارغ'),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        if (!searched && !_archived)
+          Text('ابدأ بقيدك الأول من زر الذهب في الأسفل،\nأو أنشئ حسابًا من هنا.',
+              textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), height: 1.7)),
+        if (!searched && !_archived) ...[
+          const SizedBox(height: 18),
+          SizedBox(width: 220, child: SoftButton(label: 'حساب جديد', icon: Icons.person_add_alt_1_rounded, onTap: () => newAccount(context, groupId: _group))),
+        ],
+      ]),
+    );
+  }
+}
+
+class _GroupPill extends StatelessWidget {
+  final String label;
+  final int count;
+  final bool on;
+  final VoidCallback onTap;
+  final VoidCallback? onLong;
+  const _GroupPill({required this.label, required this.count, required this.on, required this.onTap, this.onLong});
+  @override
+  Widget build(BuildContext context) {
+    final dark = isDark(context);
+    final tone = toneOf(context);
+    return Pulse(
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        onLongPress: onLong,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: on ? (dark ? Colors.white.withValues(alpha: 0.16) : Colors.white) : (dark ? Colors.white.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.5)),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: on ? tone : (dark ? Colors.white12 : Colors.white), width: on ? 1.5 : 1.2),
+            boxShadow: on ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 3))] : null,
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(label, style: TextStyle(color: on ? tone : inkOf(context), fontWeight: on ? FontWeight.w800 : FontWeight.w600, fontSize: 14.5)),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+              decoration: BoxDecoration(color: (on ? tone : mutedOf(context)).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
+              child: Text('$count', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: on ? tone : mutedOf(context))),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The golden card of totals: what he is owed, what he owes and what remains, in each currency.
+class _TotalsCard extends StatelessWidget {
+  final String? groupId;
+  const _TotalsCard({this.groupId});
+  @override
+  Widget build(BuildContext context) {
+    final l = Ledger.I;
+    final dark = isDark(context);
+    final t = l.totals(groupId: groupId);
+    final curs = t.keys.toList()..sort((a, b) => a == l.defaultCur ? -1 : (b == l.defaultCur ? 1 : a.compareTo(b)));
+    Widget col(String label, double v, Color c, IconData icon) => Expanded(
+          child: Column(children: [
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, size: 16, color: c),
+              const SizedBox(width: 4),
+              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: dark ? Colors.white70 : const Color(0xFF6B5A33))),
+            ]),
+            const SizedBox(height: 4),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(money(v), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c))),
+          ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: dark ? [const Color(0xFF2B2416), const Color(0xFF1A160E)] : [const Color(0xFFFFF8E6), const Color(0xFFF6E7C1)],
+          ),
+          border: Border.all(color: kGold.withValues(alpha: dark ? 0.35 : 0.45)),
+          boxShadow: dark ? null : [BoxShadow(color: kGold.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 6))],
+        ),
+        child: curs.isEmpty
+            ? Row(children: [
+                Icon(Icons.verified_rounded, color: toneOf(context)),
+                const SizedBox(width: 10),
+                const Expanded(child: Text('لا مبالغ معلّقة، كل الحسابات خالصة', style: TextStyle(fontWeight: FontWeight.w700))),
+              ])
+            : Column(children: [
+                for (var i = 0; i < curs.length; i++) ...[
+                  if (i > 0) Divider(height: 18, color: kGold.withValues(alpha: 0.25)),
+                  Row(children: [
+                    col('عنده لي', t[curs[i]]!.toMe, kGreen, Icons.arrow_upward_rounded),
+                    Container(width: 1, height: 40, color: kGold.withValues(alpha: 0.3)),
+                    col('عندي له', t[curs[i]]!.iOwe, kRed, Icons.arrow_downward_rounded),
+                  ]),
+                  const SizedBox(height: 6),
+                  Text(
+                    'الصافي ${t[curs[i]]!.net >= 0 ? 'لك' : 'عليك'}: ${money(t[curs[i]]!.net.abs())} ${curs[i]}',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: toneOf(context)),
+                  ),
+                ],
+              ]),
+      ),
+    );
+  }
+}
+
+class _Insights extends StatelessWidget {
+  final List<Insight> items;
+  const _Insights(this.items);
+  @override
+  Widget build(BuildContext context) {
+    final l = Ledger.I;
+    IconData icon(int k) => const [
+          Icons.trending_up_rounded,
+          Icons.trending_down_rounded,
+          Icons.hourglass_bottom_rounded,
+          Icons.warning_amber_rounded,
+          Icons.notifications_active_rounded,
+        ][k];
+    Color color(int k) => [kGreen, kRed, kGoldDeep, kRed, kGoldDeep][k];
+    return SizedBox(
+      height: 76,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final it = items[i];
+          return Pulse(
+            child: Material(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(20),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  final a = it.acc == null ? null : l.account(it.acc!);
+                  if (a != null) openStatement(context, a);
+                },
+                child: Container(
+                  width: 250,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(children: [
+                    IconSquare(icon(it.kind), color: color(it.kind), size: 36),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(it.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, height: 1.45))),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// One account in the list: its circle, its name, how many lines and when it last moved, and its balance.
+class AccountRow extends StatelessWidget {
+  final Account a;
+  const AccountRow(this.a, {super.key});
+
+  Future<void> _menu(BuildContext context) async {
+    final l = Ledger.I;
+    final v = await showGlassMenuFrom<String>(context, [
+      const MenuItem('add', 'قيد جديد', Icons.add_circle_outline_rounded),
+      const MenuItem('open', 'كشف الحساب', Icons.receipt_long_rounded),
+      const MenuItem('edit', 'تعديل الحساب', Icons.edit_rounded),
+      MenuItem('pin', a.pinned ? 'إلغاء التثبيت' : 'تثبيت في الأعلى', Icons.push_pin_rounded),
+      MenuItem('arch', a.archived ? 'إعادة فتح الحساب' : 'إغلاق الحساب (أرشفة)', Icons.inventory_2_rounded),
+      const MenuItem('del', 'حذف الحساب', Icons.delete_outline_rounded, kRed),
+    ]);
+    if (v == null || !context.mounted) return;
+    switch (v) {
+      case 'add':
+        openEntry(context, acc: a);
+        break;
+      case 'open':
+        openStatement(context, a);
+        break;
+      case 'edit':
+        editAccount(context, a);
+        break;
+      case 'pin':
+        a.pinned = !a.pinned;
+        l.touch();
+        break;
+      case 'arch':
+        a.archived = !a.archived;
+        l.touch();
+        toast(context, a.archived ? 'أُغلق الحساب، تجده في «الحسابات المغلقة»' : 'أُعيد فتح الحساب');
+        break;
+      case 'del':
+        deleteAccountAsk(context, a);
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = Ledger.I;
+    final b = l.balances(a.id);
+    final main = l.mainBalance(a);
+    final others = b.entries.where((e) => e.key != main.$1 && e.value != 0).toList();
+    final n = l.countOf(a.id);
+    final v = main.$2;
+    final c = v > 0 ? kGreen : (v < 0 ? kRed : mutedOf(context));
+    return InkWell(
+      onTap: () => openStatement(context, a),
+      onLongPress: () {
+        HapticFeedback.mediumImpact();
+        _menu(context);
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 11, 14, 11),
+        child: Row(children: [
+          NameCircle(a.name),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Flexible(child: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800))),
+                if (a.pinned) ...[const SizedBox(width: 4), Icon(Icons.push_pin_rounded, size: 14, color: toneOf(context))],
+                if (a.confirmedAt != null) ...[const SizedBox(width: 4), const Icon(Icons.verified_rounded, size: 15, color: kGreen)],
+              ]),
+              const SizedBox(height: 2),
+              Text(n == 0 ? 'لا حركات بعد' : '$n ${n == 1 ? 'قيد' : (n <= 10 ? 'قيود' : 'قيدًا')} • ${agoText(l.lastMove(a.id))}',
+                  style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w500)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              if (v != 0) Icon(v > 0 ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, color: c, size: 26),
+              Text(v == 0 ? 'خالص' : money(v.abs()), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c)),
+            ]),
+            if (v != 0) Text(main.$1, style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
+            for (final o in others.take(2))
+              Text('${money(o.value.abs())} ${o.key}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: o.value > 0 ? kGreen : kRed)),
+          ]),
+          const SizedBox(width: 6),
+          Pulse(
+            low: 0.85,
+            child: Material(
+              color: toneOf(context).withValues(alpha: 0.12),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  openEntry(context, acc: a);
+                },
+                child: SizedBox(width: 36, height: 36, child: Icon(Icons.add_rounded, size: 22, color: toneOf(context))),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}

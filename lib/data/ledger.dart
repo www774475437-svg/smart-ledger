@@ -1,0 +1,618 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// He is owed (عنده لي) is +1; he owes (عندي له) is -1.
+const int kOwedToMe = 1, kIOwe = -1;
+
+int _seq = 0;
+String newId() => '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${(_seq++ % 1296).toRadixString(36)}';
+
+class Group {
+  final String id;
+  String name;
+  Group(this.id, this.name);
+  Map<String, dynamic> toJson() => {'id': id, 'n': name};
+  factory Group.fromJson(Map<String, dynamic> j) => Group(j['id'] as String, (j['n'] ?? '') as String);
+}
+
+class Account {
+  final String id;
+  String name;
+  String groupId;
+  String phone;
+  String note;
+
+  /// The most he may owe (in the account's own currency); null when there is no ceiling.
+  double? limit;
+
+  /// The currency new entries in this account start with.
+  String cur;
+  int created;
+  bool pinned;
+
+  /// A closed account stays with its history but leaves the main list.
+  bool archived;
+
+  /// When the other side last agreed the balance (مصادقة), and the balance agreed then.
+  int? confirmedAt;
+  String? confirmedText;
+
+  Account({
+    required this.id,
+    required this.name,
+    required this.groupId,
+    this.phone = '',
+    this.note = '',
+    this.limit,
+    required this.cur,
+    required this.created,
+    this.pinned = false,
+    this.archived = false,
+    this.confirmedAt,
+    this.confirmedText,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'n': name,
+        'g': groupId,
+        if (phone.isNotEmpty) 'ph': phone,
+        if (note.isNotEmpty) 'no': note,
+        if (limit != null) 'lim': limit,
+        'c': cur,
+        't': created,
+        if (pinned) 'pin': 1,
+        if (archived) 'ar': 1,
+        if (confirmedAt != null) 'cf': confirmedAt,
+        if (confirmedText != null) 'cft': confirmedText,
+      };
+
+  factory Account.fromJson(Map<String, dynamic> j) => Account(
+        id: j['id'] as String,
+        name: (j['n'] ?? '') as String,
+        groupId: (j['g'] ?? 'g0') as String,
+        phone: (j['ph'] ?? '') as String,
+        note: (j['no'] ?? '') as String,
+        limit: (j['lim'] as num?)?.toDouble(),
+        cur: (j['c'] ?? 'دولار') as String,
+        created: (j['t'] as num?)?.toInt() ?? 0,
+        pinned: j['pin'] == 1,
+        archived: j['ar'] == 1,
+        confirmedAt: (j['cf'] as num?)?.toInt(),
+        confirmedText: j['cft'] as String?,
+      );
+}
+
+class Entry {
+  final String id;
+  String acc;
+  double amount;
+  int dir;
+  String cur;
+  String note;
+  int date;
+  String? photo;
+
+  /// Both halves of a transfer between two accounts carry the same mark.
+  String? link;
+  int created;
+
+  Entry({
+    required this.id,
+    required this.acc,
+    required this.amount,
+    required this.dir,
+    required this.cur,
+    this.note = '',
+    required this.date,
+    this.photo,
+    this.link,
+    required this.created,
+  });
+
+  double get signed => amount * dir;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'a': acc,
+        'm': amount,
+        'd': dir,
+        'c': cur,
+        if (note.isNotEmpty) 'n': note,
+        't': date,
+        if (photo != null) 'p': photo,
+        if (link != null) 'l': link,
+        'k': created,
+      };
+
+  factory Entry.fromJson(Map<String, dynamic> j) => Entry(
+        id: j['id'] as String,
+        acc: j['a'] as String,
+        amount: (j['m'] as num).toDouble(),
+        dir: (j['d'] as num).toInt() >= 0 ? kOwedToMe : kIOwe,
+        cur: (j['c'] ?? 'دولار') as String,
+        note: (j['n'] ?? '') as String,
+        date: (j['t'] as num).toInt(),
+        photo: j['p'] as String?,
+        link: j['l'] as String?,
+        created: (j['k'] as num?)?.toInt() ?? (j['t'] as num).toInt(),
+      );
+}
+
+class Reminder {
+  final String id;
+  String acc;
+  int date;
+  String note;
+  bool done;
+  Reminder({required this.id, required this.acc, required this.date, this.note = '', this.done = false});
+  Map<String, dynamic> toJson() => {'id': id, 'a': acc, 't': date, if (note.isNotEmpty) 'n': note, if (done) 'ok': 1};
+  factory Reminder.fromJson(Map<String, dynamic> j) =>
+      Reminder(id: j['id'] as String, acc: j['a'] as String, date: (j['t'] as num).toInt(), note: (j['n'] ?? '') as String, done: j['ok'] == 1);
+}
+
+/// What is owed in one currency: to him, by him, and what remains between them.
+class Totals {
+  double toMe = 0, iOwe = 0;
+  double get net => toMe - iOwe;
+}
+
+/// Everything he wrote in the book, kept on the phone itself.
+class Ledger extends ChangeNotifier {
+  Ledger._();
+  static final Ledger I = Ledger._();
+
+  static const _key = 'ledger_v1';
+  static const _prefsKey = 'ledger_prefs_v1';
+
+  final List<Group> groups = [];
+  final List<Account> accounts = [];
+  final List<Entry> entries = [];
+  final List<Reminder> reminders = [];
+  List<String> currencies = ['دولار', 'ريال يمني', 'ريال سعودي'];
+  String defaultCur = 'دولار';
+
+  // settings
+  int themeMode = 0; // 0 as the phone, 1 light, 2 night
+  String ownerName = '';
+  int sortMode = 0; // 0 latest move, 1 biggest, 2 name
+  bool showInsights = true;
+  bool hideZero = false;
+  final Set<String> hints = {};
+  int lastBackup = 0;
+
+  SharedPreferences? _sp;
+  Timer? _saveT;
+  bool loaded = false;
+
+  /// The balances of every account, worked out once after each change.
+  final Map<String, Map<String, double>> _bal = {};
+  final Map<String, int> _count = {};
+  final Map<String, int> _last = {};
+
+  Future<void> load() async {
+    _sp = await SharedPreferences.getInstance();
+    final raw = _sp!.getString(_key);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        _fromJson(jsonDecode(raw) as Map<String, dynamic>, replace: true);
+      } catch (_) {}
+    }
+    final p = _sp!.getString(_prefsKey);
+    if (p != null) {
+      try {
+        final j = jsonDecode(p) as Map<String, dynamic>;
+        themeMode = (j['theme'] as num?)?.toInt() ?? 0;
+        ownerName = (j['owner'] ?? '') as String;
+        sortMode = (j['sort'] as num?)?.toInt() ?? 0;
+        showInsights = j['ins'] != 0;
+        hideZero = j['hz'] == 1;
+        hints.addAll(((j['hints'] ?? const []) as List).cast<String>());
+        lastBackup = (j['bk'] as num?)?.toInt() ?? 0;
+      } catch (_) {}
+    }
+    if (groups.isEmpty) {
+      groups.addAll([Group('g0', 'عام'), Group(newId(), 'موردين'), Group(newId(), 'عائلة')]);
+    }
+    _recount();
+    loaded = true;
+    notifyListeners();
+  }
+
+  void _fromJson(Map<String, dynamic> j, {required bool replace}) {
+    if (replace) {
+      groups.clear();
+      accounts.clear();
+      entries.clear();
+      reminders.clear();
+    }
+    final gs = [for (final g in (j['groups'] ?? const []) as List) Group.fromJson(g as Map<String, dynamic>)];
+    final accs = [for (final a in (j['accounts'] ?? const []) as List) Account.fromJson(a as Map<String, dynamic>)];
+    final es = [for (final e in (j['entries'] ?? const []) as List) Entry.fromJson(e as Map<String, dynamic>)];
+    final rs = [for (final r in (j['reminders'] ?? const []) as List) Reminder.fromJson(r as Map<String, dynamic>)];
+    groups.addAll(gs.where((g) => !groups.any((x) => x.id == g.id)));
+    accounts.addAll(accs.where((a) => !accounts.any((x) => x.id == a.id)));
+    final have = {for (final e in entries) e.id};
+    entries.addAll(es.where((e) => !have.contains(e.id)));
+    reminders.addAll(rs.where((r) => !reminders.any((x) => x.id == r.id)));
+    final cs = ((j['currencies'] ?? const []) as List).cast<String>();
+    for (final c in cs) {
+      if (!currencies.contains(c)) currencies.add(c);
+    }
+    if (replace && cs.isNotEmpty) currencies = List.of(cs);
+    final d = j['defaultCur'] as String?;
+    if (d != null && currencies.contains(d)) defaultCur = d;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'app': 'smart-ledger',
+        'v': 1,
+        'at': DateTime.now().millisecondsSinceEpoch,
+        'groups': [for (final g in groups) g.toJson()],
+        'accounts': [for (final a in accounts) a.toJson()],
+        'entries': [for (final e in entries) e.toJson()],
+        'reminders': [for (final r in reminders) r.toJson()],
+        'currencies': currencies,
+        'defaultCur': defaultCur,
+      };
+
+  /// Writes the book a moment after the last change, so many quick changes cost one write.
+  void _changed() {
+    _recount();
+    notifyListeners();
+    _saveT?.cancel();
+    _saveT = Timer(const Duration(milliseconds: 250), saveNow);
+  }
+
+  Future<void> saveNow() async {
+    _saveT?.cancel();
+    final sp = _sp ?? await SharedPreferences.getInstance();
+    await sp.setString(_key, jsonEncode(toJson()));
+  }
+
+  void savePrefs() {
+    notifyListeners();
+    _sp?.setString(
+        _prefsKey,
+        jsonEncode({
+          'theme': themeMode,
+          'owner': ownerName,
+          'sort': sortMode,
+          'ins': showInsights ? 1 : 0,
+          'hz': hideZero ? 1 : 0,
+          'hints': hints.toList(),
+          'bk': lastBackup,
+        }));
+  }
+
+  void seeHint(String id) {
+    hints.add(id);
+    savePrefs();
+  }
+
+  void _recount() {
+    _bal.clear();
+    _count.clear();
+    _last.clear();
+    for (final e in entries) {
+      final m = _bal.putIfAbsent(e.acc, () => {});
+      m[e.cur] = (m[e.cur] ?? 0) + e.signed;
+      _count[e.acc] = (_count[e.acc] ?? 0) + 1;
+      if ((_last[e.acc] ?? 0) < e.date) _last[e.acc] = e.date;
+    }
+    // what is left after rounding (0.0000001) counts as nothing
+    for (final m in _bal.values) {
+      m.updateAll((_, v) => v.abs() < 0.005 ? 0 : v);
+    }
+  }
+
+  // ───────────────────────── reading ─────────────────────────
+
+  Account? account(String id) {
+    for (final a in accounts) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
+
+  Group? group(String id) {
+    for (final g in groups) {
+      if (g.id == id) return g;
+    }
+    return null;
+  }
+
+  Map<String, double> balances(String acc) => _bal[acc] ?? const {};
+  int countOf(String acc) => _count[acc] ?? 0;
+  int lastMove(String acc) => _last[acc] ?? account(acc)?.created ?? 0;
+
+  /// The balance shown first for an account: its own currency, or the largest one when that is empty.
+  (String, double) mainBalance(Account a) {
+    final b = balances(a.id);
+    final own = b[a.cur] ?? 0;
+    if (own != 0 || b.isEmpty) return (a.cur, own);
+    var best = MapEntry(a.cur, 0.0);
+    for (final e in b.entries) {
+      if (e.value.abs() > best.value.abs()) best = e;
+    }
+    return (best.key, best.value);
+  }
+
+  bool isSettled(String acc) => balances(acc).values.every((v) => v == 0);
+
+  List<Entry> entriesOf(String acc) {
+    final l = entries.where((e) => e.acc == acc).toList();
+    l.sort((a, b) => a.date != b.date ? a.date.compareTo(b.date) : a.created.compareTo(b.created));
+    return l;
+  }
+
+  List<Account> accountsIn(String? groupId, {bool archived = false}) {
+    final l = accounts.where((a) => a.archived == archived && (groupId == null || a.groupId == groupId)).toList();
+    l.sort((a, b) {
+      if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+      switch (sortMode) {
+        case 1:
+          return mainBalance(b).$2.abs().compareTo(mainBalance(a).$2.abs());
+        case 2:
+          return a.name.compareTo(b.name);
+        default:
+          return lastMove(b).compareTo(lastMove(a));
+      }
+    });
+    return l;
+  }
+
+  /// What is owed to him and by him in each currency, for one group or for the whole book.
+  Map<String, Totals> totals({String? groupId}) {
+    final out = <String, Totals>{};
+    for (final a in accounts) {
+      if (a.archived && groupId == null) continue;
+      if (groupId != null && a.groupId != groupId) continue;
+      for (final e in balances(a.id).entries) {
+        final t = out.putIfAbsent(e.key, () => Totals());
+        if (e.value > 0) t.toMe += e.value;
+        if (e.value < 0) t.iOwe += -e.value;
+      }
+    }
+    out.removeWhere((_, t) => t.toMe == 0 && t.iOwe == 0);
+    return out;
+  }
+
+  /// The words he wrote before for this account (and then for any), most used first: for quick picking.
+  List<String> recentNotes(String? acc, {int max = 8}) {
+    final freq = <String, int>{};
+    final last = <String, int>{};
+    for (final e in entries) {
+      final n = e.note.trim();
+      if (n.isEmpty || n.length > 40) continue;
+      final w = (acc != null && e.acc == acc) ? 3 : 1;
+      freq[n] = (freq[n] ?? 0) + w;
+      if ((last[n] ?? 0) < e.date) last[n] = e.date;
+    }
+    final l = freq.keys.toList()..sort((a, b) => freq[b] != freq[a] ? freq[b]!.compareTo(freq[a]!) : last[b]!.compareTo(last[a]!));
+    return l.take(max).toList();
+  }
+
+  /// The account with this name, written any way (أ/ا، ة/ه، ى/ي and spaces are the same).
+  Account? findByName(String name) {
+    final k = normName(name);
+    for (final a in accounts) {
+      if (normName(a.name) == k) return a;
+    }
+    return null;
+  }
+
+  // ───────────────────────── writing ─────────────────────────
+
+  Account addAccount(String name, {String? groupId, String? cur, String phone = ''}) {
+    final a = Account(
+      id: newId(),
+      name: name.trim(),
+      groupId: groupId ?? groups.first.id,
+      cur: cur ?? defaultCur,
+      phone: phone,
+      created: DateTime.now().millisecondsSinceEpoch,
+    );
+    accounts.add(a);
+    _changed();
+    return a;
+  }
+
+  void touch() => _changed();
+
+  void deleteAccount(String id) {
+    accounts.removeWhere((a) => a.id == id);
+    entries.removeWhere((e) => e.acc == id);
+    reminders.removeWhere((r) => r.acc == id);
+    _changed();
+  }
+
+  /// Puts two accounts together: every line of [from] moves into [into].
+  void mergeAccounts(String from, String into) {
+    for (final e in entries) {
+      if (e.acc == from) e.acc = into;
+    }
+    for (final r in reminders) {
+      if (r.acc == from) r.acc = into;
+    }
+    accounts.removeWhere((a) => a.id == from);
+    _changed();
+  }
+
+  Entry addEntry({required String acc, required double amount, required int dir, required String cur, String note = '', int? date, String? photo, String? link}) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final e = Entry(id: newId(), acc: acc, amount: amount, dir: dir, cur: cur, note: note.trim(), date: date ?? now, photo: photo, link: link, created: now);
+    entries.add(e);
+    if (!currencies.contains(cur)) currencies.add(cur);
+    _changed();
+    return e;
+  }
+
+  void deleteEntry(Entry e) {
+    if (e.link != null) {
+      entries.removeWhere((x) => x.link == e.link);
+    } else {
+      entries.removeWhere((x) => x.id == e.id);
+    }
+    _changed();
+  }
+
+  /// Moves an amount from one account to another: two lines that belong together.
+  void transfer({required String from, required String to, required double amount, required String cur, String note = '', int? date}) {
+    final link = newId();
+    final fa = account(from)?.name ?? '';
+    final ta = account(to)?.name ?? '';
+    final n = note.trim();
+    // what he takes from the first is owed to him by the second
+    addEntry(acc: from, amount: amount, dir: kIOwe, cur: cur, note: n.isEmpty ? 'تحويل إلى $ta' : '$n (تحويل إلى $ta)', date: date, link: link);
+    addEntry(acc: to, amount: amount, dir: kOwedToMe, cur: cur, note: n.isEmpty ? 'تحويل من $fa' : '$n (تحويل من $fa)', date: date, link: link);
+  }
+
+  /// Brings an account to nothing in every currency with one closing line each.
+  void settle(String acc, {String note = 'إغلاق الرصيد'}) {
+    for (final e in Map.of(balances(acc)).entries) {
+      if (e.value == 0) continue;
+      addEntry(acc: acc, amount: e.value.abs(), dir: e.value > 0 ? kIOwe : kOwedToMe, cur: e.key, note: note);
+    }
+  }
+
+  /// The same entry already written a moment ago (same account, amount, direction): probably a double tap.
+  bool looksRepeated(String acc, double amount, int dir, String cur) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return entries.any((e) => e.acc == acc && e.amount == amount && e.dir == dir && e.cur == cur && now - e.created < 3 * 60 * 1000);
+  }
+
+  void addReminder(String acc, DateTime when, String note) {
+    reminders.add(Reminder(id: newId(), acc: acc, date: when.millisecondsSinceEpoch, note: note));
+    _changed();
+  }
+
+  void deleteReminder(String id) {
+    reminders.removeWhere((r) => r.id == id);
+    _changed();
+  }
+
+  /// Takes a backup: replaces everything, or adds what is missing.
+  bool restore(String json, {bool replace = true}) {
+    try {
+      final j = jsonDecode(json) as Map<String, dynamic>;
+      if (j['entries'] is! List || j['accounts'] is! List) return false;
+      _fromJson(j, replace: replace);
+      if (groups.isEmpty) groups.add(Group('g0', 'عام'));
+      _changed();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void wipe() {
+    groups
+      ..clear()
+      ..add(Group('g0', 'عام'));
+    accounts.clear();
+    entries.clear();
+    reminders.clear();
+    _changed();
+  }
+}
+
+// ───────────────────────── words and numbers ─────────────────────────
+
+const _arDigits = '٠١٢٣٤٥٦٧٨٩';
+const _faDigits = '۰۱۲۳۴۵۶۷۸۹';
+
+/// Any digits written the Arabic-Indic way become 1 2 3, and the Arabic comma/decimal mark become plain ones.
+String westDigits(String s) {
+  final b = StringBuffer();
+  for (final r in s.runes) {
+    final ch = String.fromCharCode(r);
+    final i = _arDigits.indexOf(ch);
+    final j = _faDigits.indexOf(ch);
+    if (i >= 0) {
+      b.write(i);
+    } else if (j >= 0) {
+      b.write(j);
+    } else if (ch == '٫') {
+      b.write('.');
+    } else if (ch == '٬' || ch == '،') {
+      b.write(ch == '،' ? '،' : ',');
+    } else {
+      b.write(ch);
+    }
+  }
+  return b.toString();
+}
+
+/// A name the way it is compared: the hamzas, taa marbuta, alif maqsura, tatweel and marks are made one.
+String normName(String s) {
+  var t = s.trim().toLowerCase();
+  t = t.replaceAll(RegExp('[ً-ْـ]'), '');
+  t = t.replaceAll(RegExp('[أإآٱ]'), 'ا').replaceAll('ة', 'ه').replaceAll('ى', 'ي').replaceAll('ؤ', 'و').replaceAll('ئ', 'ي');
+  return t.replaceAll(RegExp(r'\s+'), ' ');
+}
+
+/// 1,234.5 — thousands marked, at most two decimals, none when whole.
+String money(double v, {bool sign = false}) {
+  final neg = v < 0;
+  final a = v.abs();
+  final whole = a.truncate();
+  var frac = ((a - whole) * 100).round();
+  var w = whole;
+  if (frac == 100) {
+    w += 1;
+    frac = 0;
+  }
+  final s = w.toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  var out = b.toString();
+  if (frac > 0) out += '.${frac.toString().padLeft(2, '0').replaceAll(RegExp(r'0$'), '')}';
+  if (sign && neg) out = '-$out';
+  return out;
+}
+
+String two(int n) => n.toString().padLeft(2, '0');
+String dateText(DateTime d) => '${two(d.day)}-${two(d.month)}-${d.year}';
+String timeText(DateTime d) => '${two(d.hour)}:${two(d.minute)}';
+
+const kMonths = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+String monthText(DateTime d) => '${kMonths[d.month - 1]} ${d.year}';
+
+/// «اليوم»، «أمس»، «قبل 5 أيام»، «قبل شهرين»…
+String agoText(int ms) {
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  final now = DateTime.now();
+  final days = DateTime(now.year, now.month, now.day).difference(DateTime(d.year, d.month, d.day)).inDays;
+  if (days <= 0) return 'اليوم';
+  if (days == 1) return 'أمس';
+  if (days == 2) return 'قبل يومين';
+  if (days < 11) return 'قبل $days أيام';
+  if (days < 30) return 'قبل $days يومًا';
+  final m = (days / 30).floor();
+  if (m == 1) return 'قبل شهر';
+  if (m == 2) return 'قبل شهرين';
+  if (m < 11) return 'قبل $m أشهر';
+  if (m < 12) return 'قبل $m شهرًا';
+  final y = (days / 365).floor();
+  if (y <= 1) return 'قبل سنة';
+  if (y == 2) return 'قبل سنتين';
+  return 'قبل $y سنوات';
+}
+
+/// How a balance reads in words.
+String balanceWords(double v) => v > 0 ? 'عنده لك' : (v < 0 ? 'عندك له' : 'الحساب خالص');
+
+@visibleForTesting
+void resetLedgerForTests() {
+  Ledger.I.groups.clear();
+  Ledger.I.accounts.clear();
+  Ledger.I.entries.clear();
+  Ledger.I.reminders.clear();
+}

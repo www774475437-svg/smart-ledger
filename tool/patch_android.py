@@ -1,0 +1,71 @@
+"""Adjusts the Android project that `flutter create` makes in the build: name, icon, signing, permissions."""
+import os
+import pathlib
+import re
+
+from PIL import Image
+
+app = pathlib.Path('android/app')
+key = os.environ.get('KEY_PATH', '')
+pw = os.environ.get('KEY_PASS', '')
+
+kts = app / 'build.gradle.kts'
+groovy = app / 'build.gradle'
+if kts.exists():
+    s = kts.read_text()
+    if key and 'create("release")' not in s:
+        block = (
+            '    signingConfigs {\n'
+            '        create("release") {\n'
+            f'            storeFile = file("{key}")\n'
+            f'            storePassword = "{pw}"\n'
+            '            keyAlias = "ledger"\n'
+            f'            keyPassword = "{pw}"\n'
+            '        }\n'
+            '    }\n\n'
+            '    buildTypes {'
+        )
+        s = re.sub(r'^\s*buildTypes\s*\{', '\n' + block, s, count=1, flags=re.M)
+        s = s.replace('signingConfigs.getByName("debug")', 'signingConfigs.getByName("release")')
+    s = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 23', s)
+    kts.write_text(s)
+elif groovy.exists():
+    s = groovy.read_text()
+    if key and 'signingConfigs' not in s:
+        block = (
+            '    signingConfigs {\n'
+            '        release {\n'
+            f'            storeFile file("{key}")\n'
+            f'            storePassword "{pw}"\n'
+            '            keyAlias "ledger"\n'
+            f'            keyPassword "{pw}"\n'
+            '        }\n'
+            '    }\n\n'
+            '    buildTypes {'
+        )
+        s = re.sub(r'^\s*buildTypes\s*\{', '\n' + block, s, count=1, flags=re.M)
+        s = s.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
+    s = re.sub(r'minSdkVersion\s+flutter\.minSdkVersion', 'minSdkVersion 23', s)
+    groovy.write_text(s)
+
+man = app / 'src/main/AndroidManifest.xml'
+m = man.read_text()
+if 'android.permission.INTERNET' not in m:
+    m = re.sub(r'(<manifest[^>]*>)', r'\1\n    <uses-permission android:name="android.permission.INTERNET"/>\n', m, count=1)
+m = re.sub(r'android:label="[^"]*"', 'android:label="دفتر الحسابات"', m, count=1)
+# opening WhatsApp, the phone and messages from the app (Android 11+ asks for these to be named)
+if '<queries>' in m and 'wa.me' not in m:
+    m = m.replace('<queries>', '<queries>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>\n'
+                  '        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>\n'
+                  '        <intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="sms"/></intent>\n'
+                  '        <!-- wa.me -->', 1)
+man.write_text(m)
+
+# the gold icon in every size
+src = Image.open('assets/images/icon.png').convert('RGBA')
+sizes = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
+for d, n in sizes.items():
+    p = app / f'src/main/res/mipmap-{d}/ic_launcher.png'
+    p.parent.mkdir(parents=True, exist_ok=True)
+    src.resize((n, n), Image.LANCZOS).save(p)
+print('android patched')

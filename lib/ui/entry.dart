@@ -1,0 +1,843 @@
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../data/ledger.dart';
+import '../data/smart.dart';
+import '../services/export.dart';
+import 'kit.dart';
+
+/// Opens the page that writes a line (or changes one).
+Future<void> openEntry(BuildContext c, {Account? acc, Entry? edit, int? dir, Understood? from}) =>
+    Navigator.of(c).push(MaterialPageRoute(builder: (_) => EntryScreen(acc: acc, edit: edit, dir: dir, from: from)));
+
+/// Picks one of his accounts from a list with a search box.
+Future<Account?> pickAccount(BuildContext c, {String? except, String title = 'اختر الحساب'}) {
+  return showModalBottomSheet<Account>(
+    context: c,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (ctx) => _AccountPicker(except: except, title: title),
+  );
+}
+
+class _AccountPicker extends StatefulWidget {
+  final String? except;
+  final String title;
+  const _AccountPicker({this.except, required this.title});
+  @override
+  State<_AccountPicker> createState() => _AccountPickerState();
+}
+
+class _AccountPickerState extends State<_AccountPicker> {
+  String q = '';
+  @override
+  Widget build(BuildContext context) {
+    final l = Ledger.I;
+    final k = normName(q);
+    final list = l.accountsIn(null).where((a) => a.id != widget.except && (k.isEmpty || normName(a.name).contains(k))).toList();
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * 0.78,
+      child: Column(children: [
+        const SizedBox(height: 10),
+        Container(width: 40, height: 5, decoration: BoxDecoration(color: mutedOf(context).withValues(alpha: 0.4), borderRadius: BorderRadius.circular(3))),
+        Padding(padding: const EdgeInsets.all(14), child: Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextField(
+            autofocus: false,
+            onChanged: (v) => setState(() => q = v),
+            decoration: const InputDecoration(hintText: 'ابحث عن اسم', prefixIcon: Icon(Icons.search_rounded)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: list.isEmpty
+              ? Center(child: Text('لا يوجد حساب بهذا الاسم', style: TextStyle(color: mutedOf(context))))
+              : ListView.builder(
+                  itemCount: list.length,
+                  itemBuilder: (_, i) {
+                    final a = list[i];
+                    final b = l.mainBalance(a);
+                    return ListTile(
+                      leading: NameCircle(a.name, size: 40),
+                      title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text(l.group(a.groupId)?.name ?? '', style: TextStyle(color: mutedOf(context), fontSize: 12.5)),
+                      trailing: Text('${money(b.$2.abs())} ${b.$1}',
+                          style: TextStyle(fontWeight: FontWeight.w800, color: b.$2 > 0 ? kGreen : (b.$2 < 0 ? kRed : mutedOf(context)))),
+                      onTap: () => Navigator.pop(context, a),
+                    );
+                  },
+                ),
+        ),
+      ]),
+    );
+  }
+}
+
+class EntryScreen extends StatefulWidget {
+  final Account? acc;
+  final Entry? edit;
+  final int? dir;
+  final Understood? from;
+  const EntryScreen({super.key, this.acc, this.edit, this.dir, this.from});
+  @override
+  State<EntryScreen> createState() => _EntryScreenState();
+}
+
+class _EntryScreenState extends State<EntryScreen> {
+  final _name = TextEditingController();
+  final _amount = TextEditingController();
+  final _note = TextEditingController();
+  final _amountFocus = FocusNode();
+  int _dir = kOwedToMe;
+  late String _cur;
+  DateTime _date = DateTime.now();
+  bool _dateTouched = false;
+  Uint8List? _photo;
+  bool _photoChanged = false;
+  String? _groupId;
+  bool _nameFocused = false;
+
+  Ledger get l => Ledger.I;
+  bool get _editing => widget.edit != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _cur = l.defaultCur;
+    final e = widget.edit;
+    if (e != null) {
+      _name.text = l.account(e.acc)?.name ?? '';
+      _amount.text = _plain(e.amount);
+      _note.text = e.note;
+      _dir = e.dir;
+      _cur = e.cur;
+      _date = DateTime.fromMillisecondsSinceEpoch(e.date);
+      _dateTouched = true;
+      if (e.photo != null) {
+        Photos.get(e.id).then((b) {
+          if (mounted) setState(() => _photo = b);
+        });
+      }
+    } else {
+      final a = widget.acc;
+      if (a != null) {
+        _name.text = a.name;
+        _cur = a.cur;
+      }
+      if (widget.dir != null) _dir = widget.dir!;
+      final u = widget.from;
+      if (u != null) {
+        _name.text = u.name;
+        if (u.amount != null) _amount.text = _plain(u.amount!);
+        if (u.dir != null) _dir = u.dir!;
+        if (u.cur != null) _cur = u.cur!;
+        _note.text = u.note;
+      }
+    }
+    if (!l.currencies.contains(_cur)) l.currencies.add(_cur);
+    _groupId = l.groups.first.id;
+    _name.addListener(() => setState(() {}));
+    _amount.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    _note.dispose();
+    _amountFocus.dispose();
+    super.dispose();
+  }
+
+  String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
+
+  double? get _value {
+    final t = _amount.text.trim();
+    if (t.isEmpty) return null;
+    return calc(t);
+  }
+
+  Account? get _account => widget.edit != null ? l.account(widget.edit!.acc) : l.findByName(_name.text);
+
+  Future<void> _save({bool another = false}) async {
+    final name = _name.text.trim();
+    final v = _value;
+    if (name.isEmpty) {
+      toast(context, 'اكتب اسم الحساب', bad: true);
+      return;
+    }
+    if (v == null || v <= 0) {
+      toast(context, 'اكتب المبلغ', bad: true);
+      return;
+    }
+    final amount = (v * 100).roundToDouble() / 100;
+    var acc = _account;
+    if (!_editing && acc != null && l.looksRepeated(acc.id, amount, _dir, _cur)) {
+      final go = await confirm(context, 'قيد مكرر؟', 'كتبت هذا المبلغ نفسه لـ${acc.name} قبل دقائق. هل تريد تسجيله مرة أخرى؟', yes: 'سجّله');
+      if (!go || !mounted) return;
+    }
+    acc ??= l.addAccount(name, groupId: _groupId, cur: _cur);
+    final when = _dateTouched ? _date : DateTime.now();
+    Entry e;
+    if (_editing) {
+      e = widget.edit!;
+      e
+        ..amount = amount
+        ..dir = _dir
+        ..cur = _cur
+        ..note = _note.text.trim()
+        ..date = when.millisecondsSinceEpoch;
+      if (_photoChanged) e.photo = _photo == null ? null : '1';
+      l.touch();
+    } else {
+      e = l.addEntry(acc: acc.id, amount: amount, dir: _dir, cur: _cur, note: _note.text, date: when.millisecondsSinceEpoch, photo: _photo == null ? null : '1');
+    }
+    if (_photoChanged || (!_editing && _photo != null)) {
+      if (_photo == null) {
+        await Photos.remove(e.id);
+      } else {
+        await Photos.put(e.id, _photo!);
+      }
+    }
+    HapticFeedback.mediumImpact();
+    if (!mounted) return;
+    // the ceiling of the account: a word when it is passed
+    final lim = acc.limit;
+    final bal = l.balances(acc.id)[acc.cur] ?? 0;
+    if (lim != null && lim > 0 && bal > lim) {
+      toast(context, 'تجاوز ${acc.name} سقف حسابه: ${money(bal)} من ${money(lim)}', bad: true);
+    } else {
+      final b = l.balances(acc.id)[_cur] ?? 0;
+      toast(context, b == 0 ? 'تم الحفظ، والحساب خالص' : 'تم الحفظ • ${balanceWords(b)} ${money(b.abs())} $_cur');
+    }
+    if (another) {
+      setState(() {
+        _amount.clear();
+        _note.clear();
+        _photo = null;
+        _photoChanged = false;
+        _dateTouched = false;
+        _date = DateTime.now();
+      });
+      _amountFocus.requestFocus();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _delete() async {
+    final e = widget.edit!;
+    final ok = await confirm(context, 'حذف القيد', e.link != null ? 'هذا قيد تحويل، وسيُحذف معه القيد المقابل في الحساب الآخر.' : 'هل تريد حذف هذا القيد؟',
+        yes: 'احذف', danger: true);
+    if (!ok) return;
+    l.deleteEntry(e);
+    if (e.photo != null) Photos.remove(e.id);
+    if (mounted) {
+      toast(context, 'حُذف القيد');
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: DateTime(2100));
+    if (d == null) return;
+    setState(() {
+      _date = DateTime(d.year, d.month, d.day, _date.hour, _date.minute);
+      _dateTouched = true;
+    });
+  }
+
+  Future<void> _pickTime() async {
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_date));
+    if (t == null) return;
+    setState(() {
+      _date = DateTime(_date.year, _date.month, _date.day, t.hour, t.minute);
+      _dateTouched = true;
+    });
+  }
+
+  void _op(String s) {
+    final t = _amount.text;
+    final sel = _amount.selection;
+    final at = sel.isValid ? sel.start : t.length;
+    final end = sel.isValid ? sel.end : t.length;
+    _amount.value = TextEditingValue(text: t.replaceRange(at, end, s), selection: TextSelection.collapsed(offset: at + s.length));
+    HapticFeedback.selectionClick();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = isDark(context);
+    final tone = _dir > 0 ? kGreen : kRed;
+    final acc = _account;
+    final isNew = !_editing && _name.text.trim().isNotEmpty && acc == null;
+    final k = normName(_name.text);
+    final matches = (!_editing && _nameFocused)
+        ? l.accountsIn(null).where((a) => k.isEmpty || (normName(a.name).contains(k) && normName(a.name) != k)).take(8).toList()
+        : <Account>[];
+    final v = _value;
+    final showCalc = hasOperator(_amount.text);
+    final notes = l.recentNotes(acc?.id);
+    final bal = acc == null ? 0.0 : (l.balances(acc.id)[_cur] ?? 0);
+    final after = (v ?? 0) * _dir + bal - (_editing && widget.edit!.cur == _cur ? widget.edit!.signed : 0);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_editing ? 'تعديل القيد' : 'قيد جديد'),
+        actions: [
+          if (_editing) IconButton(tooltip: 'حذف', onPressed: _delete, icon: const Icon(Icons.delete_outline_rounded, color: kRed)),
+          if (!_editing) IconButton(tooltip: 'اكتب كما تتكلم', onPressed: () => openQuick(context, replace: true), icon: const Icon(Icons.lightbulb_outline_rounded)),
+          const SizedBox(width: 6),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 30),
+        children: [
+          // which way the money goes
+          LensTabs(
+            items: const ['عنده لي', 'عندي له'],
+            selected: _dir > 0 ? 0 : 1,
+            tones: const [kGreen, kRed],
+            height: 52,
+            onChanged: (i) => setState(() => _dir = i == 0 ? kOwedToMe : kIOwe),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+            child: Text(_dir > 0 ? 'المبلغ دَين لك عنده (أعطيته، أو دفعت عنه)' : 'المبلغ دَين عليك له (أعطاك، أو دفع عنك)',
+                textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), fontSize: 13)),
+          ),
+          const SizedBox(height: 8),
+
+          // the account
+          Focus(
+            onFocusChange: (f) => setState(() => _nameFocused = f),
+            child: TextField(
+              controller: _name,
+              enabled: !_editing && widget.acc == null,
+              textInputAction: TextInputAction.next,
+              onSubmitted: (_) => _amountFocus.requestFocus(),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              decoration: InputDecoration(
+                hintText: 'اسم الحساب',
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: _name.text.trim().isEmpty ? const Icon(Icons.person_rounded) : NameCircle(_name.text, size: 30),
+                ),
+                suffixIcon: (!_editing && widget.acc == null)
+                    ? IconButton(
+                        tooltip: 'اختر من حساباتك',
+                        icon: const Icon(Icons.contacts_rounded),
+                        onPressed: () async {
+                          final a = await pickAccount(context);
+                          if (a != null) {
+                            _name.text = a.name;
+                            setState(() => _cur = a.cur);
+                            _amountFocus.requestFocus();
+                          }
+                        })
+                    : null,
+              ),
+            ),
+          ),
+          if (matches.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final a in matches)
+                  ActionChip(
+                    avatar: NameCircle(a.name, size: 22),
+                    label: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    shape: const StadiumBorder(),
+                    onPressed: () {
+                      _name.text = a.name;
+                      setState(() => _cur = a.cur);
+                      _amountFocus.requestFocus();
+                    },
+                  ),
+              ]),
+            ),
+          if (acc != null && bal != 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: Text('رصيده الآن: ${balanceWords(bal)} ${money(bal.abs())} $_cur',
+                  style: TextStyle(color: bal > 0 ? kGreen : kRed, fontWeight: FontWeight.w700, fontSize: 13.5)),
+            ),
+          if (isNew) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+              child: Row(children: [
+                Icon(Icons.person_add_alt_1_rounded, size: 18, color: toneOf(context)),
+                const SizedBox(width: 6),
+                Text('حساب جديد، في مجموعة:', style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w700)),
+              ]),
+            ),
+            Pills<String>(
+              values: [for (final g in l.groups) g.id],
+              selected: _groupId ?? l.groups.first.id,
+              label: (id) => l.group(id)?.name ?? '',
+              onChanged: (id) => setState(() => _groupId = id),
+            ),
+          ],
+          const SizedBox(height: 14),
+
+          // the amount, with a calculator in it
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: tone.withValues(alpha: 0.35), width: 1.2),
+            ),
+            child: Column(children: [
+              TextField(
+                controller: _amount,
+                focusNode: _amountFocus,
+                autofocus: widget.acc != null && !_editing,
+                textAlign: TextAlign.center,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩.,٫+\-×÷*/()% ]'))],
+                style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: tone),
+                decoration: InputDecoration(
+                  hintText: '0',
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  hintStyle: TextStyle(fontSize: 34, color: tone.withValues(alpha: 0.3), fontWeight: FontWeight.w800),
+                ),
+              ),
+              if (showCalc)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(v == null ? 'العملية غير مكتملة' : '= ${money(v)}',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: v == null ? mutedOf(context) : toneOf(context))),
+                ),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                for (final o in ['+', '−', '×', '÷', '(', ')'])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Pulse(
+                      child: Material(
+                        color: dark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF3F0E8),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _op(o == '−' ? '-' : o),
+                          child: SizedBox(width: 42, height: 42, child: Center(child: Text(o, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)))),
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: 12),
+
+          // the currency
+          Pills<String>(
+            values: l.currencies,
+            selected: _cur,
+            label: (c) => c,
+            onChanged: (c) => setState(() => _cur = c),
+          ),
+          const SizedBox(height: 14),
+
+          // what it was for
+          TextField(
+            controller: _note,
+            minLines: 1,
+            maxLines: 4,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(hintText: 'التفاصيل (اختياري)', prefixIcon: Icon(Icons.notes_rounded)),
+          ),
+          if (notes.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: SizedBox(
+                height: 38,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: notes.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 6),
+                  itemBuilder: (_, i) => ActionChip(
+                    label: Text(notes[i], style: const TextStyle(fontSize: 13)),
+                    shape: const StadiumBorder(),
+                    onPressed: () => setState(() => _note.text = notes[i]),
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 14),
+
+          // when, and the picture of the receipt
+          Row(children: [
+            Expanded(child: _chip(Icons.calendar_month_rounded, dateText(_date), _pickDate)),
+            const SizedBox(width: 8),
+            Expanded(child: _chip(Icons.schedule_rounded, _dateTouched ? timeText(_date) : 'الآن', _pickTime)),
+            if (!kIsWeb) ...[
+              const SizedBox(width: 8),
+              Builder(builder: (bc) => _chip(Icons.photo_camera_rounded, _photo == null ? 'صورة' : 'تغيير', () async {
+                    await _pickPhotoFrom(bc);
+                  })),
+            ],
+          ]),
+          if (_photo != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Stack(children: [
+                GestureDetector(
+                  onTap: () => showPhoto(context, _photo!),
+                  child: ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.memory(_photo!, height: 160, width: double.infinity, fit: BoxFit.cover)),
+                ),
+                PositionedDirectional(
+                  top: 8,
+                  end: 8,
+                  child: GlassCircle(Icons.close_rounded, size: 36, onTap: () => setState(() {
+                        _photo = null;
+                        _photoChanged = true;
+                      })),
+                ),
+              ]),
+            ),
+          if (acc != null && v != null && v > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+              child: Text(after == 0 ? 'بعد الحفظ يصير الحساب خالصًا' : 'بعد الحفظ: ${balanceWords(after)} ${money(after.abs())} $_cur',
+                  textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+            ),
+          const SizedBox(height: 22),
+          SoftButton(label: _editing ? 'حفظ التعديل' : 'حفظ', icon: Icons.check_rounded, color: tone, onTap: () => _save()),
+          if (!_editing) ...[
+            const SizedBox(height: 10),
+            SoftButton(label: 'حفظ وكتابة قيد آخر', icon: Icons.playlist_add_rounded, soft: true, onTap: () => _save(another: true)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickPhotoFrom(BuildContext bc) async {
+    final src = await showGlassMenuFrom<ImageSource>(bc, const [
+      MenuItem(ImageSource.camera, 'التقط صورة', Icons.photo_camera_rounded),
+      MenuItem(ImageSource.gallery, 'من الصور', Icons.photo_library_rounded),
+    ]);
+    if (src == null) return;
+    try {
+      final x = await ImagePicker().pickImage(source: src, maxWidth: 1100, imageQuality: 60);
+      if (x == null) return;
+      final b = await x.readAsBytes();
+      setState(() {
+        _photo = b;
+        _photoChanged = true;
+      });
+    } catch (_) {
+      if (mounted) toast(context, 'تعذّر فتح الكاميرا أو الصور', bad: true);
+    }
+  }
+
+  Widget _chip(IconData icon, String text, VoidCallback onTap) {
+    final dark = isDark(context);
+    return Pulse(
+      child: Material(
+        color: dark ? Colors.white.withValues(alpha: 0.07) : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 19, color: toneOf(context)),
+              const SizedBox(width: 6),
+              Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The picture of a receipt, big, to look at closely.
+void showPhoto(BuildContext c, Uint8List bytes) {
+  showDialog(
+    context: c,
+    builder: (ctx) => Dialog(
+      insetPadding: const EdgeInsets.all(12),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(children: [
+        InteractiveViewer(maxScale: 5, child: Image.memory(bytes, fit: BoxFit.contain)),
+        PositionedDirectional(top: 10, end: 10, child: GlassCircle(Icons.close_rounded, size: 40, onTap: () => Navigator.pop(ctx))),
+      ]),
+    ),
+  );
+}
+
+// ───────────────────────── writing as one speaks ─────────────────────────
+
+/// A box where he writes the line as he would say it: «عند ناصر 50 دولار حق الباقة».
+Future<void> openQuick(BuildContext c, {bool replace = false}) async {
+  final r = await showModalBottomSheet<Understood>(
+    context: c,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (ctx) => const _QuickSheet(),
+  );
+  if (r == null || !c.mounted) return;
+  final nav = Navigator.of(c);
+  if (replace) nav.pop();
+  nav.push(MaterialPageRoute(builder: (_) => EntryScreen(from: r)));
+}
+
+class _QuickSheet extends StatefulWidget {
+  const _QuickSheet();
+  @override
+  State<_QuickSheet> createState() => _QuickSheetState();
+}
+
+class _QuickSheetState extends State<_QuickSheet> {
+  final _t = TextEditingController();
+  Understood? _u;
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  void _write() {
+    final u = _u;
+    if (u == null || !u.ready) return;
+    final l = Ledger.I;
+    final acc = u.account ?? l.findByName(u.name) ?? l.addAccount(u.name);
+    final cur = u.cur ?? acc.cur;
+    l.addEntry(acc: acc.id, amount: u.amount!, dir: u.dir!, cur: cur, note: u.note);
+    HapticFeedback.mediumImpact();
+    final b = l.balances(acc.id)[cur] ?? 0;
+    toast(context, 'سُجّل لـ${acc.name} • ${b == 0 ? 'الحساب خالص' : '${balanceWords(b)} ${money(b.abs())} $cur'}');
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = _u;
+    final mq = MediaQuery.of(context);
+    Widget line(IconData i, String k, String v, {Color? c}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(children: [
+            Icon(i, size: 19, color: mutedOf(context)),
+            const SizedBox(width: 8),
+            SizedBox(width: 70, child: Text(k, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600))),
+            Expanded(child: Text(v.isEmpty ? '—' : v, style: TextStyle(fontWeight: FontWeight.w800, color: c))),
+          ]),
+        );
+    return Padding(
+      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 22),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Center(
+              child: Container(
+                  width: 40, height: 5, decoration: BoxDecoration(color: mutedOf(context).withValues(alpha: 0.4), borderRadius: BorderRadius.circular(3)))),
+          const SizedBox(height: 14),
+          Row(children: [
+            IconSquare(Icons.lightbulb_rounded, color: kGoldDeep, size: 38),
+            const SizedBox(width: 10),
+            const Expanded(child: Text('اكتب كما تتكلم', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+          ]),
+          const SizedBox(height: 6),
+          Text('مثل: «عند ناصر 50 دولار حق الباقة» أو «أعطاني صالح 200 سعودي» أو «محمد سدد 100».',
+              style: TextStyle(color: mutedOf(context), height: 1.6, fontSize: 13.5)),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _t,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 4,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.5),
+            decoration: const InputDecoration(hintText: 'اكتب هنا…'),
+            onChanged: (v) => setState(() => _u = v.trim().isEmpty ? null : understand(v, Ledger.I)),
+          ),
+          if (u != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(22)),
+              child: Column(children: [
+                line(Icons.person_rounded, 'الحساب', u.account != null ? u.name : (u.name.isEmpty ? '' : '${u.name} (جديد)')),
+                line(Icons.payments_rounded, 'المبلغ', u.amount == null ? '' : '${money(u.amount!)} ${u.cur ?? (u.account?.cur ?? Ledger.I.defaultCur)}'),
+                line(Icons.swap_vert_rounded, 'الاتجاه', u.dir == null ? '' : (u.dir! > 0 ? 'عنده لي' : 'عندي له'),
+                    c: u.dir == null ? null : (u.dir! > 0 ? kGreen : kRed)),
+                line(Icons.notes_rounded, 'التفاصيل', u.note),
+              ]),
+            ),
+            if (!u.ready)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                    u.name.isEmpty
+                        ? 'لم أعرف الاسم، اكتبه بعد «عند» أو «من».'
+                        : (u.amount == null ? 'لم أجد المبلغ.' : 'لم أعرف هل هو «عنده لي» أم «عندي له»، اختره في الصفحة التالية.'),
+                    style: const TextStyle(color: kGoldDeep, fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
+          ],
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(
+              child: SoftButton(
+                label: 'سجّل الآن',
+                icon: Icons.check_rounded,
+                color: u?.dir == null ? null : (u!.dir! > 0 ? kGreen : kRed),
+                onTap: (u?.ready ?? false) ? _write : null,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: SoftButton(label: 'راجع وعدّل', icon: Icons.edit_rounded, soft: true, onTap: () => Navigator.pop(context, u ?? Understood()))),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+// ───────────────────────── moving money between two accounts ─────────────────────────
+
+Future<void> openTransfer(BuildContext c, {Account? from}) =>
+    Navigator.of(c).push(MaterialPageRoute(builder: (_) => TransferScreen(from: from)));
+
+class TransferScreen extends StatefulWidget {
+  final Account? from;
+  const TransferScreen({super.key, this.from});
+  @override
+  State<TransferScreen> createState() => _TransferScreenState();
+}
+
+class _TransferScreenState extends State<TransferScreen> {
+  Account? _from, _to;
+  final _amount = TextEditingController();
+  final _note = TextEditingController();
+  late String _cur = Ledger.I.defaultCur;
+  DateTime _date = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _from = widget.from;
+    if (_from != null) _cur = _from!.cur;
+    _amount.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Widget _side(String label, Account? a, VoidCallback onTap) {
+    final l = Ledger.I;
+    final b = a == null ? null : l.balances(a.id)[_cur] ?? 0;
+    return Pulse(
+      child: Material(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              a == null ? const IconSquare(Icons.person_search_rounded, size: 42) : NameCircle(a.name, size: 42),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(label, style: TextStyle(color: mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  Text(a?.name ?? 'اختر الحساب', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  if (b != null && b != 0)
+                    Text('${balanceWords(b)} ${money(b.abs())} $_cur', style: TextStyle(fontSize: 12.5, color: b > 0 ? kGreen : kRed, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+              Icon(Icons.unfold_more_rounded, color: mutedOf(context)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = Ledger.I;
+    final v = calc(_amount.text);
+    final ok = _from != null && _to != null && v != null && v > 0;
+    return Scaffold(
+      appBar: AppBar(title: const Text('تحويل بين حسابين')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 30), children: [
+        Text('ينقل المبلغ من حساب إلى آخر: يُخصم من الأول ويُضاف دَينًا على الثاني، كأن الأول دفعه عنك للثاني.',
+            style: TextStyle(color: mutedOf(context), height: 1.6, fontSize: 13.5)),
+        const SizedBox(height: 12),
+        _side('من', _from, () async {
+          final a = await pickAccount(context, except: _to?.id, title: 'التحويل من');
+          if (a != null) setState(() => _from = a);
+        }),
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: GlassCircle(Icons.swap_vert_rounded, onTap: () => setState(() {
+                  final t = _from;
+                  _from = _to;
+                  _to = t;
+                })),
+          ),
+        ),
+        _side('إلى', _to, () async {
+          final a = await pickAccount(context, except: _from?.id, title: 'التحويل إلى');
+          if (a != null) setState(() => _to = a);
+        }),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _amount,
+          textAlign: TextAlign.center,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: toneOf(context)),
+          decoration: const InputDecoration(hintText: 'المبلغ'),
+        ),
+        const SizedBox(height: 12),
+        Pills<String>(values: l.currencies, selected: _cur, label: (c) => c, onChanged: (c) => setState(() => _cur = c)),
+        const SizedBox(height: 12),
+        TextField(controller: _note, decoration: const InputDecoration(hintText: 'التفاصيل (اختياري)', prefixIcon: Icon(Icons.notes_rounded))),
+        const SizedBox(height: 12),
+        Material(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          child: ListTile(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            leading: Icon(Icons.calendar_month_rounded, color: toneOf(context)),
+            title: Text(dateText(_date), style: const TextStyle(fontWeight: FontWeight.w700)),
+            onTap: () async {
+              final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: DateTime(2100));
+              if (d != null) setState(() => _date = DateTime(d.year, d.month, d.day, DateTime.now().hour, DateTime.now().minute));
+            },
+          ),
+        ),
+        const SizedBox(height: 22),
+        SoftButton(
+          label: 'حوّل',
+          icon: Icons.swap_horiz_rounded,
+          onTap: ok
+              ? () {
+                  l.transfer(from: _from!.id, to: _to!.id, amount: (v! * 100).roundToDouble() / 100, cur: _cur, note: _note.text, date: _date.millisecondsSinceEpoch);
+                  toast(context, 'تم التحويل من ${_from!.name} إلى ${_to!.name}');
+                  Navigator.pop(context);
+                }
+              : null,
+        ),
+      ]),
+    );
+  }
+}

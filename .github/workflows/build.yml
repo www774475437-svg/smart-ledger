@@ -1,0 +1,107 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Font
+        run: bash tool/get_fonts.sh
+
+      - name: Signing key (kept in the private build cache)
+        id: keycache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ledger-key
+          key: ledger-signing-key-v1
+
+      - name: Create signing key if missing
+        if: steps.keycache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.ledger-key
+          PASS=$(openssl rand -hex 16)
+          echo -n "$PASS" > ~/.ledger-key/pass
+          keytool -genkeypair -keystore ~/.ledger-key/release.jks -storepass "$PASS" -keypass "$PASS" \
+            -alias ledger -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Abu Abdulrahman Al-Athari, O=Smart Ledger, C=US"
+
+      - name: Create Android project
+        run: |
+          flutter create --org com.abualathari --project-name smart_ledger --platforms android .
+          pip install pillow --break-system-packages -q || pip install pillow -q
+          KEY_PATH=$HOME/.ledger-key/release.jks KEY_PASS=$(cat ~/.ledger-key/pass) python3 tool/patch_android.py
+
+      - run: flutter pub get
+
+      - name: Check the code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build APK
+        run: flutter build apk --release --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }} --dart-define=BUILD=${{ github.run_number }}
+
+      - name: Name the APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk smart-ledger-1.0.${{ github.run_number }}.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: دفتر الحسابات الذكي 1.0.${{ github.run_number }}
+          files: smart-ledger-*.apk
+          make_latest: true
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Font
+        run: bash tool/get_fonts.sh
+
+      - name: Create web project
+        run: |
+          flutter create --org com.abualathari --project-name smart_ledger --platforms web .
+          pip install pillow --break-system-packages -q || pip install pillow -q
+          python3 tool/patch_web.py
+
+      - run: flutter pub get
+
+      - name: Build website
+        run: flutter build web --release --base-href /smart-ledger/ --dart-define=BUILD=${{ github.run_number }}
+
+      - name: Publish website (gh-pages branch)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: build/web
+          force_orphan: true
+          user_name: www774475437-svg
+          user_email: 338496743+www774475437-svg@users.noreply.github.com
+          commit_message: website update
