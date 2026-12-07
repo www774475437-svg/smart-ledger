@@ -231,7 +231,8 @@ class _EntryScreenState extends State<EntryScreen> {
       _amountFocus.requestFocus();
     } else if (widget.from != null) {
       // written as one speaks: he goes straight to that account's statement to see it landed right
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => StatementScreen(accId: acc.id)));
+      final id = acc.id;
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => StatementScreen(accId: id)));
     } else {
       Navigator.of(context).pop();
     }
