@@ -8,6 +8,7 @@ import 'entry.dart';
 import '../services/rates.dart';
 import '../l10n/tr.dart';
 import 'kit.dart';
+import 'nav_icons.dart';
 import 'rates_screen.dart';
 import 'statement.dart';
 
