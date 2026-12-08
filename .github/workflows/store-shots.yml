@@ -1,0 +1,32 @@
+name: App Store pictures
+
+# Makes the App Store pictures (1320×2868) from the welcome-page pictures and keeps them on the
+# «store-shots» branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tool/store/**
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tool/get_fonts.sh
+      - run: |
+          pip install playwright --break-system-packages -q || pip install playwright -q
+          python3 -m playwright install --with-deps chromium
+          python3 tool/store/make.py
+      - name: Keep them on the store-shots branch
+        run: |
+          cd store-shots
+          git init -q -b store-shots
+          git config user.name www774475437-svg
+          git config user.email 338496743+www774475437-svg@users.noreply.github.com
+          git add -A && git commit -qm "App Store pictures"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" store-shots
