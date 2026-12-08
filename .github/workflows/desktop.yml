@@ -1,0 +1,98 @@
+name: Desktop
+
+# The Windows and Mac versions, kept in the «desktop» release. They are built when a change asks for it
+# (#desktop in its message) or by hand, not on every change.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '#desktop')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Font
+        shell: bash
+        run: bash tool/get_fonts.sh
+      - name: Create the Windows project
+        shell: bash
+        run: |
+          flutter create --org com.abualathari --project-name smart_ledger --platforms windows .
+          rm -rf test
+          pip install pillow -q
+          python tool/patch_desktop.py windows
+      - name: Build
+        shell: bash
+        run: |
+          flutter pub get
+          flutter build windows --release --build-name=1.0.${{ github.run_number }} --dart-define=BUILD=${{ github.run_number }}
+      - name: Pack
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath smart-ledger-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: smart-ledger-windows.zip
+
+  macos:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '#desktop')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Font
+        run: bash tool/get_fonts.sh
+      - name: Create the Mac project
+        run: |
+          flutter create --org com.abualathari --project-name smart_ledger --platforms macos .
+          rm -rf test
+          python3 -m pip install pillow --break-system-packages -q || python3 -m pip install pillow -q
+          python3 tool/patch_desktop.py macos
+          sed -i '' "s/platform :osx, '[0-9.]*'/platform :osx, '11.0'/" macos/Podfile || true
+          sed -i '' 's/MACOSX_DEPLOYMENT_TARGET = [0-9.]*;/MACOSX_DEPLOYMENT_TARGET = 11.0;/g' macos/Runner.xcodeproj/project.pbxproj
+      - name: Build
+        run: |
+          flutter pub get
+          flutter build macos --release --build-name=1.0.${{ github.run_number }} --dart-define=BUILD=${{ github.run_number }}
+      - name: Pack
+        run: |
+          APP=$(ls -d build/macos/Build/Products/Release/*.app | head -1)
+          mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname "Smart Ledger" -srcfolder dmg -ov -format UDZO smart-ledger-mac.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: smart-ledger-mac.dmg
+
+  release:
+    needs: [windows, macos]
+    if: always() && (needs.windows.result == 'success' || needs.macos.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Put them in the «desktop» release (fixed links)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R=${{ github.repository }}
+          gh release view desktop --repo $R >/dev/null 2>&1 || \
+            gh release create desktop --repo $R --title "Windows & Mac" --notes "نسخة ويندوز وماك من دفتر الحسابات الذكي" --latest=false
+          for f in out/*/*; do gh release upload desktop "$f" --clobber --repo $R; done
