@@ -260,6 +260,40 @@ class Account extends ChangeNotifier {
     }
   }
 
+  /// Deletes his account for good: his record and request in Firebase, then the sign-in itself.
+  /// Returns a reason when it did not work, or null when done. The book on the phone stays.
+  Future<String?> deleteForever() async {
+    final u = user;
+    if (u == null) return tr('سجّل الدخول أولًا.');
+    busy = true;
+    notifyListeners();
+    try {
+      try {
+        await _db.collection('requests').doc(u.uid).delete();
+      } catch (_) {}
+      await _db.collection('users').doc(u.uid).delete();
+      try {
+        await u.delete();
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'requires-recent-login') {
+          // asked to sign in again, then deleted
+          final again = (u.providerData.any((p) => p.providerId == 'apple.com')) ? await signInApple() : await signInGoogle();
+          if (again != null && again.isNotEmpty) return again;
+          await FirebaseAuth.instance.currentUser?.delete();
+        } else {
+          rethrow;
+        }
+      }
+      await signOut();
+      return null;
+    } catch (_) {
+      return tr('تعذّر حذف الحساب. أعد المحاولة بعد قليل.');
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> signOut() async {
     try {
       await FirebaseAuth.instance.signOut();

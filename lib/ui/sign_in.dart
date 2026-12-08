@@ -293,15 +293,6 @@ class AccountCard extends StatelessWidget {
               if (context.mounted) toast(context, e ?? tr('حُفظ'), bad: e != null);
             },
           ),
-          if (a.isDev)
-            FutureBuilder<int?>(
-              future: a.joined(),
-              builder: (_, s) => GroupTile(
-                icon: CupertinoIcons.person_3_fill,
-                title: tr('عدد المسجّلين'),
-                subtitle: s.data == null ? '…' : '${s.data}',
-              ),
-            ),
           GroupTile(
             icon: CupertinoIcons.square_arrow_right,
             color: kRed,
@@ -311,6 +302,22 @@ class AccountCard extends StatelessWidget {
               if (await confirm(context, tr('تسجيل الخروج'), tr('تبقى قيودك في جوالك، وتدخل بعدها بحسابك من جديد.'), yes: tr('خروج'), danger: true)) {
                 await a.signOut();
               }
+            },
+          ),
+          GroupTile(
+            icon: CupertinoIcons.delete_solid,
+            color: kRed,
+            titleColor: kRed,
+            title: tr('حذف حسابي نهائيًا'),
+            subtitle: tr('يُحذف اسمك ورقمك من خوادمنا، ولا يمكن التراجع'),
+            onTap: () async {
+              if (!await confirm(context, tr('حذف حسابي نهائيًا'),
+                  tr('سيُحذف حسابك واسمك ورقمك {0} من خوادمنا نهائيًا، ولا يمكن استرجاعه. وتبقى قيودك في جوالك حتى تمسحها من الإعدادات.', [a.number]),
+                  yes: tr('احذف نهائيًا'), danger: true)) {
+                return;
+              }
+              final e = await a.deleteForever();
+              if (context.mounted && e != null && e.isNotEmpty) toast(context, e, bad: true);
             },
           ),
         ]);

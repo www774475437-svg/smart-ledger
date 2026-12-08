@@ -19,6 +19,8 @@ class Plus extends ChangeNotifier {
 
   static const monthly = 'ledger.plus.monthly';
   static const yearly = 'ledger.plus.yearly';
+  /// Support of one time, of the size he picks.
+  static const tips = ['ledger.tip.1', 'ledger.tip.3', 'ledger.tip.5', 'ledger.tip.10'];
   /// The free limits; the developer can change them from his panel (kept in Firebase «meta/config»).
   static int freePeople = 100;
   static int freeLines = 350;
@@ -44,7 +46,9 @@ class Plus extends ChangeNotifier {
   int get linesLeft => linesFree ? freeLines - written : 0;
   int get peopleLeft => peopleFree ? freePeople - people : 0;
   bool get _open => !sold || subscribed || !storeReady || products.isEmpty;
-  bool get subscribed => _until != null && DateTime.now().isBefore(_until!);
+  bool granted = false; // opened for free by the developer
+  bool asked = false; // he asked for a review
+  bool get subscribed => granted || (_until != null && DateTime.now().isBefore(_until!));
   DateTime? get paidUntil => _until;
 
   /// May he add one more person / write one more line? When the store cannot sell (no connection,
@@ -58,6 +62,8 @@ class Plus extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     final u = p.getInt('plus_until');
     if (u != null) _until = DateTime.fromMillisecondsSinceEpoch(u);
+    asked = p.getBool('plus_asked') ?? false;
+    granted = p.getBool('plus_granted') ?? false;
     freePeople = p.getInt('plus_fp') ?? freePeople;
     freeLines = p.getInt('plus_fl') ?? freeLines;
     final have = Ledger.I.entries.length;
@@ -72,7 +78,7 @@ class Plus extends ChangeNotifier {
       storeReady = await iap.isAvailable();
       if (!storeReady) return;
       _sub = iap.purchaseStream.listen(_onPurchases, onError: (_) {});
-      final r = await iap.queryProductDetails({monthly, yearly});
+      final r = await iap.queryProductDetails({monthly, yearly, ...tips});
       products = {for (final d in r.productDetails) d.id: d};
       notifyListeners();
       // what he bought before (on this phone or another with the same store account)
@@ -95,6 +101,14 @@ class Plus extends ChangeNotifier {
         final p = await SharedPreferences.getInstance();
         await p.setInt('plus_fp', freePeople);
         await p.setInt('plus_fl', freeLines);
+      }
+      // opened for free by the developer?
+      final u = FirebaseAuth.instance.currentUser;
+      if (u != null) {
+        final me = await db.collection('users').doc(u.uid).get();
+        granted = me.data()?['grant'] == true;
+        final p = await SharedPreferences.getInstance();
+        await p.setBool('plus_granted', granted);
       }
     } catch (_) {}
     notifyListeners();
@@ -146,6 +160,16 @@ class Plus extends ChangeNotifier {
 
   Future<void> _onPurchases(List<PurchaseDetails> list) async {
     for (final pd in list) {
+      if (tips.contains(pd.productID)) {
+        if (pd.status == PurchaseStatus.purchased) message = 'tip';
+        if (pd.status == PurchaseStatus.error) message = '';
+        if (pd.pendingCompletePurchase) {
+          try {
+            await InAppPurchase.instance.completePurchase(pd);
+          } catch (_) {}
+        }
+        continue;
+      }
       if (pd.status == PurchaseStatus.purchased || pd.status == PurchaseStatus.restored) {
         final ms = int.tryParse(pd.transactionDate ?? '');
         final from = ms == null ? DateTime.now() : DateTime.fromMillisecondsSinceEpoch(ms);
@@ -193,6 +217,49 @@ class Plus extends ChangeNotifier {
         notifyListeners();
       }
     });
+  }
+
+  /// Support of one time.
+  Future<void> tip(String id) async {
+    final d = products[id];
+    if (d == null) return;
+    busy = true;
+    message = '';
+    notifyListeners();
+    try {
+      await InAppPurchase.instance.buyConsumable(purchaseParam: PurchaseParam(productDetails: d));
+    } catch (_) {}
+    Future.delayed(const Duration(seconds: 30), () {
+      if (busy) {
+        busy = false;
+        notifyListeners();
+      }
+    });
+  }
+
+  /// He asks the developer to open more for free; it lands in «خانة المطوّر».
+  Future<bool> askReview(String text) async {
+    try {
+      final u = FirebaseAuth.instance.currentUser;
+      if (u == null) return false;
+      final me = await FirebaseFirestore.instance.collection('users').doc(u.uid).get();
+      await FirebaseFirestore.instance.collection('requests').doc(u.uid).set({
+        'text': text.length > 600 ? text.substring(0, 600) : text,
+        'name': '${me.data()?['name'] ?? ''}',
+        'num': me.data()?['num'] ?? 0,
+        'w': written,
+        'p': people,
+        'at': FieldValue.serverTimestamp(),
+        'open': true,
+      });
+      asked = true;
+      final p = await SharedPreferences.getInstance();
+      await p.setBool('plus_asked', true);
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> restore() async {

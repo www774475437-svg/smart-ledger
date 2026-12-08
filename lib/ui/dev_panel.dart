@@ -35,6 +35,7 @@ class _DevPanelState extends State<DevPanel> {
   final _db = FirebaseFirestore.instance;
   int? _all, _subs, _linesOut, _peopleOut;
   List<Map<String, dynamic>> _top = [];
+  List<Map<String, dynamic>> _asks = [];
   bool _loading = true;
   String _err = '';
   late final TextEditingController _people = TextEditingController(text: '${Plus.freePeople}');
@@ -79,7 +80,11 @@ class _DevPanelState extends State<DevPanel> {
       _linesOut = r[2];
       _peopleOut = r[3];
       final q = await users.orderBy('w', descending: true).limit(30).get();
-      _top = [for (final d in q.docs) d.data()];
+      _top = [for (final d in q.docs) {...d.data(), 'uid': d.id}];
+      try {
+        final a = await _db.collection('requests').where('open', isEqualTo: true).limit(50).get();
+        _asks = [for (final d in a.docs) {...d.data(), 'uid': d.id}];
+      } catch (_) {}
     } catch (e) {
       _err = 'تعذّر التحميل: $e';
     }
@@ -96,6 +101,25 @@ class _DevPanelState extends State<DevPanel> {
     final ok = await Plus.I.setLimits(p, l);
     if (mounted) toast(context, ok ? 'حُفظ: يصل الحدّ الجديد إلى الجميع حين يفتحون التطبيق' : 'تعذّر الحفظ', bad: !ok);
     if (ok) _load();
+  }
+
+  /// Opens (or closes) everything for one person, free.
+  Future<void> _grant(String uid, bool on, {bool fromAsk = false}) async {
+    try {
+      await _db.collection('users').doc(uid).update({'grant': on});
+      if (fromAsk) await _db.collection('requests').doc(uid).update({'open': false, 'granted': on});
+      if (mounted) toast(context, on ? 'فُتح له المجاني' : 'أُغلق عنه');
+      _load();
+    } catch (e) {
+      if (mounted) toast(context, 'تعذّر: $e', bad: true);
+    }
+  }
+
+  Future<void> _close(String uid) async {
+    try {
+      await _db.collection('requests').doc(uid).update({'open': false});
+      _load();
+    } catch (_) {}
   }
 
   @override
@@ -156,6 +180,26 @@ class _DevPanelState extends State<DevPanel> {
             ),
           ]),
           const SizedBox(height: 8),
+          GroupCard(title: 'طلبات المراجعة (${_asks.length})', children: [
+            if (!_loading && _asks.isEmpty) Padding(padding: const EdgeInsets.all(14), child: Text('لا طلبات الآن', style: TextStyle(color: muted))),
+            for (final a in _asks)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('${a['name'] ?? ''}  •  ${a['num'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                  Text('${a['w'] ?? 0} قيدًا  •  ${a['p'] ?? 0} شخصًا', style: TextStyle(color: muted, fontSize: 12.5)),
+                  const SizedBox(height: 6),
+                  Text('${a['text'] ?? ''}', style: const TextStyle(height: 1.6)),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(child: SoftButton(label: 'افتح له مجانًا', height: 42, color: kGreen, onTap: () => _grant('${a['uid']}', true, fromAsk: true))),
+                    const SizedBox(width: 10),
+                    Expanded(child: SoftButton(label: 'أغلق الطلب', height: 42, soft: true, onTap: () => _close('${a['uid']}'))),
+                  ]),
+                ]),
+              ),
+          ]),
+          const SizedBox(height: 8),
           GroupCard(title: 'الأكثر استخدامًا', children: [
             if (_loading) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator.adaptive())),
             if (!_loading && _top.isEmpty) Padding(padding: const EdgeInsets.all(14), child: Text('لا أحد بعد', style: TextStyle(color: muted))),
@@ -164,7 +208,11 @@ class _DevPanelState extends State<DevPanel> {
                 icon: u['sub'] == true ? CupertinoIcons.checkmark_seal_fill : CupertinoIcons.person_fill,
                 color: u['sub'] == true ? kGreen : null,
                 title: '${u['name'] ?? ''}  •  ${u['num'] ?? ''}',
-                subtitle: '${u['w'] ?? 0} قيدًا  •  ${u['p'] ?? 0} شخصًا${u['sub'] == true ? '  •  مشترك' : ''}',
+                subtitle: '${u['w'] ?? 0} قيدًا  •  ${u['p'] ?? 0} شخصًا${u['grant'] == true ? '  •  مفتوح مجانًا' : (u['sub'] == true ? '  •  مشترك' : '')}',
+                trailing: TextButton(
+                  onPressed: () => _grant('${u['uid']}', u['grant'] != true),
+                  child: Text(u['grant'] == true ? 'أغلق' : 'افتح مجانًا'),
+                ),
               ),
           ]),
         ]),

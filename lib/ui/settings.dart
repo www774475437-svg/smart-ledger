@@ -116,8 +116,8 @@ class SettingsScreen extends StatelessWidget {
                     ]),
                   ),
                 ),
-                const AccountCard(),
                 const PlusCard(),
+                const AccountCard(),
                 GroupCard(title: tr('المظهر'), children: [
                   Padding(
                     padding: EdgeInsets.all(12),
