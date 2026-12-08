@@ -16,6 +16,8 @@ d['NSMicrophoneUsageDescription'] = 'يُستخدم الميكروفون حين 
 d['NSSpeechRecognitionUsageDescription'] = 'يُستخدم التعرّف على الصوت ليكتب ما تقوله في القيد.'
 d['NSCameraUsageDescription'] = 'تُستخدم الكاميرا لتصوير الإيصال وإرفاقه بالقيد.'
 d['NSPhotoLibraryUsageDescription'] = 'تُستخدم صورك حين تختار صورة إيصال لترفقها بالقيد.'
+# one of the plugins mentions the location; Apple asks for a sentence even though the ledger never uses it
+d['NSLocationWhenInUseUsageDescription'] = 'لا يستخدم دفتر الحسابات موقعك.'
 d['NSFaceIDUsageDescription'] = 'يُستخدم بصمة الوجه لقفل دفترك فلا يفتحه غيرك.'
 d['LSApplicationQueriesSchemes'] = ['whatsapp', 'tel', 'sms', 'https']
 d['UISupportsDocumentBrowser'] = False
