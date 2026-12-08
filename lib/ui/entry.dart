@@ -654,11 +654,12 @@ class _QuickSheetState extends State<_QuickSheet> {
     final u = _u;
     if (u == null || !u.ready) return;
     final l = Ledger.I;
-    var acc = u.account ?? l.findByName(u.name);
-    if (acc == null) {
+    var found = u.account ?? l.findByName(u.name);
+    if (found == null) {
       if (!await mayAddPerson(context) || !mounted) return;
-      acc = l.addAccount(u.name);
+      found = l.addAccount(u.name);
     }
+    final acc = found;
     final cur = u.cur ?? acc.cur;
     l.addEntry(acc: acc.id, amount: u.amount!, dir: u.dir!, cur: cur, note: u.note);
     HapticFeedback.mediumImpact();
