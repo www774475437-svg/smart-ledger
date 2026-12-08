@@ -344,7 +344,7 @@ class StylesScreen extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: 0.92,
+          childAspectRatio: 1.0,
           children: [
             for (final s in list)
               _StyleCard(
