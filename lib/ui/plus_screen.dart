@@ -35,6 +35,7 @@ class PlusScreen extends StatefulWidget {
 
 class _PlusScreenState extends State<PlusScreen> {
   bool _wasSub = Plus.I.subscribed;
+  String _plan = Plus.yearly;
 
   @override
   Widget build(BuildContext context) {
@@ -103,19 +104,6 @@ class _PlusScreenState extends State<PlusScreen> {
                       ),
                     ),
                   ]),
-                  if (tips.isNotEmpty)
-                    GroupCard(title: tr('ادعم الدفتر'), children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Text(tr('دعم مرة واحدة بالمبلغ الذي تختاره، بلا اشتراك.'), style: TextStyle(fontSize: 13.5, color: muted, fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 10),
-                          Wrap(spacing: 8, runSpacing: 8, children: [
-                            for (final t in tips) _TipChip(price: t.price, onTap: p.busy ? null : () => p.tip(t.id)),
-                          ]),
-                        ]),
-                      ),
-                    ]),
                   if (!p.subscribed && !p.inFree)
                     GroupCard(children: [
                       GroupTile(
@@ -145,27 +133,51 @@ class _PlusScreenState extends State<PlusScreen> {
                     ),
                 ]),
               ),
-              // the two plans, always in reach
-              if (!p.subscribed)
-                Container(
-                  padding: EdgeInsets.fromLTRB(18, 12, 18, 12 + MediaQuery.of(context).padding.bottom),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, -4))],
-                  ),
-                  child: ready
-                      ? Column(mainAxisSize: MainAxisSize.min, children: [
-                          if (month != null)
-                            _PlanButton(label: tr('{0} شهريًا', [month.price]), onTap: p.busy ? null : () => p.buy(Plus.monthly)),
-                          if (month != null && year != null) const SizedBox(height: 10),
-                          if (year != null)
-                            _PlanButton(label: tr('{0} سنويًا', [year.price]), note: tr('أوفر'), onTap: p.busy ? null : () => p.buy(Plus.yearly)),
-                        ])
-                      : Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(tr('الاشتراك غير متاح الآن. تحقّق من الإنترنت ثم أعد المحاولة.'), textAlign: TextAlign.center, style: TextStyle(color: muted)),
-                        ),
+              // at the bottom, in the manner of «منتقيات الشعر»: the two plans side by side, one button,
+              // and support of any size under them
+              Container(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 10 + MediaQuery.of(context).padding.bottom),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, -4))],
                 ),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (!p.subscribed && ready) ...[
+                    Row(children: [
+                      if (month != null) _PlanCard(on: _plan == Plus.monthly, name: tr('شهري'), price: month.price, per: tr('في الشهر'), onTap: () => setState(() => _plan = Plus.monthly)),
+                      if (month != null && year != null) const SizedBox(width: 10),
+                      if (year != null) _PlanCard(on: _plan == Plus.yearly, name: tr('سنوي'), price: year.price, per: tr('في السنة: أوفر'), onTap: () => setState(() => _plan = Plus.yearly)),
+                    ]),
+                    const SizedBox(height: 10),
+                    _PlanButton(
+                      label: p.busy ? tr('لحظة…') : tr('اشترك'),
+                      onTap: p.busy ? null : () => p.buy(p.products.containsKey(_plan) ? _plan : (month ?? year)!.id),
+                    ),
+                  ],
+                  if (!p.subscribed && !ready)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(tr('الاشتراك غير متاح الآن. تحقّق من الإنترنت ثم أعد المحاولة.'), textAlign: TextAlign.center, style: TextStyle(color: muted)),
+                    ),
+                  if (tips.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      Icon(CupertinoIcons.heart_fill, size: 15, color: toneOf(context)),
+                      const SizedBox(width: 6),
+                      Text(tr('ادعم الدفتر'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text(tr('مرة واحدة، بلا اشتراك'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: muted))),
+                    ]),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      for (var i = 0; i < tips.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(child: _TipChip(price: tips[i].price, onTap: p.busy ? null : () => p.tip(tips[i].id))),
+                      ],
+                    ]),
+                  ],
+                ]),
+              ),
             ]),
           ),
         );
@@ -260,6 +272,51 @@ class _PlanButton extends StatelessWidget {
       );
 }
 
+/// One plan: a card that is chosen by a tap, gold-edged when chosen.
+class _PlanCard extends StatelessWidget {
+  final bool on;
+  final String name, price, per;
+  final VoidCallback onTap;
+  const _PlanCard({required this.on, required this.name, required this.price, required this.per, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final tone = toneOf(context);
+    final muted = mutedOf(context);
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            color: on ? kGold.withValues(alpha: 0.12) : Theme.of(context).cardColor,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: on ? tone : muted.withValues(alpha: 0.25), width: on ? 2 : 1),
+          ),
+          child: Row(children: [
+            Icon(on ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle, size: 21, color: on ? tone : muted),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(price, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: on ? tone : null)),
+                ),
+                Text(per, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: muted, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 /// One amount of support.
 class _TipChip extends StatelessWidget {
   final String price;
@@ -271,17 +328,18 @@ class _TipChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: toneOf(context).withValues(alpha: 0.6)),
               color: kGold.withValues(alpha: 0.08),
             ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(CupertinoIcons.heart_fill, size: 15, color: toneOf(context)),
-              const SizedBox(width: 6),
-              Text(price, style: TextStyle(fontWeight: FontWeight.w800, color: toneOf(context))),
-            ]),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(price, style: TextStyle(fontWeight: FontWeight.w800, color: toneOf(context))),
+              ),
+            ),
           ),
         ),
       );
