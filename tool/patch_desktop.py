@@ -17,6 +17,13 @@ if 'windows' in sys.argv:
     t = re.sub(r'VALUE "ProductName", "[^"]*"', 'VALUE "ProductName", "Smart Ledger"', t)
     t = re.sub(r'VALUE "FileDescription", "[^"]*"', 'VALUE "FileDescription", "Smart Ledger"', t)
     rc.write_text(t, encoding='utf-8')
+    # the fingerprint plugin still uses the old coroutine headers that the newest Visual Studio refuses
+    cm = pathlib.Path('windows/CMakeLists.txt')
+    c = cm.read_text(encoding='utf-8')
+    if '_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS' not in c:
+        c = re.sub(r'(project\([^)]*\)\n)', r'\1add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)\n', c, count=1)
+        assert '_SILENCE_EXPERIMENTAL' in c
+        cm.write_text(c, encoding='utf-8')
     print('windows patched')
 
 if 'macos' in sys.argv:
