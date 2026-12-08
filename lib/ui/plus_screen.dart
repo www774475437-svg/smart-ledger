@@ -129,7 +129,7 @@ class _PlusScreenState extends State<PlusScreen> {
                       ),
                     ),
                     // from the month to the year
-                    if (gold && p.onMonthly && year != null)
+                    if (gold && !p.granted && p.plan != Plus.yearly && year != null)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                         child: Container(
@@ -201,6 +201,10 @@ class _PlusScreenState extends State<PlusScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        if (p.subscribed && !p.granted && Plus.sold) ...[
+                          _Small(tr('إدارة الاشتراك'), () => launchUrl(Uri.parse(Plus.manageUrl), mode: LaunchMode.externalApplication)),
+                          _Dot(),
+                        ],
                         _Small(tr('استرجاع'), p.busy ? null : p.restore),
                         _Dot(),
                         _Small(tr('الشروط'), () => launchUrl(Uri.parse(Plus.termsUrl), mode: LaunchMode.externalApplication)),

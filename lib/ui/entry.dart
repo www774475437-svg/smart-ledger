@@ -13,6 +13,7 @@ import '../services/voice.dart';
 import '../services/whisper.dart';
 import '../l10n/tr.dart';
 import 'kit.dart';
+import '../services/plus.dart';
 import 'plus_screen.dart';
 import 'statement.dart';
 import 'voice_setup.dart';
@@ -670,6 +671,7 @@ class _QuickSheetState extends State<_QuickSheet> {
     final cur = u.cur ?? acc.cur;
     final e = l.addEntry(acc: acc.id, amount: u.amount!, dir: u.dir!, cur: cur, note: u.note);
     Ledger.onNewLine?.call(e);
+    Plus.I.used('smart');
     HapticFeedback.mediumImpact();
     final b = l.balances(acc.id)[cur] ?? 0;
     toast(context, tr('سُجّل لـ{0} • {1}', [acc.name, b == 0 ? tr('الحساب خالص') : '${balanceWords(b)} ${money(b.abs())} ${curName(cur)}']));

@@ -60,6 +60,25 @@ class Plus extends ChangeNotifier {
   String plan = '';
   bool get onMonthly => plan == monthly && !granted;
   PurchaseDetails? _monthlyPd; // kept to move him to the year on Google Play
+  int _planAt = 0, _since = 0;
+  int tipCount = 0;
+  double tipSum = 0;
+
+  /// How often he used each thing (numbers only, nothing of what he wrote), for the developer's count.
+  final Map<String, int> use = {};
+
+  /// The store's own page of his subscriptions, where he changes or cancels the plan.
+  static String get manageUrl => !kIsWeb && Platform.isAndroid
+      ? 'https://play.google.com/store/account/subscriptions?package=com.abualathari.smart_ledger'
+      : 'https://apps.apple.com/account/subscriptions';
+
+  /// One more use of [k] (pdf, excel, wa, sms, auto, smart, remind, style, logo, icon, photo…).
+  Future<void> used(String k) async {
+    use[k] = (use[k] ?? 0) + 1;
+    final p = await SharedPreferences.getInstance();
+    await p.setString('plus_use', use.entries.map((e) => '${e.key}=${e.value}').join(','));
+    _sent = '';
+  }
 
   /// May he add one more person / write one more line? When the store cannot sell (no connection,
   /// products not ready), nothing is locked.
@@ -74,6 +93,14 @@ class Plus extends ChangeNotifier {
     if (u != null) _until = DateTime.fromMillisecondsSinceEpoch(u);
     asked = p.getBool('plus_asked') ?? false;
     plan = p.getString('plus_plan') ?? '';
+    _planAt = p.getInt('plus_plan_at') ?? 0;
+    _since = p.getInt('plus_since') ?? 0;
+    tipCount = p.getInt('plus_tips') ?? 0;
+    tipSum = p.getDouble('plus_tipsum') ?? 0;
+    for (final kv in (p.getString('plus_use') ?? '').split(',')) {
+      final i = kv.indexOf('=');
+      if (i > 0) use[kv.substring(0, i)] = int.tryParse(kv.substring(i + 1)) ?? 0;
+    }
     granted = p.getBool('plus_granted') ?? false;
     freePeople = p.getInt('plus_fp') ?? freePeople;
     freeLines = p.getInt('plus_fl') ?? freeLines;
@@ -112,6 +139,17 @@ class Plus extends ChangeNotifier {
         final p = await SharedPreferences.getInstance();
         await p.setInt('plus_fp', freePeople);
         await p.setInt('plus_fl', freeLines);
+        // a word from the developer to everyone, or to the members, or to the others
+        final n = m['news'];
+        if (n is Map) {
+          final at = (n['at'] as num?)?.toInt() ?? 0;
+          final to = '${n['to'] ?? 'all'}';
+          final fits = to == 'all' || (to == 'subs' && subscribed) || (to == 'free' && !subscribed);
+          if (fits && at > (p.getInt('plus_news') ?? 0) && '${n['t'] ?? ''}'.trim().isNotEmpty) {
+            news = '${n['t']}'.trim();
+            _newsAt = at;
+          }
+        }
       }
       // opened for free by the developer?
       final u = FirebaseAuth.instance.currentUser;
@@ -133,17 +171,45 @@ class Plus extends ChangeNotifier {
     try {
       final u = FirebaseAuth.instance.currentUser;
       if (u == null) return;
-      final now = '$written|$people|$subscribed';
+      final now = '$written|$people|$subscribed|$plan|$tipCount|${use.length}';
       if (now == _sent) return;
       await FirebaseFirestore.instance.collection('users').doc(u.uid).update({
         'w': written,
         'p': people,
         'sub': subscribed,
         if (_until != null) 'subUntil': Timestamp.fromDate(_until!),
+        // the plan as it is now: monthly, yearly, opened free, or none
+        'plan': granted ? 'g' : (subscribed ? (plan == yearly ? 'y' : 'm') : 'x'),
+        // he was a member and is no longer
+        'lapsed': !subscribed && _until != null,
+        if (_since > 0) 'subSince': Timestamp.fromMillisecondsSinceEpoch(_since),
+        if (tipCount > 0) 'tips': tipCount,
+        if (tipSum > 0) 'tipSum': double.parse(tipSum.toStringAsFixed(2)),
+        for (final e in use.entries) 'u_${e.key}': e.value,
         'seen': FieldValue.serverTimestamp(),
       });
       _sent = now;
     } catch (_) {}
+  }
+
+  /// A word from the developer, shown once.
+  String news = '';
+  int _newsAt = 0;
+  Future<void> newsSeen() async {
+    news = '';
+    (await SharedPreferences.getInstance()).setInt('plus_news', _newsAt);
+  }
+
+  /// The developer sends a word to everyone ('all'), the members ('subs') or the others ('free').
+  Future<bool> sendNews(String text, String to) async {
+    try {
+      await FirebaseFirestore.instance.collection('meta').doc('config').set({
+        'news': {'t': text, 'to': to, 'at': DateTime.now().millisecondsSinceEpoch}
+      }, SetOptions(merge: true));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// The developer changes the free limits for everyone.
@@ -172,7 +238,15 @@ class Plus extends ChangeNotifier {
   Future<void> _onPurchases(List<PurchaseDetails> list) async {
     for (final pd in list) {
       if (tips.contains(pd.productID)) {
-        if (pd.status == PurchaseStatus.purchased) message = 'tip';
+        if (pd.status == PurchaseStatus.purchased) {
+          message = 'tip';
+          tipCount++;
+          tipSum += products[pd.productID]?.rawPrice ?? 0;
+          final p = await SharedPreferences.getInstance();
+          await p.setInt('plus_tips', tipCount);
+          await p.setDouble('plus_tipsum', tipSum);
+          _sent = '';
+        }
         if (pd.status == PurchaseStatus.error) message = '';
         if (pd.pendingCompletePurchase) {
           try {
@@ -187,12 +261,23 @@ class Plus extends ChangeNotifier {
         // a few days of grace while the store renews
         final until = from.add(Duration(days: pd.productID == yearly ? 366 + 3 : 31 + 3));
         if (pd.productID == monthly) _monthlyPd = pd;
-        if (until.isAfter(DateTime.now()) && (_until == null || until.isAfter(_until!) || pd.productID == yearly)) {
+        final p = await SharedPreferences.getInstance();
+        if (until.isAfter(DateTime.now()) && (_until == null || until.isAfter(_until!))) {
           _until = until;
-          plan = pd.productID;
-          final p = await SharedPreferences.getInstance();
           await p.setInt('plus_until', until.millisecondsSinceEpoch);
+        }
+        // the plan he is on: that of his latest purchase still running (known also when the purchase
+        // was made before the app kept it)
+        final at = from.millisecondsSinceEpoch;
+        if (until.isAfter(DateTime.now()) && (plan.isEmpty || at >= _planAt)) {
+          plan = pd.productID;
+          _planAt = at;
           await p.setString('plus_plan', plan);
+          await p.setInt('plus_plan_at', at);
+        }
+        if (_since == 0 || at < _since) {
+          _since = at;
+          await p.setInt('plus_since', at);
         }
         message = '';
       } else if (pd.status == PurchaseStatus.error) {

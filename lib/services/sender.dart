@@ -93,6 +93,7 @@ class Sender extends ChangeNotifier {
 
   /// One message to one person, the way chosen for him.
   Future<bool> sendTo(Account a, String text) async {
+    Plus.I.used('auto');
     if (a.phone.trim().isEmpty) return false;
     bool ok;
     if (a.via == 'sms') {

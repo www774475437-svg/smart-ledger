@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/ledger.dart';
 import '../l10n/tr.dart';
 import 'perks.dart';
+import 'plus.dart';
 
 /// One line of a statement as it is written out: the line itself and the balance after it.
 class StatementLine {
@@ -204,6 +205,15 @@ Future<Uint8List> statementPdf(Account a, {int? from, int? to, StatementStyle? s
   final period = (from == null && to == null)
       ? tr('كل الحركات')
       : tr('من {0} إلى {1}', [from == null ? tr('البداية') : dateText(DateTime.fromMillisecondsSinceEpoch(from)), dateText(DateTime.fromMillisecondsSinceEpoch(to ?? DateTime.now().millisecondsSinceEpoch))]);
+  // the pictures of the receipts kept with the lines, put at the end of the statement
+  final shots = <(Entry, Uint8List)>[];
+  for (final e in l.entriesOf(a.id)) {
+    if (e.photo == null || shots.length >= 24) continue;
+    if (from != null && e.date < from) continue;
+    if (to != null && e.date > to) continue;
+    final b = await Photos.get(e.id);
+    if (b != null) shots.add((e, b));
+  }
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.fromLTRB(28, 28, 28, 24),
@@ -211,6 +221,23 @@ Future<Uint8List> statementPdf(Account a, {int? from, int? to, StatementStyle? s
     footer: _footer,
     build: (c) {
       final out = <pw.Widget>[_title('${_st.titleOrUsual}: ${a.name}', period)];
+      void receipts() {
+        if (shots.isEmpty) return;
+        out.add(pw.Padding(padding: const pw.EdgeInsets.only(top: 10, bottom: 8), child: _t(tr('صور الإيصالات'), bold: true, size: 12.5, color: _ink)));
+        out.add(pw.Wrap(spacing: 10, runSpacing: 10, children: [
+          for (final x in shots)
+            pw.Container(
+              width: 160,
+              padding: const pw.EdgeInsets.all(4),
+              decoration: pw.BoxDecoration(border: pw.Border.all(color: _line, width: 0.6), borderRadius: pw.BorderRadius.circular(6)),
+              child: pw.Column(children: [
+                pw.Container(height: 150, alignment: pw.Alignment.center, child: pw.Image(pw.MemoryImage(x.$2), fit: pw.BoxFit.contain)),
+                pw.SizedBox(height: 3),
+                _t('${dateText(DateTime.fromMillisecondsSinceEpoch(x.$1.date))}  •  ${money(x.$1.amount)} ${curName(x.$1.cur)}', size: 8.5, align: pw.TextAlign.center),
+              ]),
+            ),
+        ]));
+      }
       if (curs.isEmpty) out.add(_t(tr('لا توجد حركات في هذا الحساب.'), align: pw.TextAlign.center));
       for (final cur in curs) {
         final lines = statementLines(a.id, cur, from: from, to: to);
@@ -262,6 +289,7 @@ Future<Uint8List> statementPdf(Account a, {int? from, int? to, StatementStyle? s
               align: pw.TextAlign.center),
         ));
       }
+      receipts();
       if (a.confirmedAt != null) {
         out.add(_t(tr('صادق الطرف الآخر على الرصيد بتاريخ {0}{1}', [dateText(DateTime.fromMillisecondsSinceEpoch(a.confirmedAt!)), a.confirmedText == null ? '' : ': ${a.confirmedText}']),
             size: 9.5, color: PdfColors.grey700));
@@ -375,12 +403,14 @@ Future<Uint8List> allLinesPdf({String? groupId}) async {
 }
 
 Future<void> sharePdf(Uint8List bytes, String name) async {
+  Plus.I.used('pdf');
   final n = '${_safeName(name)}.pdf';
   await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/pdf', name: n)], fileNameOverrides: [n], subject: name);
 }
 
 /// The statement as a sheet that opens in Excel (a CSV with the mark that tells Excel it is Arabic text).
 Future<void> shareStatementCsv(Account a) async {
+  Plus.I.used('excel');
   final l = Ledger.I;
   final b = StringBuffer();
   String q(String s) => '"${s.replaceAll('"', '""')}"';
@@ -456,6 +486,7 @@ Future<void> shareText(String text, {String? subject}) => Share.share(text, subj
 
 /// Opens WhatsApp with the words ready; to the person's number when it is known.
 Future<bool> sendWhatsApp(String text, {String phone = ''}) async {
+  Plus.I.used('wa');
   final p = westDigits(phone).replaceAll(RegExp(r'[^0-9]'), '');
   final u = Uri.parse('https://wa.me/${p.isEmpty ? '' : p}?text=${Uri.encodeComponent(text)}');
   return launchUrl(u, mode: LaunchMode.externalApplication);
@@ -467,6 +498,7 @@ Future<bool> callPhone(String phone) {
 }
 
 Future<bool> sendSms(String text, {String phone = ''}) async {
+  Plus.I.used('sms');
   final p = westDigits(phone).replaceAll(RegExp(r'[^0-9+]'), '');
   final u = Uri.parse('sms:$p?body=${Uri.encodeComponent(text)}');
   return launchUrl(u, mode: LaunchMode.externalApplication);
@@ -495,7 +527,10 @@ class Photos {
     return {for (final k in sp.getKeys().where((k) => k.startsWith(_p))) k.substring(_p.length): sp.getString(k) ?? ''};
   }
 
-  static Future<void> put(String id, Uint8List bytes) async => (await _sp()).setString('$_p$id', base64Encode(bytes));
+  static Future<void> put(String id, Uint8List bytes) async {
+    Plus.I.used('photo');
+    await (await _sp()).setString('$_p$id', base64Encode(bytes));
+  }
   static Future<Uint8List?> get(String id) async {
     final s = (await _sp()).getString('$_p$id');
     return s == null ? null : base64Decode(s);

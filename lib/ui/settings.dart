@@ -21,6 +21,7 @@ import 'statement.dart';
 import 'voice_setup.dart';
 import 'welcome.dart';
 import '../services/whisper.dart';
+import '../services/drive.dart';
 
 const kVersion = String.fromEnvironment('BUILD', defaultValue: 'dev');
 
@@ -327,6 +328,55 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => shareBackup(),
                   ),
                   GroupTile(icon: CupertinoIcons.arrow_counterclockwise, title: tr('استرجاع نسخة'), subtitle: tr('من ملف نسخة حفظته من قبل'), onTap: () => _restore(context)),
+                  if (Drive.offered)
+                    ListenableBuilder(
+                      listenable: Drive.I..load(),
+                      builder: (context, _) {
+                        final d = Drive.I;
+                        return Column(children: [
+                          GroupTile(
+                            icon: CupertinoIcons.cloud,
+                            color: const Color(0xFF1E8E3E),
+                            title: tr('نسخة يومية في Google Drive'),
+                            subtitle: !d.on
+                                ? tr('تُحفظ نسخة من دفترك في حسابك على Google Drive كل يوم')
+                                : (d.last == 0 ? d.email : tr('آخر نسخة {0} • {1}', [dateText(DateTime.fromMillisecondsSinceEpoch(d.last)), d.email])),
+                            trailing: d.busy
+                                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2))
+                                : Switch(
+                                    value: d.on,
+                                    onChanged: (v) async {
+                                      final e = await d.turn(v);
+                                      if (context.mounted && v) toast(context, e == null ? tr('حُفظت أول نسخة في Google Drive') : tr('لم يكتمل الربط بـ Google Drive'), bad: e != null);
+                                    },
+                                  ),
+                          ),
+                          if (d.on)
+                            GroupTile(
+                              icon: CupertinoIcons.cloud_download,
+                              title: tr('استرجاع من Google Drive'),
+                              subtitle: tr('آخر نسخة حُفظت هناك'),
+                              onTap: () async {
+                                final ok = await confirm(context, tr('استرجاع النسخة'), tr('سيُستبدل كل ما في الدفتر الآن بما في النسخة.'), yes: tr('استرجع'), danger: true);
+                                if (!ok) return;
+                                final text = await d.fetch();
+                                if (text == null) {
+                                  if (context.mounted) toast(context, tr('لا توجد نسخة في Google Drive'), bad: true);
+                                  return;
+                                }
+                                final done = l.restore(text, replace: true);
+                                if (done) {
+                                  try {
+                                    final j = jsonDecode(text) as Map<String, dynamic>;
+                                    if (j['photos'] is Map) await Photos.restore((j['photos'] as Map).cast<String, dynamic>());
+                                  } catch (_) {}
+                                }
+                                if (context.mounted) toast(context, done ? tr('تم الاسترجاع: {0} حساب و{1} قيد', [l.accounts.length, l.entries.length]) : tr('هذا الملف ليس نسخة من الدفتر'), bad: !done);
+                              },
+                            ),
+                        ]);
+                      },
+                    ),
                   GroupTile(
                     icon: CupertinoIcons.clock,
                     title: tr('النسخ التلقائية'),

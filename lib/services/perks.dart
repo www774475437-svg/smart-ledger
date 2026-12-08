@@ -184,6 +184,7 @@ class Perks extends ChangeNotifier {
     try {
       final ok = await _ch.invokeMethod<bool>('set', k) ?? false;
       if (ok) {
+        Plus.I.used('icon');
         icon = k;
         await _save();
       }
@@ -194,6 +195,7 @@ class Perks extends ChangeNotifier {
   }
 
   void choose(String id) {
+    Plus.I.used('style');
     selected = id;
     _save();
   }
@@ -212,6 +214,7 @@ class Perks extends ChangeNotifier {
   }
 
   Future<void> setLogo(Uint8List? png, {Uint8List? src}) async {
+    if (png != null) Plus.I.used('logo');
     logo = png;
     logoSrc = png == null ? null : (src ?? logoSrc);
     await _save();

@@ -2,7 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/ledger.dart' show dateText, money;
 import '../services/account.dart' as acc;
 import '../services/plus.dart';
 import 'kit.dart';
@@ -23,8 +25,25 @@ void versionTapped(BuildContext c) {
   Navigator.of(c).push(MaterialPageRoute(builder: (_) => const DevPanel()));
 }
 
-/// «خانة المطوّر»: how many joined, how many subscribe, who is near or past the free limits,
-/// and the free limits themselves, changed for everyone from here.
+/// The things a user's use is counted by (numbers only: nothing of what he wrote).
+const kUses = <String, String>{
+  'pdf': 'كشوف PDF',
+  'excel': 'إكسل',
+  'wa': 'واتساب',
+  'sms': 'رسائل نصية',
+  'auto': 'الإرسال التلقائي',
+  'smart': 'اكتب كما تتكلم',
+  'remind': 'تنبيهات',
+  'photo': 'صور الإيصالات',
+  'style': 'نماذج الكشوف',
+  'logo': 'شعار المحل',
+  'icon': 'أيقونة ملوّنة',
+};
+
+const _priceMonth = 1.99, _priceYear = 11.99;
+
+/// «خانة المطوّر»: who joined, who subscribes and how, what it brings, how it grows, what is used,
+/// the free limits, the requests, a word to everyone, and each user's own page.
 class DevPanel extends StatefulWidget {
   const DevPanel({super.key});
   @override
@@ -33,11 +52,15 @@ class DevPanel extends StatefulWidget {
 
 class _DevPanelState extends State<DevPanel> {
   final _db = FirebaseFirestore.instance;
-  int? _all, _subs, _linesOut, _peopleOut;
+  CollectionReference<Map<String, dynamic>> get _users => _db.collection('users');
+  final Map<String, num?> _n = {};
+  List<(String, int?)> _growth = [];
+  Map<String, num> _useSum = {};
   List<Map<String, dynamic>> _top = [];
   List<Map<String, dynamic>> _asks = [];
   bool _loading = true;
   String _err = '';
+  int _wasSubs = -1, _wasLapsed = -1;
   late final TextEditingController _people = TextEditingController(text: '${Plus.freePeople}');
   late final TextEditingController _lines = TextEditingController(text: '${Plus.freeLines}');
 
@@ -67,24 +90,68 @@ class _DevPanelState extends State<DevPanel> {
       _loading = true;
       _err = '';
     });
-    final users = _db.collection('users');
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final week = today.subtract(const Duration(days: 6));
     try {
+      final keys = ['all', 'subs', 'm', 'y', 'g', 'lapsed', 'today', 'week', 'linesOut', 'peopleOut'];
       final r = await Future.wait([
-        _count(users),
-        _count(users.where('sub', isEqualTo: true)),
-        _count(users.where('w', isGreaterThanOrEqualTo: Plus.freeLines)),
-        _count(users.where('p', isGreaterThanOrEqualTo: Plus.freePeople)),
+        _count(_users),
+        _count(_users.where('sub', isEqualTo: true)),
+        _count(_users.where('plan', isEqualTo: 'm')),
+        _count(_users.where('plan', isEqualTo: 'y')),
+        _count(_users.where('plan', isEqualTo: 'g')),
+        _count(_users.where('lapsed', isEqualTo: true)),
+        _count(_users.where('at', isGreaterThanOrEqualTo: Timestamp.fromDate(today))),
+        _count(_users.where('at', isGreaterThanOrEqualTo: Timestamp.fromDate(week))),
+        _count(_users.where('w', isGreaterThanOrEqualTo: Plus.freeLines)),
+        _count(_users.where('p', isGreaterThanOrEqualTo: Plus.freePeople)),
       ]);
-      _all = r[0];
-      _subs = r[1];
-      _linesOut = r[2];
-      _peopleOut = r[3];
-      final q = await users.orderBy('w', descending: true).limit(30).get();
+      for (var i = 0; i < keys.length; i++) {
+        _n[keys[i]] = r[i];
+      }
+      // what came in as support
+      try {
+        final t = await _users.aggregate(sum('tipSum'), sum('tips')).get();
+        _n['tipSum'] = t.getSum('tipSum');
+        _n['tips'] = t.getSum('tips');
+      } catch (_) {}
+      // how it grows: who joined in each of the last six months
+      final months = <(String, int?)>[];
+      for (var k = 5; k >= 0; k--) {
+        final a = DateTime(now.year, now.month - k);
+        final b = DateTime(now.year, now.month - k + 1);
+        final c = await _count(_users.where('at', isGreaterThanOrEqualTo: Timestamp.fromDate(a)).where('at', isLessThan: Timestamp.fromDate(b)));
+        months.add(('${a.month}/${a.year % 100}', c));
+      }
+      _growth = months;
+      // what is used most, all told
+      final sums = <String, num>{};
+      final ks = kUses.keys.toList();
+      for (var i = 0; i < ks.length; i += 3) {
+        final part = ks.sublist(i, i + 3 > ks.length ? ks.length : i + 3);
+        try {
+          final q = await _users
+              .aggregate(sum('u_${part[0]}'), part.length > 1 ? sum('u_${part[1]}') : null, part.length > 2 ? sum('u_${part[2]}') : null)
+              .get();
+          for (final k in part) {
+            sums[k] = q.getSum('u_$k') ?? 0;
+          }
+        } catch (_) {}
+      }
+      _useSum = sums;
+      final q = await _users.orderBy('w', descending: true).limit(40).get();
       _top = [for (final d in q.docs) {...d.data(), 'uid': d.id}];
       try {
         final a = await _db.collection('requests').where('open', isEqualTo: true).limit(50).get();
         _asks = [for (final d in a.docs) {...d.data(), 'uid': d.id}];
       } catch (_) {}
+      // since the last visit: new members, and those who left
+      final p = await SharedPreferences.getInstance();
+      _wasSubs = p.getInt('dev_subs') ?? -1;
+      _wasLapsed = p.getInt('dev_lapsed') ?? -1;
+      if (_n['subs'] != null) await p.setInt('dev_subs', _n['subs']!.toInt());
+      if (_n['lapsed'] != null) await p.setInt('dev_lapsed', _n['lapsed']!.toInt());
     } catch (e) {
       _err = 'تعذّر التحميل: $e';
     }
@@ -103,10 +170,9 @@ class _DevPanelState extends State<DevPanel> {
     if (ok) _load();
   }
 
-  /// Opens (or closes) everything for one person, free.
   Future<void> _grant(String uid, bool on, {bool fromAsk = false}) async {
     try {
-      await _db.collection('users').doc(uid).update({'grant': on});
+      await _users.doc(uid).update({'grant': on});
       if (fromAsk) await _db.collection('requests').doc(uid).update({'open': false, 'granted': on});
       if (mounted) toast(context, on ? 'فُتح له المجاني' : 'أُغلق عنه');
       _load();
@@ -122,62 +188,130 @@ class _DevPanelState extends State<DevPanel> {
     } catch (_) {}
   }
 
+  Future<void> _news() async {
+    final t = TextEditingController();
+    var to = 'all';
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: const Text('رسالة من المطوّر'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: t, maxLines: 5, minLines: 3, maxLength: 400, decoration: const InputDecoration(hintText: 'مثل: وصلت ميزة جديدة…')),
+            Pills<String>(
+              values: const ['all', 'subs', 'free'],
+              selected: to,
+              label: (v) => const {'all': 'للجميع', 'subs': 'للمشتركين', 'free': 'لغير المشتركين'}[v]!,
+              onChanged: (v) => set(() => to = v),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('أرسل')),
+          ],
+        ),
+      ),
+    );
+    final text = t.text.trim();
+    t.dispose();
+    if (go != true || text.isEmpty) return;
+    final ok = await Plus.I.sendNews(text, to);
+    if (mounted) toast(context, ok ? 'أُرسلت: تظهر لهم مرة حين يفتحون التطبيق' : 'تعذّر الإرسال', bad: !ok);
+  }
+
   @override
   Widget build(BuildContext context) {
     final muted = mutedOf(context);
-    String n(int? v) => v == null ? '…' : '$v';
-    final free = (_all ?? 0) - (_subs ?? 0);
+    String n(String k) => _n[k] == null ? '…' : '${_n[k]!.toInt()}';
+    final all = (_n['all'] ?? 0).toInt(), subs = (_n['subs'] ?? 0).toInt();
+    final m = (_n['m'] ?? 0).toInt(), y = (_n['y'] ?? 0).toInt();
+    final monthIn = m * _priceMonth + y * _priceYear / 12;
+    final yearIn = m * _priceMonth * 12 + y * _priceYear;
+    final newSubs = _wasSubs < 0 ? 0 : subs - _wasSubs;
+    final newLapsed = _wasLapsed < 0 ? 0 : (_n['lapsed'] ?? 0).toInt() - _wasLapsed;
     return Scaffold(
       appBar: AppBar(
         title: const Text('خانة المطوّر', style: TextStyle(fontWeight: FontWeight.w800)),
-        actions: [IconButton(onPressed: _load, icon: const Icon(CupertinoIcons.refresh))],
+        actions: [
+          IconButton(tooltip: 'رسالة للجميع', onPressed: _news, icon: const Icon(CupertinoIcons.paperplane)),
+          IconButton(onPressed: _load, icon: const Icon(CupertinoIcons.refresh)),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 30), children: [
           if (_err.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(_err, style: const TextStyle(color: kRed))),
-          // the numbers at a glance
+          if (!_loading && (newSubs > 0 || newLapsed > 0))
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: kGold.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)),
+              child: Text('منذ آخر زيارة: ${newSubs > 0 ? '$newSubs اشترك' : ''}${newSubs > 0 && newLapsed > 0 ? '  •  ' : ''}${newLapsed > 0 ? '$newLapsed انتهى اشتراكه' : ''}',
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
           Row(children: [
-            _Stat('المسجّلون', n(_all), CupertinoIcons.person_3_fill),
+            _Stat('المسجّلون', n('all'), CupertinoIcons.person_3_fill),
             const SizedBox(width: 10),
-            _Stat('المشتركون', n(_subs), CupertinoIcons.checkmark_seal_fill, color: kGreen),
+            _Stat('المشتركون', n('subs'), CupertinoIcons.checkmark_seal_fill, color: kGreen),
             const SizedBox(width: 10),
-            _Stat('غير المشتركين', _all == null ? '…' : '$free', CupertinoIcons.person_fill, color: muted),
+            _Stat('غير المشتركين', _n['all'] == null ? '…' : '${all - subs}', CupertinoIcons.person_fill, color: muted),
           ]),
           const SizedBox(height: 10),
           Row(children: [
-            _Stat('بلغوا حدّ القيود', n(_linesOut), CupertinoIcons.doc_text_fill, color: kRed),
+            _Stat('شهري', n('m'), CupertinoIcons.calendar, color: kGoldDeep),
             const SizedBox(width: 10),
-            _Stat('بلغوا حدّ الأشخاص', n(_peopleOut), CupertinoIcons.person_2_fill, color: kRed),
+            _Stat('سنوي', n('y'), CupertinoIcons.calendar_badge_plus, color: kGoldDeep),
+            const SizedBox(width: 10),
+            _Stat('مفتوح مجانًا', n('g'), CupertinoIcons.gift_fill, color: kGreen),
           ]),
-          const SizedBox(height: 18),
+          const SizedBox(height: 10),
+          Row(children: [
+            _Stat('جدد اليوم', n('today'), CupertinoIcons.sun_max_fill),
+            const SizedBox(width: 10),
+            _Stat('هذا الأسبوع', n('week'), CupertinoIcons.chart_bar_alt_fill),
+            const SizedBox(width: 10),
+            _Stat('انتهى اشتراكهم', n('lapsed'), CupertinoIcons.person_crop_circle_badge_xmark, color: kRed),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            _Stat('بلغوا حدّ القيود', n('linesOut'), CupertinoIcons.doc_text_fill, color: kRed),
+            const SizedBox(width: 10),
+            _Stat('بلغوا حدّ الأشخاص', n('peopleOut'), CupertinoIcons.person_2_fill, color: kRed),
+          ]),
+          const SizedBox(height: 16),
+          GroupCard(title: 'الدخل (تقدير)', padding: EdgeInsets.zero, children: [
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('في الشهر: \$${money(monthIn)}   •   في السنة: \$${money(yearIn)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                const SizedBox(height: 4),
+                Text('يصلك منه نحو 85% بعد عمولة المتجر: \$${money(monthIn * 0.85)} في الشهر', style: TextStyle(color: muted, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text('الدعم: ${(_n['tips'] ?? 0).toInt()} مرة، \$${money((_n['tipSum'] ?? 0).toDouble())}', style: TextStyle(color: muted, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                Text('الرقم الدقيق بعد الضرائب في App Store Connect وGoogle Play Console.', style: TextStyle(color: muted, fontSize: 12)),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          GroupCard(title: 'من انضمّ في الأشهر الستة', padding: EdgeInsets.zero, children: [_Bars(_growth)]),
+          const SizedBox(height: 8),
+          GroupCard(title: 'أكثر الميزات استعمالًا (عند الجميع)', padding: EdgeInsets.zero, children: [
+            if (_useSum.isEmpty) Padding(padding: const EdgeInsets.all(14), child: Text(_loading ? '…' : 'لا أرقام بعد', style: TextStyle(color: muted))),
+            for (final e in (_useSum.entries.toList()..sort((a, b) => b.value.compareTo(a.value))))
+              if (e.value > 0) _UseRow(kUses[e.key] ?? e.key, e.value.toInt(), _useSum.values.fold<num>(0, (a, b) => a > b ? a : b).toInt()),
+          ]),
+          const SizedBox(height: 8),
           GroupCard(title: 'حدود الدفتر المجاني', children: [
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(children: [
-                Expanded(
-                  child: TextField(
-                    controller: _people,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    decoration: const InputDecoration(labelText: 'عدد الأشخاص'),
-                  ),
-                ),
+                Expanded(child: TextField(controller: _people, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'عدد الأشخاص'))),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: _lines,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    decoration: const InputDecoration(labelText: 'عدد القيود'),
-                  ),
-                ),
+                Expanded(child: TextField(controller: _lines, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'عدد القيود'))),
               ]),
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 4),
-              child: SoftButton(label: 'حفظ الحدود للجميع', height: 48, onTap: _saveLimits),
-            ),
+            Padding(padding: const EdgeInsets.only(top: 6, bottom: 4), child: SoftButton(label: 'حفظ الحدود للجميع', height: 48, onTap: _saveLimits)),
           ]),
           const SizedBox(height: 8),
           GroupCard(title: 'طلبات المراجعة (${_asks.length})', children: [
@@ -200,7 +334,7 @@ class _DevPanelState extends State<DevPanel> {
               ),
           ]),
           const SizedBox(height: 8),
-          GroupCard(title: 'الأكثر استخدامًا', children: [
+          GroupCard(title: 'المستخدمون (الأكثر قيودًا)', children: [
             if (_loading) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator.adaptive())),
             if (!_loading && _top.isEmpty) Padding(padding: const EdgeInsets.all(14), child: Text('لا أحد بعد', style: TextStyle(color: muted))),
             for (final u in _top)
@@ -208,17 +342,142 @@ class _DevPanelState extends State<DevPanel> {
                 icon: u['sub'] == true ? CupertinoIcons.checkmark_seal_fill : CupertinoIcons.person_fill,
                 color: u['sub'] == true ? kGreen : null,
                 title: '${u['name'] ?? ''}  •  ${u['num'] ?? ''}',
-                subtitle: '${u['w'] ?? 0} قيدًا  •  ${u['p'] ?? 0} شخصًا${u['grant'] == true ? '  •  مفتوح مجانًا' : (u['sub'] == true ? '  •  مشترك' : '')}',
-                trailing: TextButton(
-                  onPressed: () => _grant('${u['uid']}', u['grant'] != true),
-                  child: Text(u['grant'] == true ? 'أغلق' : 'افتح مجانًا'),
-                ),
+                subtitle: '${_planName(u)}  •  ${u['w'] ?? 0} قيدًا  •  ${u['p'] ?? 0} شخصًا',
+                onTap: () async {
+                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _UserPage(u: u, grant: _grant)));
+                  _load();
+                },
               ),
           ]),
         ]),
       ),
     );
   }
+}
+
+String _planName(Map<String, dynamic> u) => switch (u['plan']) {
+      'm' => 'شهري',
+      'y' => 'سنوي',
+      'g' => 'مفتوح مجانًا',
+      _ => u['lapsed'] == true ? 'انتهى اشتراكه' : 'مجاني',
+    };
+
+String _date(dynamic t) => t is Timestamp ? dateText(t.toDate()) : '—';
+
+/// One user, as the developer sees him: how he subscribes and since when, and how much he used
+/// each thing (never what he wrote).
+class _UserPage extends StatelessWidget {
+  final Map<String, dynamic> u;
+  final Future<void> Function(String uid, bool on, {bool fromAsk}) grant;
+  const _UserPage({required this.u, required this.grant});
+  @override
+  Widget build(BuildContext context) {
+    final muted = mutedOf(context);
+    final since = u['subSince'] is Timestamp ? (u['subSince'] as Timestamp).toDate() : null;
+    final months = since == null ? null : ((DateTime.now().difference(since).inDays) / 30).floor() + 1;
+    return Scaffold(
+      appBar: AppBar(title: Text('${u['name'] ?? ''}')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 30), children: [
+        GroupCard(children: [
+          _Line('الرقم', '${u['num'] ?? ''}'),
+          _Line('انضمّ', _date(u['at'])),
+          _Line('من', const {'ios': 'آيفون', 'android': 'أندرويد', 'web': 'الموقع'}['${u['via']}'] ?? '—'),
+          _Line('آخر دخول', _date(u['seen'])),
+          _Line('الاشتراك', _planName(u)),
+          if (months != null) _Line('مشترك منذ', '${_date(u['subSince'])}  ($months شهرًا تقريبًا)'),
+          if (u['subUntil'] != null) _Line('مدفوع حتى', _date(u['subUntil'])),
+          _Line('القيود والأشخاص', '${u['w'] ?? 0} قيدًا  •  ${u['p'] ?? 0} شخصًا'),
+          if ((u['tips'] ?? 0) != 0) _Line('الدعم', '${u['tips']} مرة  •  \$${u['tipSum'] ?? 0}'),
+        ]),
+        GroupCard(title: 'استعماله للميزات (أعداد فقط)', children: [
+          for (final k in kUses.keys)
+            if ((u['u_$k'] ?? 0) != 0) _Line(kUses[k]!, '${u['u_$k']}'),
+          if (kUses.keys.every((k) => (u['u_$k'] ?? 0) == 0)) Padding(padding: const EdgeInsets.all(14), child: Text('لا أرقام بعد', style: TextStyle(color: muted))),
+        ]),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SoftButton(
+            label: u['grant'] == true ? 'أغلق المجاني عنه' : 'افتح له مجانًا',
+            color: u['grant'] == true ? kRed : kGreen,
+            onTap: () async {
+              await grant('${u['uid']}', u['grant'] != true);
+              if (context.mounted) Navigator.pop(context);
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Line extends StatelessWidget {
+  final String k, v;
+  const _Line(this.k, this.v);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(children: [
+          Text(k, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+          const SizedBox(width: 12),
+          Expanded(child: Text(v, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w800))),
+        ]),
+      );
+}
+
+/// Bars of who joined each month.
+class _Bars extends StatelessWidget {
+  final List<(String, int?)> data;
+  const _Bars(this.data);
+  @override
+  Widget build(BuildContext context) {
+    final top = data.fold<int>(1, (a, b) => (b.$2 ?? 0) > a ? b.$2! : a);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
+      child: SizedBox(
+        height: 150,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (final d in data)
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  Text('${d.$2 ?? '…'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 4),
+                  Container(
+                    height: 100 * ((d.$2 ?? 0) / top),
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(color: kGold, borderRadius: BorderRadius.circular(6)),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(d.$1, style: TextStyle(fontSize: 11, color: mutedOf(context))),
+                ]),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _UseRow extends StatelessWidget {
+  final String name;
+  final int v, top;
+  const _UseRow(this.name, this.v, this.top);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(children: [
+          SizedBox(width: 120, child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700))),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(5),
+              child: LinearProgressIndicator(value: top == 0 ? 0 : v / top, minHeight: 9, color: kGold, backgroundColor: kGold.withValues(alpha: 0.12)),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text('$v', style: const TextStyle(fontWeight: FontWeight.w800)),
+        ]),
+      );
 }
 
 class _Stat extends StatelessWidget {

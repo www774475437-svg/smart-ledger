@@ -5,6 +5,7 @@ import 'entry.dart';
 import '../l10n/tr.dart';
 import 'kit.dart';
 import 'perks_ui.dart';
+import '../services/plus.dart';
 import 'plus_screen.dart';
 import 'statement.dart';
 
@@ -28,6 +29,7 @@ Future<void> addReminderFlow(BuildContext c, Account? acc) async {
       initial: b.$2 == 0 ? '' : (b.$2 > 0 ? tr('تحصيل {0} {1}', [money(b.$2), b.$1]) : tr('سداد {0} {1}', [money(-b.$2), b.$1])), hint: tr('مثل: موعد سداد القسط'));
   if (note == null) return;
   l.addReminder(a.id, DateTime(d.year, d.month, d.day, 9), note);
+  Plus.I.used('remind');
   if (c.mounted) toast(c, tr('حُفظ التنبيه ليوم {0}', [dateText(d)]));
 }
 

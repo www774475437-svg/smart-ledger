@@ -80,6 +80,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   if ((_tab == 1) && curs.length > 1)
                     Pills<String>(scroll: true, values: curs, selected: _cur!, label: curName, onChanged: (c) => setState(() => _cur = c)),
                   if (_tab == 0) ..._totals(),
+                  if (_tab == 1) ..._compare(_cur!),
                   if (_tab == 1) ..._monthly(_cur!),
                   if (_tab == 2) ..._groups(),
                   if (_tab == 3) ..._moves(),
@@ -90,6 +91,58 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ),
       ),
     );
+  }
+
+  /// This month against the last, and this year against the last: what was given and what was taken.
+  List<Widget> _compare(String cur) {
+    final now = DateTime.now();
+    (double, double) sums(DateTime a, DateTime b) {
+      double out = 0, inn = 0;
+      final x = a.millisecondsSinceEpoch, y = b.millisecondsSinceEpoch;
+      for (final e in l.entries) {
+        if (e.cur != cur || e.date < x || e.date >= y) continue;
+        if (e.dir > 0) {
+          out += e.amount;
+        } else {
+          inn += e.amount;
+        }
+      }
+      return (out, inn);
+    }
+
+    Widget pair(String title, String a, String b, (double, double) now0, (double, double) before) {
+      Widget col(String label, double v, double was, Color c) {
+        final ch = was == 0 ? null : (v - was) / was * 100;
+        return Expanded(
+          child: Column(children: [
+            Text(label, style: TextStyle(color: mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(money(v), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c))),
+            Text(tr('{0}: {1}', [b, money(was)]), style: TextStyle(color: mutedOf(context), fontSize: 11.5)),
+            if (ch != null)
+              Text('${ch >= 0 ? '▲' : '▼'} ${ch.abs().toStringAsFixed(0)}%',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: ch >= 0 ? kGreen : kRed)),
+          ]),
+        );
+      }
+
+      return GroupCard(title: title, children: [
+        Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            col(tr('عنده لي'), now0.$1, before.$1, kGreen),
+            col(tr('عندي له'), now0.$2, before.$2, kRed),
+          ]),
+        ),
+      ]);
+    }
+
+    final m0 = DateTime(now.year, now.month), m1 = DateTime(now.year, now.month - 1), m2 = DateTime(now.year, now.month + 1);
+    final y0 = DateTime(now.year), y1 = DateTime(now.year - 1), y2 = DateTime(now.year + 1);
+    return [
+      pair(tr('هذا الشهر مقابل الماضي ({0})', [curName(cur)]), tr('هذا الشهر'), tr('الماضي'), sums(m0, m2), sums(m1, m0)),
+      pair(tr('هذه السنة مقابل الماضية ({0})', [curName(cur)]), tr('هذه السنة'), tr('الماضية'), sums(y0, y2), sums(y1, y0)),
+    ];
   }
 
   Widget _stat(String label, String value, Color c, IconData icon) => Expanded(

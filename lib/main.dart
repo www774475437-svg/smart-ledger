@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/ledger.dart';
 import 'l10n/tr.dart';
+import 'services/drive.dart';
 import 'services/perks.dart';
 import 'services/plus.dart';
 import 'services/sender.dart';
@@ -47,6 +48,8 @@ Future<void> main() async {
     Sender.I.load();
     Ledger.onNewLine = (e) => Sender.I.afterLine(e);
     Future.delayed(const Duration(seconds: 6), () => Sender.I.onBookOpened());
+    // the day's copy in Google Drive, when he turned it on
+    Future.delayed(const Duration(seconds: 15), () => Drive.I.daily());
   }
   runApp(const LedgerApp());
 }
@@ -116,6 +119,29 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     if (kShot != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openShot());
+    Plus.I.addListener(_news);
+  }
+
+  bool _newsOpen = false;
+
+  /// A word from the developer: shown once, when it comes.
+  void _news() {
+    final t = Plus.I.news;
+    if (t.isEmpty || _newsOpen || !mounted) return;
+    _newsOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await showDialog(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(tr('من دفتر الحسابات')),
+          content: Text(t, style: const TextStyle(height: 1.7, fontWeight: FontWeight.w600)),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('حسنًا')))],
+        ),
+      );
+      await Plus.I.newsSeen();
+      _newsOpen = false;
+    });
   }
 
   /// For the pictures: opens the screen asked for over the book.
@@ -159,6 +185,7 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    Plus.I.removeListener(_news);
     _fade.dispose();
     super.dispose();
   }
