@@ -674,7 +674,7 @@ class Ledger extends ChangeNotifier {
     for (final r in reminders.take(1)) {
       r.done = true;
     }
-    addReminder(ab.id, DateTime(now.year, now.month, now.day + 4, 9), tr('تحصيل 10 دولار'));
+    addReminder(ab.id, DateTime(now.year, now.month, now.day + 4, 9), tr('حق الباقة'));
     _changed();
   }
 

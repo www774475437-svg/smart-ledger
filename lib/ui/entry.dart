@@ -474,13 +474,15 @@ class _EntryScreenState extends State<EntryScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: SizedBox(
-                height: 38,
+                height: 44,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: notes.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 6),
                   itemBuilder: (_, i) => ActionChip(
-                    label: Text(notes[i], style: const TextStyle(fontSize: 13)),
+                    label: Text(notes[i], maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 13, height: 1.2)),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     shape: const StadiumBorder(),
                     onPressed: () => setState(() => _note.text = notes[i]),
                   ),
