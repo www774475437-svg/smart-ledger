@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/ledger.dart';
@@ -51,6 +52,15 @@ class Plus extends ChangeNotifier {
   bool get subscribed => granted || (_until != null && DateTime.now().isBefore(_until!));
   DateTime? get paidUntil => _until;
 
+  /// The member's things (icons, statement looks, logo, sending by himself…): his when he subscribes;
+  /// where nothing is sold (the computers, the website) they are open.
+  bool get member => !sold || subscribed;
+
+  /// The plan he pays for now: [monthly], [yearly], or '' (none, or opened for free).
+  String plan = '';
+  bool get onMonthly => plan == monthly && !granted;
+  PurchaseDetails? _monthlyPd; // kept to move him to the year on Google Play
+
   /// May he add one more person / write one more line? When the store cannot sell (no connection,
   /// products not ready), nothing is locked.
   bool get canAdd => _open || peopleFree;
@@ -63,6 +73,7 @@ class Plus extends ChangeNotifier {
     final u = p.getInt('plus_until');
     if (u != null) _until = DateTime.fromMillisecondsSinceEpoch(u);
     asked = p.getBool('plus_asked') ?? false;
+    plan = p.getString('plus_plan') ?? '';
     granted = p.getBool('plus_granted') ?? false;
     freePeople = p.getInt('plus_fp') ?? freePeople;
     freeLines = p.getInt('plus_fl') ?? freeLines;
@@ -175,10 +186,13 @@ class Plus extends ChangeNotifier {
         final from = ms == null ? DateTime.now() : DateTime.fromMillisecondsSinceEpoch(ms);
         // a few days of grace while the store renews
         final until = from.add(Duration(days: pd.productID == yearly ? 366 + 3 : 31 + 3));
-        if (until.isAfter(DateTime.now()) && (_until == null || until.isAfter(_until!))) {
+        if (pd.productID == monthly) _monthlyPd = pd;
+        if (until.isAfter(DateTime.now()) && (_until == null || until.isAfter(_until!) || pd.productID == yearly)) {
           _until = until;
+          plan = pd.productID;
           final p = await SharedPreferences.getInstance();
           await p.setInt('plus_until', until.millisecondsSinceEpoch);
+          await p.setString('plus_plan', plan);
         }
         message = '';
       } else if (pd.status == PurchaseStatus.error) {
@@ -211,6 +225,31 @@ class Plus extends ChangeNotifier {
       notifyListeners();
     }
     // it can take long; the button comes back after a while
+    Future.delayed(const Duration(seconds: 40), () {
+      if (busy) {
+        busy = false;
+        notifyListeners();
+      }
+    });
+  }
+
+  /// From the month to the year: on the iPhone the store moves him itself (the two are one group);
+  /// on Google Play the old monthly purchase is named so it is replaced, not doubled.
+  Future<void> toYearly() async {
+    final d = products[yearly];
+    if (d == null) return;
+    if (!Platform.isAndroid || _monthlyPd is! GooglePlayPurchaseDetails) return buy(yearly);
+    busy = true;
+    message = '';
+    notifyListeners();
+    try {
+      await InAppPurchase.instance.buyNonConsumable(
+          purchaseParam: GooglePlayPurchaseParam(productDetails: d, changeSubscriptionParam: ChangeSubscriptionParam(oldPurchaseDetails: _monthlyPd! as GooglePlayPurchaseDetails)));
+    } catch (_) {
+      busy = false;
+      message = 'err';
+      notifyListeners();
+    }
     Future.delayed(const Duration(seconds: 40), () {
       if (busy) {
         busy = false;

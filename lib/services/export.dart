@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/ledger.dart';
 import '../l10n/tr.dart';
+import 'perks.dart';
 
 /// One line of a statement as it is written out: the line itself and the balance after it.
 class StatementLine {
@@ -40,7 +41,6 @@ Future<void> _fonts() async {
   _bold ??= pw.Font.ttf(await rootBundle.load('assets/fonts/Tajawal-Bold.ttf'));
 }
 
-const _gold = PdfColor.fromInt(0xFF9C7A2C);
 const _green = PdfColor.fromInt(0xFF2E8B63);
 const _red = PdfColor.fromInt(0xFFC23B3B);
 const _head = PdfColor.fromInt(0xFFF3ECDC);
@@ -63,18 +63,35 @@ pw.Widget _cell(String s, {bool bold = false, PdfColor? color, bool center = fal
       child: _t(s, bold: bold, color: color, align: center ? pw.TextAlign.center : null),
     );
 
+/// The look the statement is written in now (the member's chosen one, or the classic).
+StatementStyle _st = Perks.builtIn.first;
+PdfColor get _ink => PdfColor.fromInt(_st.color);
+PdfColor _soft(double a) {
+  final c = _st.color;
+  double m(int v) => (255 - (255 - v) * a) / 255;
+  return PdfColor(m((c >> 16) & 0xFF), m((c >> 8) & 0xFF), m(c & 0xFF));
+}
+
 /// A table whose columns are given right to left, as they are read; it is laid out left to right.
 pw.Widget _table(List<String> heads, List<List<pw.Widget>> rows, Map<int, pw.TableColumnWidth> widths) {
   final n = heads.length;
   final w = _prtl ? <int, pw.TableColumnWidth>{for (final e in widths.entries) n - 1 - e.key: e.value} : widths;
+  final line = _st.id == 'classic' ? _line : _soft(0.35);
   return pw.Directionality(
     textDirection: pw.TextDirection.ltr,
     child: pw.Table(
-      border: pw.TableBorder.all(color: _line, width: 0.6),
+      border: _st.grid
+          ? pw.TableBorder.all(color: line, width: 0.6)
+          : pw.TableBorder(horizontalInside: pw.BorderSide(color: line, width: 0.5), bottom: pw.BorderSide(color: line, width: 0.6)),
       columnWidths: w,
       children: [
-        pw.TableRow(children: [for (final h in (_prtl ? heads.reversed : heads)) _cell(h, bold: true, center: true, bg: _head)]),
-        for (final r in rows) pw.TableRow(children: _prtl ? r.reversed.toList() : r),
+        pw.TableRow(
+            decoration: pw.BoxDecoration(color: _st.id == 'classic' ? _head : _soft(0.14)),
+            children: [for (final h in (_prtl ? heads.reversed : heads)) _cell(h, bold: true, center: true, color: _st.id == 'classic' ? null : _ink)]),
+        for (var i = 0; i < rows.length; i++)
+          pw.TableRow(
+              decoration: _st.zebra && i.isOdd ? pw.BoxDecoration(color: _soft(0.06)) : null,
+              children: _prtl ? rows[i].reversed.toList() : rows[i]),
       ],
     ),
   );
@@ -82,36 +99,106 @@ pw.Widget _table(List<String> heads, List<List<pw.Widget>> rows, Map<int, pw.Tab
 
 pw.Widget _footer(pw.Context c) {
   final now = DateTime.now();
-  final owner = Ledger.I.ownerName.trim();
+  final owner = (Perks.I.printShop.isNotEmpty ? Perks.I.printShop : Ledger.I.ownerName).trim();
+  final note = _st.footer.trim();
   return pw.Container(
     padding: pw.EdgeInsets.only(top: 6),
-    decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _line, width: 0.6))),
-    child: pw.Directionality(
-      textDirection: pw.TextDirection.ltr,
-      child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-        _t('${c.pageNumber} / ${c.pagesCount}   ${dateText(now)}', size: 8.5, color: PdfColors.grey700, align: pw.TextAlign.left),
-        _t(owner.isEmpty ? tr('دفتر الحسابات الذكي') : tr('{0}  •  دفتر الحسابات الذكي', [owner]), size: 8.5, color: PdfColors.grey700),
-      ]),
-    ),
+    decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: _st.id == 'classic' ? _line : _soft(0.4), width: 0.6))),
+    child: pw.Column(children: [
+      if (note.isNotEmpty) pw.Padding(padding: const pw.EdgeInsets.only(bottom: 4), child: _t(note, size: 9, color: _ink, align: pw.TextAlign.center)),
+      pw.Directionality(
+        textDirection: pw.TextDirection.ltr,
+        child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+          _t('${c.pageNumber} / ${c.pagesCount}   ${dateText(now)}', size: 8.5, color: PdfColors.grey700, align: pw.TextAlign.left),
+          _t(owner.isEmpty ? tr('دفتر الحسابات الذكي') : tr('{0}  •  دفتر الحسابات الذكي', [owner]), size: 8.5, color: PdfColors.grey700),
+        ]),
+      ),
+    ]),
   );
 }
 
-pw.Widget _title(String title, String sub) => pw.Container(
-      margin: const pw.EdgeInsets.only(bottom: 12),
-      padding: const pw.EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-      decoration: pw.BoxDecoration(border: pw.Border.all(color: _gold, width: 1), borderRadius: pw.BorderRadius.circular(8)),
-      child: pw.Column(children: [
-        _t(title, size: 16, bold: true, color: _gold, align: pw.TextAlign.center),
-        if (sub.isNotEmpty) pw.SizedBox(height: 3),
-        if (sub.isNotEmpty) _t(sub, size: 9.5, color: PdfColors.grey700, align: pw.TextAlign.center),
-      ]),
-    );
+/// The head of the page, in the look's own manner, with the shop's logo, name and line when he set them.
+pw.Widget _title(String title, String sub) {
+  final logo = Perks.I.printLogo;
+  final shop = Perks.I.printShop;
+  final line = Perks.I.printLine;
+  final img = logo == null ? null : pw.MemoryImage(logo);
+  pw.Widget brand({bool light = false}) => pw.Column(
+        crossAxisAlignment: _st.logoAt == 1 ? pw.CrossAxisAlignment.center : pw.CrossAxisAlignment.start,
+        children: [
+          if (shop.isNotEmpty) _t(shop, size: 13, bold: true, color: light ? PdfColors.white : _ink, align: _st.logoAt == 1 ? pw.TextAlign.center : null),
+          if (line.isNotEmpty) _t(line, size: 8.5, color: light ? PdfColors.white : PdfColors.grey700, align: _st.logoAt == 1 ? pw.TextAlign.center : null),
+        ],
+      );
+  final words = pw.Column(children: [
+    _t(title, size: 16, bold: true, color: _st.head == 1 ? PdfColors.white : _ink, align: pw.TextAlign.center),
+    if (sub.isNotEmpty) pw.SizedBox(height: 3),
+    if (sub.isNotEmpty) _t(sub, size: 9.5, color: _st.head == 1 ? PdfColors.white : PdfColors.grey700, align: pw.TextAlign.center),
+  ]);
+  final hasBrand = img != null || shop.isNotEmpty || line.isNotEmpty;
+  // the shop's strip: logo and name, at the start, the middle or the end
+  pw.Widget? strip;
+  if (hasBrand && _st.head != 3) {
+    final parts = <pw.Widget>[
+      if (img != null) pw.Container(height: 46, width: 90, alignment: pw.Alignment.center, child: pw.Image(img, fit: pw.BoxFit.contain)),
+      if (img != null && (shop.isNotEmpty || line.isNotEmpty)) pw.SizedBox(width: 10),
+      if (shop.isNotEmpty || line.isNotEmpty) brand(light: _st.head == 1),
+    ];
+    strip = _st.logoAt == 1
+        ? pw.Column(children: [
+            if (img != null) pw.Container(height: 50, alignment: pw.Alignment.center, child: pw.Image(img, fit: pw.BoxFit.contain)),
+            if (shop.isNotEmpty || line.isNotEmpty) pw.Padding(padding: const pw.EdgeInsets.only(top: 4), child: brand(light: _st.head == 1)),
+          ])
+        : pw.Directionality(
+            textDirection: _pdir,
+            child: pw.Row(
+                mainAxisAlignment: _st.logoAt == 2 ? pw.MainAxisAlignment.end : pw.MainAxisAlignment.start,
+                children: _st.logoAt == 2 ? parts.reversed.toList() : parts),
+          );
+  }
+  switch (_st.head) {
+    case 1: // a band of colour
+      return pw.Container(
+        margin: const pw.EdgeInsets.only(bottom: 12),
+        padding: const pw.EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+        decoration: pw.BoxDecoration(color: _ink, borderRadius: pw.BorderRadius.circular(8)),
+        child: pw.Column(children: [if (strip != null) strip, if (strip != null) pw.SizedBox(height: 8), words]),
+      );
+    case 2: // a quiet line
+      return pw.Container(
+        margin: const pw.EdgeInsets.only(bottom: 12),
+        padding: const pw.EdgeInsets.only(bottom: 8),
+        decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _ink, width: 1.6))),
+        child: pw.Column(children: [if (strip != null) strip, if (strip != null) pw.SizedBox(height: 8), words]),
+      );
+    case 3: // the logo large in the middle
+      return pw.Container(
+        margin: const pw.EdgeInsets.only(bottom: 12),
+        child: pw.Column(children: [
+          if (img != null) pw.Container(height: 70, alignment: pw.Alignment.center, child: pw.Image(img, fit: pw.BoxFit.contain)),
+          if (shop.isNotEmpty) pw.Padding(padding: const pw.EdgeInsets.only(top: 6), child: _t(shop, size: 14, bold: true, color: _ink, align: pw.TextAlign.center)),
+          if (line.isNotEmpty) _t(line, size: 8.5, color: PdfColors.grey700, align: pw.TextAlign.center),
+          pw.Container(margin: const pw.EdgeInsets.symmetric(vertical: 8), height: 1.2, width: 120, color: _ink),
+          words,
+        ]),
+      );
+    default: // a framed title
+      return pw.Container(
+        margin: const pw.EdgeInsets.only(bottom: 12),
+        padding: const pw.EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        decoration: pw.BoxDecoration(border: pw.Border.all(color: _ink, width: 1), borderRadius: pw.BorderRadius.circular(8)),
+        child: pw.Column(children: [if (strip != null) strip, if (strip != null) pw.SizedBox(height: 8), words]),
+      );
+  }
+}
 
 /// The statement of one account as a PDF: a table for each currency, its totals and the balance in words.
-Future<Uint8List> statementPdf(Account a, {int? from, int? to}) async {
+Future<Uint8List> statementPdf(Account a, {int? from, int? to, StatementStyle? style}) async {
   await _fonts();
+  await Perks.I.load();
   final l = Ledger.I;
   trLangOverride = _pl;
+  _st = style ?? Perks.I.current;
   final doc = pw.Document(theme: pw.ThemeData.withFont(base: _reg, bold: _bold));
   final curs = l.entriesOf(a.id).map((e) => e.cur).toSet().toList();
   final period = (from == null && to == null)
@@ -123,7 +210,7 @@ Future<Uint8List> statementPdf(Account a, {int? from, int? to}) async {
     textDirection: _pdir,
     footer: _footer,
     build: (c) {
-      final out = <pw.Widget>[_title(tr('كشف حساب: {0}', [a.name]), period)];
+      final out = <pw.Widget>[_title('${_st.titleOrUsual}: ${a.name}', period)];
       if (curs.isEmpty) out.add(_t(tr('لا توجد حركات في هذا الحساب.'), align: pw.TextAlign.center));
       for (final cur in curs) {
         final lines = statementLines(a.id, cur, from: from, to: to);
@@ -155,10 +242,14 @@ Future<Uint8List> statementPdf(Account a, {int? from, int? to}) async {
         final bal = lines.last.run;
         if (curs.length > 1) out.add(pw.Padding(padding: pw.EdgeInsets.only(bottom: 6, top: 6), child: _t(tr('العملة: {0}', [cur]), bold: true, size: 12)));
         out.add(_table(
-          [tr('التاريخ'), tr('التفاصيل'), tr('عنده لي'), tr('عندي له'), tr('الرصيد')],
+          [_st.col('date'), _st.col('note'), _st.col('toMe'), _st.col('iOwe'), _st.col('run')],
           rows,
           {0: const pw.FixedColumnWidth(70), 1: const pw.FlexColumnWidth(3), 2: const pw.FixedColumnWidth(66), 3: const pw.FixedColumnWidth(66), 4: const pw.FixedColumnWidth(70)},
         ));
+        if (!_st.words) {
+          out.add(pw.SizedBox(height: 14));
+          continue;
+        }
         out.add(pw.Container(
           margin: pw.EdgeInsets.only(top: 8, bottom: 14),
           padding: pw.EdgeInsets.symmetric(vertical: 8, horizontal: 12),
@@ -190,6 +281,8 @@ Future<Uint8List> summaryPdf({String? groupId, String? groupTitle}) async {
   trLangOverride = _pl;
   final title = groupTitle == null ? tr('تقرير إجمالي المبالغ') : tr('تقرير مجموعة {0}', [groupTitle]);
   await _fonts();
+  await Perks.I.load();
+  _st = Perks.I.current;
   final l = Ledger.I;
   trLangOverride = _pl;
   final doc = pw.Document(theme: pw.ThemeData.withFont(base: _reg, bold: _bold));
@@ -244,6 +337,8 @@ Future<Uint8List> summaryPdf({String? groupId, String? groupTitle}) async {
 /// Every line of the book (or of one group) in one table, newest first.
 Future<Uint8List> allLinesPdf({String? groupId}) async {
   await _fonts();
+  await Perks.I.load();
+  _st = Perks.I.current;
   final l = Ledger.I;
   trLangOverride = _pl;
   final doc = pw.Document(theme: pw.ThemeData.withFont(base: _reg, bold: _bold));

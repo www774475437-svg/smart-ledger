@@ -102,3 +102,67 @@ for d, n in sizes.items():
     p.parent.mkdir(parents=True, exist_ok=True)
     src.resize((n, n), Image.LANCZOS).save(p)
 print('android patched')
+
+
+# the icons a member may choose: each a launcher alias of the one screen; the app turns one on and the others off
+import sys as _sys
+_sys.path.insert(0, 'tool')
+from make_icon import THEMES, draw
+for name in THEMES:
+    if name == 'gold':
+        continue
+    big = draw(name).convert('RGBA')
+    for d, n in sizes.items():
+        big.resize((n, n), Image.LANCZOS).save(app / f'src/main/res/mipmap-{d}/ic_launcher_{name}.png')
+m = man.read_text()
+if 'activity-alias' not in m:
+    # the launcher entry moves from the screen to the aliases
+    m = re.sub(r'\s*<intent-filter>\s*<action android:name="android.intent.action.MAIN"\s*/>\s*<category android:name="android.intent.category.LAUNCHER"\s*/>\s*</intent-filter>', '', m, count=1)
+    al = ''
+    for name in THEMES:
+        icon = '@mipmap/ic_launcher' if name == 'gold' else f'@mipmap/ic_launcher_{name}'
+        al += (f'\n        <activity-alias android:name=".Icon{name.capitalize()}" android:targetActivity=".MainActivity" '
+               f'android:enabled="{"true" if name == "gold" else "false"}" android:exported="true" android:icon="{icon}" android:label="دفتر الحسابات">'
+               '\n            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>'
+               '\n        </activity-alias>')
+    m = m.replace('</application>', al + '\n    </application>', 1)
+    man.write_text(m)
+names = ', '.join(f'"{n}"' for n in THEMES)
+for f in app.glob('src/main/kotlin/**/MainActivity.kt'):
+    pkg = re.search(r'^package .*$', f.read_text(), re.M).group(0)
+    f.write_text(pkg + """
+
+import android.content.ComponentName
+import android.content.pm.PackageManager
+import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterFragmentActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        // the member's choice of icon: one launcher alias on, the others off
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ledger/icon").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "set" -> {
+                    val want = (call.arguments as? String) ?: "gold"
+                    try {
+                        for (n in listOf(""" + names + """)) {
+                            val cn = ComponentName(this, packageName + ".Icon" + n.replaceFirstChar { it.uppercase() })
+                            packageManager.setComponentEnabledSetting(cn,
+                                if (n == want) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                PackageManager.DONT_KILL_APP)
+                        }
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+}
+""")
+    print('MainActivity with icons:', f)
+print('android icons ready')

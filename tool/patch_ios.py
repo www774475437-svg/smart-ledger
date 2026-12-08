@@ -19,13 +19,17 @@ d['NSPhotoLibraryUsageDescription'] = 'تُستخدم صورك حين تختار
 # one of the plugins mentions the location; Apple asks for a sentence even though the ledger never uses it
 d['NSLocationWhenInUseUsageDescription'] = 'لا يستخدم دفتر الحسابات موقعك.'
 d['NSFaceIDUsageDescription'] = 'يُستخدم بصمة الوجه لقفل دفترك فلا يفتحه غيرك.'
-d['LSApplicationQueriesSchemes'] = ['whatsapp', 'tel', 'sms', 'https']
+d['LSApplicationQueriesSchemes'] = ['whatsapp', 'tel', 'sms', 'https', 'shortcuts']
 d['UISupportsDocumentBrowser'] = False
 d['LSSupportsOpeningDocumentsInPlace'] = False
 # Google sign-in: the app's own client, and the address Google returns to
 IOS_CLIENT = '99904779770-ne47kim2l8hklo3f4v2l0p5enejf7fvi'
 d['GIDClientID'] = IOS_CLIENT + '.apps.googleusercontent.com'
-d['CFBundleURLTypes'] = [{'CFBundleTypeRole': 'Editor', 'CFBundleURLSchemes': ['com.googleusercontent.apps.' + IOS_CLIENT]}]
+d['CFBundleURLTypes'] = [{'CFBundleTypeRole': 'Editor', 'CFBundleURLSchemes': ['com.googleusercontent.apps.' + IOS_CLIENT]},
+                         # the shortcut that sends the messages comes back to the book by this address
+                         {'CFBundleTypeRole': 'Viewer', 'CFBundleURLName': 'smartledger', 'CFBundleURLSchemes': ['smartledger']}]
+# coming back from the shortcut must leave the open page as it is
+d['FlutterDeepLinkingEnabled'] = False
 p.write_bytes(plistlib.dumps(d))
 
 # Sign in with Apple
@@ -72,4 +76,54 @@ for e in json.loads((ic / 'Contents.json').read_text())['images']:
         continue
     px = round(float(e['size'].split('x')[0]) * int(e['scale'][0]))
     big.resize((px, px), Image.LANCZOS).save(ic / e['filename'])
+
+# the icons a member may choose: an icon set for each, named in the build so Xcode puts them all in
+import sys as _sys
+_sys.path.insert(0, 'tool')
+from make_icon import THEMES, draw
+alts = []
+for name in THEMES:
+    if name == 'gold':
+        continue
+    d = ios / f'Runner/Assets.xcassets/AppIcon-{name}.appiconset'
+    d.mkdir(parents=True, exist_ok=True)
+    draw(name).convert('RGB').save(d / 'icon.png')
+    (d / 'Contents.json').write_text(json.dumps({'images': [{'filename': 'icon.png', 'idiom': 'universal', 'platform': 'ios', 'size': '1024x1024'}],
+                                                 'info': {'author': 'xcode', 'version': 1}}))
+    alts.append(f'AppIcon-{name}')
+s = pbx.read_text()
+if 'ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES' not in s:
+    s = s.replace('ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;',
+                  'ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;\n\t\t\t\tASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "%s";\n\t\t\t\tASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;' % ' '.join(alts))
+    pbx.write_text(s)
+print('alternate icons:', s.count('ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES'))
+
+# the channel that changes the icon, kept in the app's own delegate
+ad = ios / 'Runner/AppDelegate.swift'
+a = ad.read_text()
+if 'ledger/icon' not in a:
+    m = re.search(r'GeneratedPluginRegistrant\.register\(with: ([^)]+)\)', a)
+    reg = m.group(1).strip()
+    a = a.replace(m.group(0), m.group(0) + '\n    if let r = %s.registrar(forPlugin: "IconSwitch") { IconSwitch.register(with: r) }' % reg, 1)
+    a += '''
+
+/// The member's choice of icon: «gold» is the app's own, the others are its alternate icons.
+class IconSwitch: NSObject, FlutterPlugin {
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let ch = FlutterMethodChannel(name: "ledger/icon", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(IconSwitch(), channel: ch)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "set" else { result(FlutterMethodNotImplemented); return }
+    let want = (call.arguments as? String) ?? "gold"
+    guard UIApplication.shared.supportsAlternateIcons else { result(false); return }
+    DispatchQueue.main.async {
+      UIApplication.shared.setAlternateIconName(want == "gold" ? nil : "AppIcon-" + want) { e in result(e == nil) }
+    }
+  }
+}
+'''
+    ad.write_text(a)
+print('AppDelegate:', ad.read_text())
 print('ios patched', 'team set' if team else 'no team')

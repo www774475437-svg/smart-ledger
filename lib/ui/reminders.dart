@@ -4,11 +4,14 @@ import '../data/ledger.dart';
 import 'entry.dart';
 import '../l10n/tr.dart';
 import 'kit.dart';
+import 'perks_ui.dart';
+import 'plus_screen.dart';
 import 'statement.dart';
 
 /// Asks for the day (and a word) of a reminder to collect or to pay.
 Future<void> addReminderFlow(BuildContext c, Account? acc) async {
   final l = Ledger.I;
+  if (!await mayRemind(c) || !c.mounted) return;
   final a = acc ?? await pickAccount(c, title: tr('تنبيه لأي حساب؟'));
   if (a == null || !c.mounted) return;
   final now = DateTime.now();
@@ -61,6 +64,7 @@ class RemindersScreen extends StatelessWidget {
                   IconButton(tooltip: tr('تقسيط'), onPressed: () => addInstalmentsFlow(context, null), icon: const Icon(Icons.event_repeat_rounded)),
                   IconButton(tooltip: tr('تنبيه جديد'), onPressed: () => addReminderFlow(context, null), icon: const Icon(Icons.alarm_add_rounded)),
                 ]),
+                const DueSendsCard(),
                 if (open.isEmpty && quiet.isEmpty)
                   Padding(
                     padding: EdgeInsets.fromLTRB(30, 50, 30, 20),
@@ -189,6 +193,7 @@ class _RemRow extends StatelessWidget {
 
 /// Splits what is owed into monthly instalments, each with its own reminder.
 Future<void> addInstalmentsFlow(BuildContext c, Account? acc) async {
+  if (!await mayRemind(c) || !c.mounted) return;
   final a = acc ?? await pickAccount(c, title: tr('تقسيط حساب من؟'));
   if (a == null || !c.mounted) return;
   await showModalBottomSheet<void>(context: c, isScrollControlled: true, useSafeArea: true, builder: (_) => _InstalmentSheet(a));

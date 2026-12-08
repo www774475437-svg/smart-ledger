@@ -7,6 +7,7 @@ import '../services/export.dart';
 import 'entry.dart';
 import '../l10n/tr.dart';
 import 'kit.dart';
+import 'perks_ui.dart';
 import 'plus_screen.dart';
 import 'reminders.dart';
 
@@ -68,6 +69,8 @@ class _StatementScreenState extends State<StatementScreen> {
       MenuItem('search', tr('بحث في الكشف'), Icons.manage_search_rounded),
       MenuItem('wa', tr('واتساب'), Icons.chat_rounded),
       MenuItem('remindwa', tr('تذكير بالدَّين (واتساب)'), Icons.mark_chat_unread_rounded),
+      MenuItem('auto', tr('الإرسال التلقائي'), Icons.send_and_archive_rounded),
+      MenuItem('style', tr('نموذج الكشف'), Icons.style_rounded),
       MenuItem('share', tr('مشاركة نصًّا'), Icons.ios_share_rounded),
       MenuItem('sms', tr('رسالة نصية'), Icons.sms_rounded),
       MenuItem('settle', tr('إغلاق الرصيد (تصفير)'), Icons.done_all_rounded),
@@ -105,6 +108,12 @@ class _StatementScreenState extends State<StatementScreen> {
         break;
       case 'remindwa':
         await sendDebtReminder(context, a);
+        break;
+      case 'auto':
+        await showAutoSheet(context, a);
+        break;
+      case 'style':
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StylesScreen()));
         break;
       case 'sms':
         await sendSms(statementText(a, last: 6), phone: a.phone);

@@ -11,6 +11,9 @@ import '../services/rates.dart';
 import 'kit.dart';
 import 'sign_in.dart';
 import 'plus_screen.dart';
+import 'perks_ui.dart';
+import '../services/perks.dart';
+import '../services/plus.dart';
 import 'dev_panel.dart';
 import 'lock.dart';
 import 'rates_screen.dart';
@@ -97,27 +100,82 @@ class SettingsScreen extends StatelessWidget {
               padding: EdgeInsets.only(bottom: barRoom(context)),
               children: [
                 PageHead(title: tr('الإعدادات')),
-                // the app's own card: the gold mark and its name
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16, 6, 16, 6),
-                  child: Container(
-                    padding: EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(24)),
-                    child: Row(children: [
-                      ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.asset('assets/images/icon.png', width: 60, height: 60)),
-                      SizedBox(width: 14),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(tr('دفتر الحسابات الذكي'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 2),
-                          Text('${l.accounts.length} • ${l.entries.length}', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
+                // the membership first, the full width
+                const PlusCard(),
+                // the app's own card: the gold mark and its name (in gold all round for a member)
+                ListenableBuilder(
+                  listenable: Plus.I,
+                  builder: (context, _) {
+                    final gold = Plus.I.subscribed;
+                    return Padding(
+                      padding: EdgeInsets.fromLTRB(16, 6, 16, 6),
+                      child: Container(
+                        padding: EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(24),
+                          border: gold ? Border.all(color: kGold, width: 1.4) : null,
+                        ),
+                        child: Row(children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Image.asset(Perks.I.icon == 'gold' ? 'assets/images/icon.png' : 'assets/images/icons/${Perks.I.icon}.png', width: 60, height: 60),
+                          ),
+                          SizedBox(width: 14),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(tr('دفتر الحسابات الذكي'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 2),
+                              Text('${l.accounts.length} • ${l.entries.length}', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
+                            ]),
+                          ),
+                          if (gold)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: const LinearGradient(colors: [Color(0xFFE9CD7E), kGoldDeep])),
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                const Icon(CupertinoIcons.checkmark_seal_fill, size: 14, color: Colors.white),
+                                const SizedBox(width: 4),
+                                Text(tr('عضو'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                              ]),
+                            ),
                         ]),
                       ),
-                    ]),
-                  ),
+                    );
+                  },
                 ),
-                const PlusCard(),
                 const AccountCard(),
+                // what members get, open to see for everyone
+                ListenableBuilder(
+                  listenable: Listenable.merge([Plus.I, Perks.I]),
+                  builder: (context, _) => GroupCard(title: tr('ميزات العضوية'), children: [
+                    GroupTile(
+                      icon: CupertinoIcons.doc_richtext,
+                      color: kGoldDeep,
+                      title: tr('نماذج الكشوف وشعار محلّك'),
+                      subtitle: Plus.I.member ? tr('نموذج كشوفك: {0}', [tr(Perks.I.current.name)]) : tr('ثمانية نماذج، وصمّم نموذجك'),
+                      trailing: _more(context),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StylesScreen())),
+                    ),
+                    if (Perks.iconsOffered)
+                      GroupTile(
+                        icon: CupertinoIcons.app_badge,
+                        color: kGoldDeep,
+                        title: tr('أيقونة التطبيق'),
+                        subtitle: Perks.iconName(Perks.I.icon),
+                        trailing: _more(context),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const IconsScreen())),
+                      ),
+                    GroupTile(
+                      icon: CupertinoIcons.paperplane_fill,
+                      color: kGoldDeep,
+                      title: tr('الإرسال التلقائي'),
+                      subtitle: tr('رسالة لزبونك عند كل قيد، وتذكير إذا تأخر'),
+                      trailing: _more(context),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AutoSendScreen())),
+                    ),
+                  ]),
+                ),
                 GroupCard(title: tr('المظهر'), children: [
                   Padding(
                     padding: EdgeInsets.all(12),
@@ -324,6 +382,13 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 }
+
+/// The arrow of a row, with a small lock before it while he is not a member.
+Widget _more(BuildContext c) => Row(mainAxisSize: MainAxisSize.min, children: [
+      lockMark(c),
+      const SizedBox(width: 4),
+      Icon(uiRtl ? CupertinoIcons.chevron_left : CupertinoIcons.chevron_right, size: 18, color: mutedOf(c)),
+    ]);
 
 class _CurrenciesScreen extends StatelessWidget {
   const _CurrenciesScreen();

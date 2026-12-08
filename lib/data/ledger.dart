@@ -41,6 +41,14 @@ class Account {
   int? confirmedAt;
   String? confirmedText;
 
+  /// Sending to him by itself (a member's thing): by WhatsApp ('wa') or a text message ('sms');
+  /// [autoEach] on every new line, [autoEvery] a reminder when he is late so many days (0: none),
+  /// and when the last was sent.
+  String via;
+  bool autoEach;
+  int autoEvery;
+  int lastSent;
+
   Account({
     required this.id,
     required this.name,
@@ -54,6 +62,10 @@ class Account {
     this.archived = false,
     this.confirmedAt,
     this.confirmedText,
+    this.via = 'wa',
+    this.autoEach = false,
+    this.autoEvery = 0,
+    this.lastSent = 0,
   });
 
   Map<String, dynamic> toJson() => {
@@ -69,6 +81,10 @@ class Account {
         if (archived) 'ar': 1,
         if (confirmedAt != null) 'cf': confirmedAt,
         if (confirmedText != null) 'cft': confirmedText,
+        if (via != 'wa') 'via': via,
+        if (autoEach) 'ae': 1,
+        if (autoEvery > 0) 'av': autoEvery,
+        if (lastSent > 0) 'ls': lastSent,
       };
 
   factory Account.fromJson(Map<String, dynamic> j) => Account(
@@ -84,6 +100,10 @@ class Account {
         archived: j['ar'] == 1,
         confirmedAt: (j['cf'] as num?)?.toInt(),
         confirmedText: j['cft'] as String?,
+        via: (j['via'] ?? 'wa') as String,
+        autoEach: j['ae'] == 1,
+        autoEvery: (j['av'] as num?)?.toInt() ?? 0,
+        lastSent: (j['ls'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -551,6 +571,9 @@ class Ledger extends ChangeNotifier {
 
   /// Told of every new line (the count of the free lines listens here).
   static void Function()? onWrite;
+
+  /// Told of every new line written by his hand (sending it to the person by itself listens here).
+  static void Function(Entry e)? onNewLine;
 
   Entry addEntry({required String acc, required double amount, required int dir, required String cur, String note = '', int? date, String? photo, String? link}) {
     final now = DateTime.now().millisecondsSinceEpoch;

@@ -5,7 +5,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/ledger.dart';
 import 'l10n/tr.dart';
+import 'services/perks.dart';
 import 'services/plus.dart';
+import 'services/sender.dart';
 import 'services/rates.dart';
 import 'ui/accounts.dart';
 import 'ui/entry.dart';
@@ -40,6 +42,11 @@ Future<void> main() async {
     // the free people and lines, and the subscription
     Ledger.onWrite = () => Plus.I.wrote();
     Plus.I.init();
+    // the member's things: the statement's look and logo, and sending to the people by itself
+    Perks.I.load();
+    Sender.I.load();
+    Ledger.onNewLine = (e) => Sender.I.afterLine(e);
+    Future.delayed(const Duration(seconds: 6), () => Sender.I.onBookOpened());
   }
   runApp(const LedgerApp());
 }

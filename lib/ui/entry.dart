@@ -231,6 +231,7 @@ class _EntryScreenState extends State<EntryScreen> {
       final b = l.balances(acc.id)[_cur] ?? 0;
       toast(context, b == 0 ? tr('تم الحفظ، والحساب خالص') : tr('تم الحفظ • {0} {1} {2}', [balanceWords(b), money(b.abs()), _cur]));
     }
+    if (!_editing) Ledger.onNewLine?.call(e);
     if (another) {
       setState(() {
         _amount.clear();
@@ -667,7 +668,8 @@ class _QuickSheetState extends State<_QuickSheet> {
     }
     final acc = found;
     final cur = u.cur ?? acc.cur;
-    l.addEntry(acc: acc.id, amount: u.amount!, dir: u.dir!, cur: cur, note: u.note);
+    final e = l.addEntry(acc: acc.id, amount: u.amount!, dir: u.dir!, cur: cur, note: u.note);
+    Ledger.onNewLine?.call(e);
     HapticFeedback.mediumImpact();
     final b = l.balances(acc.id)[cur] ?? 0;
     toast(context, tr('سُجّل لـ{0} • {1}', [acc.name, b == 0 ? tr('الحساب خالص') : '${balanceWords(b)} ${money(b.abs())} ${curName(cur)}']));
