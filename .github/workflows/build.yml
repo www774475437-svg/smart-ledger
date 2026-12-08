@@ -99,7 +99,9 @@ jobs:
       - run: flutter pub get
 
       - name: Build website
-        run: flutter build web --release --no-web-resources-cdn --base-href /smart-ledger/ --dart-define=BUILD=${{ github.run_number }}
+        run: |
+          flutter build web --release --no-web-resources-cdn --base-href /smart-ledger/ --dart-define=BUILD=${{ github.run_number }}
+          cp tool/site/privacy.html build/web/privacy.html
 
       - name: Publish website (gh-pages branch)
         uses: peaceiris/actions-gh-pages@v4

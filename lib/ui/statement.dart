@@ -7,6 +7,7 @@ import '../services/export.dart';
 import 'entry.dart';
 import '../l10n/tr.dart';
 import 'kit.dart';
+import 'plus_screen.dart';
 import 'reminders.dart';
 
 /// Opens WhatsApp with a gentle reminder of what he is owed, ready to send.
@@ -547,7 +548,7 @@ class _AccountSheetState extends State<_AccountSheet> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     final l = Ledger.I;
     final n = _name.text.trim();
     if (n.isEmpty) {
@@ -560,6 +561,7 @@ class _AccountSheetState extends State<_AccountSheet> {
       return;
     }
     if (widget.acc == null) {
+      if (!await mayAddPerson(context) || !mounted) return;
       final a = l.addAccount(n, groupId: _group, cur: _cur, phone: _phone.text.trim());
       a.note = _note.text.trim();
       l.touch();

@@ -6,3 +6,6 @@ ios appId: 1:99904779770:ios:f3f84d6ee1a6f032be6043  bundle com.abualathari.smar
 android appId: 1:99904779770:android:11f93db033123759be6043  package com.abualathari.smart_ledger
 ios OAuth client: 99904779770-ne47kim2l8hklo3f4v2l0p5enejf7fvi.apps.googleusercontent.com
 web OAuth client: 99904779770-6gn7ot57ev0j4l4dhd4migj5djlm31ca.apps.googleusercontent.com
+Firestore rules published 2026-12-08: users/{uid} (owner get, dev list; create only with the next number), meta/counter (+1 with the record), private/{uid}/**.
+Authorised domain added: www774475437-svg.github.io
+TODO: Android SHA-1 of the release key (printed by build.yml «Fingerprint» step) → Firebase Android app.

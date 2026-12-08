@@ -10,6 +10,7 @@ import '../services/export.dart';
 import '../services/rates.dart';
 import 'kit.dart';
 import 'sign_in.dart';
+import 'plus_screen.dart';
 import 'lock.dart';
 import 'rates_screen.dart';
 import 'statement.dart';
@@ -115,6 +116,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 const AccountCard(),
+                const PlusCard(),
                 GroupCard(title: tr('المظهر'), children: [
                   Padding(
                     padding: EdgeInsets.all(12),

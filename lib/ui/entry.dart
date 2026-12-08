@@ -13,6 +13,7 @@ import '../services/voice.dart';
 import '../services/whisper.dart';
 import '../l10n/tr.dart';
 import 'kit.dart';
+import 'plus_screen.dart';
 import 'statement.dart';
 import 'voice_setup.dart';
 
@@ -188,7 +189,11 @@ class _EntryScreenState extends State<EntryScreen> {
       final go = await confirm(context, tr('قيد مكرر؟'), tr('كتبت هذا المبلغ نفسه لـ{0} قبل دقائق. هل تريد تسجيله مرة أخرى؟', [acc.name]), yes: tr('سجّله'));
       if (!go || !mounted) return;
     }
-    acc ??= l.addAccount(name, groupId: _groupId, cur: _cur);
+    if (acc == null) {
+      // a new person: beyond the free ones he needs the subscription
+      if (!await mayAddPerson(context) || !mounted) return;
+      acc = l.addAccount(name, groupId: _groupId, cur: _cur);
+    }
     final when = _dateTouched ? _date : DateTime.now();
     Entry e;
     if (_editing) {
@@ -645,11 +650,15 @@ class _QuickSheetState extends State<_QuickSheet> {
 
   bool _writing = false;
 
-  void _write() {
+  Future<void> _write() async {
     final u = _u;
     if (u == null || !u.ready) return;
     final l = Ledger.I;
-    final acc = u.account ?? l.findByName(u.name) ?? l.addAccount(u.name);
+    var acc = u.account ?? l.findByName(u.name);
+    if (acc == null) {
+      if (!await mayAddPerson(context) || !mounted) return;
+      acc = l.addAccount(u.name);
+    }
     final cur = u.cur ?? acc.cur;
     l.addEntry(acc: acc.id, amount: u.amount!, dir: u.dir!, cur: cur, note: u.note);
     HapticFeedback.mediumImpact();

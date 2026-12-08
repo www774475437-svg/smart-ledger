@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/ledger.dart';
 import 'l10n/tr.dart';
+import 'services/plus.dart';
 import 'services/rates.dart';
 import 'ui/accounts.dart';
 import 'ui/entry.dart';
@@ -34,6 +35,10 @@ Future<void> main() async {
     Rates.I.setManual('ريال سعودي', 3.75);
     Rates.I.setManual('ريال يمني', 530);
     Ledger.I.showIn = 'دولار';
+  }
+  if (kShot == null) {
+    // the free people and the subscription
+    Plus.I.init();
   }
   runApp(const LedgerApp());
 }

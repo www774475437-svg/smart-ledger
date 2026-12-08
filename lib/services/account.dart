@@ -9,6 +9,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/tr.dart';
+import 'plus.dart';
 
 /// The owner's account (Firebase project «smart-ledger-2635a»): he signs in with Google or Apple
 /// before the book opens, writes his name once, and is given a number of seven digits in the order
@@ -125,6 +126,7 @@ class Account extends ChangeNotifier {
       }
     } catch (_) {}
     notifyListeners();
+    unawaited(Plus.I.refresh());
   }
 
   /// Returns a reason when it did not work, or null when he is in.
