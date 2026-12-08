@@ -344,7 +344,7 @@ class StylesScreen extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: 0.66,
+          childAspectRatio: 0.92,
           children: [
             for (final s in list)
               _StyleCard(
@@ -411,7 +411,7 @@ class _StyleCard extends StatelessWidget {
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: FittedBox(fit: BoxFit.contain, alignment: Alignment.topCenter, child: SizedBox(width: 260, child: StylePreview(s))),
+                child: FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: SizedBox(width: 260, child: StylePreview(s))),
               ),
             ),
             const SizedBox(height: 6),
