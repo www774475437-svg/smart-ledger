@@ -385,7 +385,7 @@ class _Hero extends StatelessWidget {
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                   Text(e.value > 0 ? tr('عنده لي ') : tr('عندي له '), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: e.value > 0 ? kGreen : kRed)),
                   Text(money(e.value.abs()), style: TextStyle(fontSize: e.key == b.first.key ? 30 : 20, fontWeight: FontWeight.w800, color: e.value > 0 ? kGreen : kRed)),
-                  Text(' ${e.key}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: mutedOf(context))),
+                  Text(' ${curName(e.key)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: mutedOf(context))),
                 ]),
               ),
           if (lim != null && lim > 0) ...[

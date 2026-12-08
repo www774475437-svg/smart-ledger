@@ -127,7 +127,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         );
     return [
       for (final e in t.entries)
-        GroupCard(title: e.key, children: [
+        GroupCard(title: curName(e.key), children: [
           Padding(
             padding: EdgeInsets.all(14),
             child: Column(children: [
@@ -276,7 +276,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     padding: EdgeInsets.all(14),
                     child: Column(children: [
                       Row(children: [
-                        Text(e.key, style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(curName(e.key), style: const TextStyle(fontWeight: FontWeight.w800)),
                         Spacer(),
                         Text(tr('الصافي {0} {1}', [e.value.net >= 0 ? tr('لك') : tr('عليك'), money(e.value.net.abs())]),
                             style: TextStyle(fontWeight: FontWeight.w800, color: toneOf(context))),

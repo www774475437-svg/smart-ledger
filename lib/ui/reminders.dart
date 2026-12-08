@@ -91,7 +91,7 @@ class RemindersScreen extends StatelessWidget {
                           title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Text(tr('آخر حركة {0}', [agoText(l.lastMove(a.id))]), style: TextStyle(color: mutedOf(context), fontSize: 12.5)),
                           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Text('${money(l.mainBalance(a).$2)} ${l.mainBalance(a).$1}', style: const TextStyle(color: kGreen, fontWeight: FontWeight.w800)),
+                            Text('${money(l.mainBalance(a).$2)} ${curName(l.mainBalance(a).$1)}', style: const TextStyle(color: kGreen, fontWeight: FontWeight.w800)),
                             IconButton(tooltip: tr('ضع تنبيهًا'), onPressed: () => addReminderFlow(context, a), icon: Icon(Icons.alarm_add_rounded, color: toneOf(context))),
                           ]),
                           onTap: () => openStatement(context, a),
@@ -161,7 +161,7 @@ class _RemRow extends StatelessWidget {
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           b.$2 == 0
               ? Text(tr('خالص'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700))
-              : Text('${money(b.$2.abs())} ${b.$1}', style: TextStyle(color: b.$2 > 0 ? kGreen : kRed, fontWeight: FontWeight.w800)),
+              : Text('${money(b.$2.abs())} ${curName(b.$1)}', style: TextStyle(color: b.$2 > 0 ? kGreen : kRed, fontWeight: FontWeight.w800)),
           if (!r.done && r.amount != null)
             TextButton(
               onPressed: () async {

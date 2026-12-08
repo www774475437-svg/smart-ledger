@@ -73,7 +73,7 @@ class _AccountPickerState extends State<_AccountPicker> {
                       leading: NameCircle(a.name, size: 40),
                       title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(l.group(a.groupId)?.name ?? '', style: TextStyle(color: mutedOf(context), fontSize: 12.5)),
-                      trailing: Text('${money(b.$2.abs())} ${b.$1}',
+                      trailing: Text('${money(b.$2.abs())} ${curName(b.$1)}',
                           style: TextStyle(fontWeight: FontWeight.w800, color: b.$2 > 0 ? kGreen : (b.$2 < 0 ? kRed : mutedOf(context)))),
                       onTap: () => Navigator.pop(context, a),
                     );

@@ -517,7 +517,7 @@ class AccountRow extends StatelessWidget {
             ]),
             if (v != 0) Text(curName(main.$1), style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
             for (final o in others.take(2))
-              Text('${money(o.value.abs())} ${o.key}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: o.value > 0 ? kGreen : kRed)),
+              Text('${money(o.value.abs())} ${curName(o.key)}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: o.value > 0 ? kGreen : kRed)),
           ]),
           const SizedBox(width: 6),
           Pulse(

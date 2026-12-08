@@ -212,7 +212,7 @@ Future<Uint8List> summaryPdf({String? groupId, String? groupTitle}) async {
             _cell(l.group(a.groupId)?.name ?? ''),
             _cell(b.value > 0 ? money(b.value) : '', center: true, color: _green),
             _cell(b.value < 0 ? money(-b.value) : '', center: true, color: _red),
-            _cell(b.key, center: true),
+            _cell(curName(b.key), center: true),
           ]);
         }
       }
@@ -265,7 +265,7 @@ Future<Uint8List> allLinesPdf({String? groupId}) async {
               _cell(e.note.isEmpty ? '-' : e.note),
               _cell(e.dir > 0 ? money(e.amount) : '', center: true, color: _green),
               _cell(e.dir < 0 ? money(e.amount) : '', center: true, color: _red),
-              _cell(e.cur, center: true),
+              _cell(curName(e.cur), center: true),
             ]
         ],
         {0: const pw.FixedColumnWidth(66), 1: const pw.FlexColumnWidth(1.6), 2: const pw.FlexColumnWidth(2.4), 3: const pw.FixedColumnWidth(60), 4: const pw.FixedColumnWidth(60), 5: const pw.FixedColumnWidth(56)},

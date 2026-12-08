@@ -105,7 +105,7 @@ class _RatesScreenState extends State<RatesScreen> {
                     padding: EdgeInsets.all(14),
                     decoration: BoxDecoration(color: kGold.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(18)),
                     child: Text(
-                      out == null ? tr('لا يُعرف سعر إحدى العملتين، اكتبه من القائمة في الأسفل') : '${money(v)} $_from = ${_plain(out)} $_to',
+                      out == null ? tr('لا يُعرف سعر إحدى العملتين، اكتبه من القائمة في الأسفل') : '${money(v)} ${curName(_from)} = ${_plain(out)} ${curName(_to)}',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: out == null ? 14 : 19, fontWeight: FontWeight.w800),
                     ),

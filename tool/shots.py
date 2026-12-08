@@ -26,6 +26,9 @@ def main():
         for lang in LANGS:
             os.makedirs(f'assets/shots/{lang}', exist_ok=True)
             for shot in SHOTS:
+                # the line written as one speaks is understood in Arabic and English; the others show the English picture
+                if shot == 'quick' and lang not in ('ar', 'en'):
+                    continue
                 ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale=lang)
                 page = ctx.new_page()
                 page.goto(f'http://127.0.0.1:{PORT}/smart-ledger/?shot={shot}&lang={lang}', wait_until='networkidle')
