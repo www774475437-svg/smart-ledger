@@ -636,7 +636,7 @@ class _QuickSheetState extends State<_QuickSheet> {
   @override
   void dispose() {
     Voice.I.stop();
-    if (Whisper.I.recording) Whisper.I.stopAndWrite('base').catchError((_) => '');
+    if (Whisper.I.recording) Whisper.I.stopAndWrite('small').catchError((_) => '');
     _t.dispose();
     super.dispose();
   }

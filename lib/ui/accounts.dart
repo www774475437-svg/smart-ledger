@@ -191,7 +191,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           width: 92,
           height: 92,
           decoration: BoxDecoration(shape: BoxShape.circle, color: kGold.withValues(alpha: 0.14)),
-          child: Icon(searched ? Icons.search_off_rounded : Icons.menu_book_rounded, size: 46, color: toneOf(context)),
+          child: Center(child: searched ? Icon(Icons.search_off_rounded, size: 46, color: toneOf(context)) : BooksIcon(size: 52, color: toneOf(context))),
         ),
         SizedBox(height: 16),
         Text(searched ? tr('لا يوجد حساب بهذا الاسم') : (_archived ? tr('لا توجد حسابات مغلقة') : tr('دفترك فارغ')),

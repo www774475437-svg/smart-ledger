@@ -90,7 +90,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           child: Column(children: [
             // the language on one side, where he is on the other
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 18, 0),
+              padding: EdgeInsets.fromLTRB(10, 6, widget.first ? 18 : 8, 0),
               child: Row(children: [
                 Builder(
                   builder: (bc) => TextButton.icon(
@@ -107,6 +107,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 ),
                 const Spacer(),
                 Text('${_i + 1} / ${pages.length}', style: TextStyle(color: muted, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                // from the settings he may leave at any page; the first time he goes through to the end
+                if (!widget.first && !last) ...[
+                  const SizedBox(width: 6),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(tr('تخطّي'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ],
               ]),
             ),
             Expanded(

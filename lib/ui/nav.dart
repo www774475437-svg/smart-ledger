@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/tr.dart';
 import 'kit.dart';
+import 'nav_icons.dart';
 
 /// The main bar of the app: a see-through floating pill like the one of «تبيان القرآن».
 /// A drop of glass follows the finger along it; when the page is scrolled down it folds into
@@ -41,6 +42,13 @@ class _NavBarState extends State<NavBar> {
   int? _drag;
   double _dx = 0, _w = 60;
   bool _touch = false;
+  int _gen = 0; // counts the times a section was opened, so its mark moves
+
+  @override
+  void didUpdateWidget(NavBar o) {
+    super.didUpdateWidget(o);
+    if (o.selected != widget.selected) _gen++;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +93,7 @@ class _NavBarState extends State<NavBar> {
           onTap: () {
             HapticFeedback.selectionClick();
             setState(() {
+              if (i == cur) _gen++;
               _touch = false;
               _drag = i;
               _dx = (i + 0.5) * _w;
@@ -100,7 +109,7 @@ class _NavBarState extends State<NavBar> {
               duration: const Duration(milliseconds: 180),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Stack(clipBehavior: Clip.none, children: [
-                  Icon(items[i].$1, size: 27, color: on ? tone : idle),
+                  NavGlyph(kind: i, size: 27, color: on ? tone : idle, bump: i == cur ? _gen + 1 : 0),
                   if (i == 2 && widget.badge > 0)
                     PositionedDirectional(
                       top: -4,
@@ -210,7 +219,7 @@ class _NavBarState extends State<NavBar> {
             InkWell(
               customBorder: const CircleBorder(),
               onTap: widget.onExpand,
-              child: SizedBox(width: 56, height: 56, child: Icon(items[cur].$1, size: 26, color: tone)),
+              child: SizedBox(width: 56, height: 56, child: Center(child: NavGlyph(kind: cur, size: 26, color: tone))),
             ),
             28,
           ),

@@ -31,12 +31,6 @@ Future<bool> askVoiceMode(BuildContext c) async {
             onTap: () => Navigator.pop(ctx, 'small'),
           ),
           GroupTile(
-            icon: CupertinoIcons.waveform_path,
-            title: tr('النسخة الخفيفة ({0} ميغا)', [Whisper.sizeMb['base']]),
-            subtitle: tr('أصغر وأسرع على الجوالات القديمة، وأضعف قليلًا'),
-            onTap: () => Navigator.pop(ctx, 'base'),
-          ),
-          GroupTile(
             icon: CupertinoIcons.mic,
             title: tr('صوت الجوال يكفي'),
             subtitle: tr('سريع ولا يحتاج تنزيلًا، ويحتاج إنترنت في بعض الجوالات'),

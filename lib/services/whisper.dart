@@ -31,13 +31,8 @@ class Whisper {
       'decoder.int8.onnx': ['$_hf/sherpa-onnx-whisper-small/resolve/main/small-decoder.int8.onnx', 240000000],
       'tokens.txt': ['$_hf/sherpa-onnx-whisper-small/resolve/main/small-tokens.txt', 500000],
     },
-    'base': {
-      'encoder.int8.onnx': ['$_hf/sherpa-onnx-whisper-base/resolve/main/base-encoder.int8.onnx', 20000000],
-      'decoder.int8.onnx': ['$_hf/sherpa-onnx-whisper-base/resolve/main/base-decoder.int8.onnx', 100000000],
-      'tokens.txt': ['$_hf/sherpa-onnx-whisper-base/resolve/main/base-tokens.txt', 500000],
-    },
   };
-  static const sizeMb = {'small': 375, 'base': 160};
+  static const sizeMb = {'small': 375};
 
   static bool get supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
@@ -49,7 +44,7 @@ class Whisper {
 
   /// The model he downloaded, if any (the strong one first).
   Future<String?> installedKind() async {
-    for (final k in ['small', 'base']) {
+    for (final k in ['small']) {
       if (await installed(k)) return k;
     }
     return null;
