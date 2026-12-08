@@ -15,6 +15,7 @@ import 'ui/rates_screen.dart';
 import 'ui/reminders.dart';
 import 'ui/reports.dart';
 import 'ui/settings.dart';
+import 'ui/sign_in.dart';
 import 'ui/statement.dart';
 import 'ui/welcome.dart';
 
@@ -76,7 +77,7 @@ class LedgerApp extends StatelessWidget {
           // the first open greets him; then the book (behind the lock when he set one)
           home: ListenableBuilder(
             listenable: Ledger.I,
-            builder: (_, __) => Ledger.I.welcomed ? const LockGate(child: RootNav()) : const WelcomeScreen(first: true),
+            builder: (_, __) => Ledger.I.welcomed ? (kShot != null ? const LockGate(child: RootNav()) : const AccountGate(child: LockGate(child: RootNav()))) : const WelcomeScreen(first: true),
           ),
         );
       },

@@ -1,0 +1,8 @@
+Firebase project: smart-ledger-2635a (number 99904779770), created 2026-12-08. Free plan. Analytics off.
+Auth: Google + Apple enabled. Firestore (default), nam5, production rules.
+apiKey: AIzaSyDPCNezAS0-lniQvxzYbSphMKDwQ1wn7aY
+web appId: 1:99904779770:web:f6bf4e2e1fe9a214be6043  authDomain smart-ledger-2635a.firebaseapp.com  bucket smart-ledger-2635a.firebasestorage.app
+ios appId: 1:99904779770:ios:f3f84d6ee1a6f032be6043  bundle com.abualathari.smartLedger  (App Store id 6844375966)
+android appId: 1:99904779770:android:11f93db033123759be6043  package com.abualathari.smart_ledger
+ios OAuth client: 99904779770-ne47kim2l8hklo3f4v2l0p5enejf7fvi.apps.googleusercontent.com
+web OAuth client: 99904779770-6gn7ot57ev0j4l4dhd4migj5djlm31ca.apps.googleusercontent.com

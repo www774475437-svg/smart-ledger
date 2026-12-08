@@ -22,7 +22,19 @@ d['NSFaceIDUsageDescription'] = 'يُستخدم بصمة الوجه لقفل د�
 d['LSApplicationQueriesSchemes'] = ['whatsapp', 'tel', 'sms', 'https']
 d['UISupportsDocumentBrowser'] = False
 d['LSSupportsOpeningDocumentsInPlace'] = False
+# Google sign-in: the app's own client, and the address Google returns to
+IOS_CLIENT = '99904779770-ne47kim2l8hklo3f4v2l0p5enejf7fvi'
+d['GIDClientID'] = IOS_CLIENT + '.apps.googleusercontent.com'
+d['CFBundleURLTypes'] = [{'CFBundleTypeRole': 'Editor', 'CFBundleURLSchemes': ['com.googleusercontent.apps.' + IOS_CLIENT]}]
 p.write_bytes(plistlib.dumps(d))
+
+# Sign in with Apple
+(ios / 'Runner/Runner.entitlements').write_text('''<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>com.apple.developer.applesignin</key><array><string>Default</string></array>
+</dict></plist>
+''')
 
 pod = ios / 'Podfile'
 if pod.exists():
@@ -34,8 +46,14 @@ s = pbx.read_text()
 s = re.sub(r'IPHONEOS_DEPLOYMENT_TARGET = [\d.]+;', 'IPHONEOS_DEPLOYMENT_TARGET = 15.0;', s)
 s = s.replace('PRODUCT_BUNDLE_IDENTIFIER = com.abualathari.smartLedger;', 'PRODUCT_BUNDLE_IDENTIFIER = %s;' % BID)
 team = os.environ.get('APPLE_TEAM_ID', '')
+extra = '\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;'
 if team:
-    s = s.replace('PRODUCT_BUNDLE_IDENTIFIER = %s;' % BID, 'PRODUCT_BUNDLE_IDENTIFIER = %s;\n\t\t\t\tDEVELOPMENT_TEAM = %s;' % (BID, team))
+    extra += '\n\t\t\t\tDEVELOPMENT_TEAM = %s;' % team
+# signed while it is built (so the Apple sign-in right is inside), when the profile was fetched first
+prof = os.environ.get('PROFILE_NAME', '')
+if team and prof and os.environ.get('SIGN_IN_BUILD') == '1':
+    extra += '\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "%s";' % prof
+s = s.replace('PRODUCT_BUNDLE_IDENTIFIER = %s;' % BID, 'PRODUCT_BUNDLE_IDENTIFIER = %s;%s' % (BID, extra))
 s = re.sub(r'TARGETED_DEVICE_FAMILY = "[\d,]+";', 'TARGETED_DEVICE_FAMILY = "1";', s)
 pbx.write_text(s)
 fw = ios / 'Flutter/AppFrameworkInfo.plist'

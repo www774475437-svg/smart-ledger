@@ -55,6 +55,9 @@ jobs:
           pip install pillow --break-system-packages -q || pip install pillow -q
           KEY_PATH=$HOME/.ledger-key/release.jks KEY_PASS=$(cat ~/.ledger-key/pass) python3 tool/patch_android.py
 
+      - name: Fingerprint of the signing key (for Google sign-in in Firebase)
+        run: keytool -list -v -keystore ~/.ledger-key/release.jks -storepass "$(cat ~/.ledger-key/pass)" -alias ledger | grep -E 'SHA1|SHA256' || true
+
       - run: flutter pub get
 
       - name: Check the code
