@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,8 +19,9 @@ class Plus extends ChangeNotifier {
 
   static const monthly = 'ledger.plus.monthly';
   static const yearly = 'ledger.plus.yearly';
-  static const freePeople = 100;
-  static const freeLines = 350;
+  /// The free limits; the developer can change them from his panel (kept in Firebase «meta/config»).
+  static int freePeople = 100;
+  static int freeLines = 350;
 
   static const privacyUrl = 'https://www774475437-svg.github.io/smart-ledger/privacy.html';
   static const termsUrl = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
@@ -55,6 +58,8 @@ class Plus extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     final u = p.getInt('plus_until');
     if (u != null) _until = DateTime.fromMillisecondsSinceEpoch(u);
+    freePeople = p.getInt('plus_fp') ?? freePeople;
+    freeLines = p.getInt('plus_fl') ?? freeLines;
     final have = Ledger.I.entries.length;
     written = p.getInt('plus_written') ?? have;
     if (written < have) written = have;
@@ -78,8 +83,56 @@ class Plus extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Kept for the account: called when he signs in.
-  Future<void> refresh() async => notifyListeners();
+  /// Called when he signs in: the developer's limits, and his own numbers sent for the developer's count.
+  Future<void> refresh() async {
+    try {
+      final db = FirebaseFirestore.instance;
+      final c = await db.collection('meta').doc('config').get();
+      final m = c.data();
+      if (m != null) {
+        freePeople = (m['freePeople'] as num?)?.toInt() ?? freePeople;
+        freeLines = (m['freeLines'] as num?)?.toInt() ?? freeLines;
+        final p = await SharedPreferences.getInstance();
+        await p.setInt('plus_fp', freePeople);
+        await p.setInt('plus_fl', freeLines);
+      }
+    } catch (_) {}
+    notifyListeners();
+    await report();
+  }
+
+  String _sent = '';
+
+  /// His numbers kept with his record (lines, people, subscribed), so the developer can count them.
+  Future<void> report() async {
+    try {
+      final u = FirebaseAuth.instance.currentUser;
+      if (u == null) return;
+      final now = '$written|$people|$subscribed';
+      if (now == _sent) return;
+      await FirebaseFirestore.instance.collection('users').doc(u.uid).update({
+        'w': written,
+        'p': people,
+        'sub': subscribed,
+        if (_until != null) 'subUntil': Timestamp.fromDate(_until!),
+        'seen': FieldValue.serverTimestamp(),
+      });
+      _sent = now;
+    } catch (_) {}
+  }
+
+  /// The developer changes the free limits for everyone.
+  Future<bool> setLimits(int people, int lines) async {
+    try {
+      await FirebaseFirestore.instance.collection('meta').doc('config').set({'freePeople': people, 'freeLines': lines}, SetOptions(merge: true));
+      freePeople = people;
+      freeLines = lines;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// One more line written (the book tells of each).
   Future<void> wrote() async {
@@ -87,6 +140,8 @@ class Plus extends ChangeNotifier {
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     await p.setInt('plus_written', written);
+    // sent now and then, and at the edge of the free lines
+    if (written % 10 == 0 || written == freeLines) unawaited(report());
   }
 
   Future<void> _onPurchases(List<PurchaseDetails> list) async {
@@ -115,6 +170,7 @@ class Plus extends ChangeNotifier {
     }
     busy = false;
     notifyListeners();
+    unawaited(report());
   }
 
   Future<void> buy(String id) async {

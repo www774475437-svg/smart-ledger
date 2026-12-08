@@ -11,6 +11,7 @@ import '../services/rates.dart';
 import 'kit.dart';
 import 'sign_in.dart';
 import 'plus_screen.dart';
+import 'dev_panel.dart';
 import 'lock.dart';
 import 'rates_screen.dart';
 import 'statement.dart';
@@ -291,7 +292,7 @@ class SettingsScreen extends StatelessWidget {
                 ]),
                 GroupCard(title: tr('عن التطبيق'), children: [
                   GroupTile(icon: CupertinoIcons.book, title: tr('شرح التطبيق'), onTap: () => showWelcome(context)),
-                  GroupTile(icon: CupertinoIcons.info, title: tr('الإصدار'), trailing: Text('1.0.$kVersion', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700))),
+                  GroupTile(icon: CupertinoIcons.info, title: tr('الإصدار'), onTap: () => versionTapped(context), trailing: Text('1.0.$kVersion', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700))),
                 ]),
                 // the developer's name, small, under the version
                 Padding(
