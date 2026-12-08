@@ -69,11 +69,18 @@ jobs:
       - name: Name the APK
         run: cp build/app/outputs/flutter-apk/app-release.apk smart-ledger-1.0.${{ github.run_number }}.apk
 
+      - name: Build the bundle for Google Play
+        run: |
+          flutter build appbundle --release --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }} --dart-define=BUILD=${{ github.run_number }}
+          cp build/app/outputs/bundle/release/app-release.aab smart-ledger-1.0.${{ github.run_number }}.aab
+
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: دفتر الحسابات الذكي 1.0.${{ github.run_number }}
-          files: smart-ledger-*.apk
+          files: |
+            smart-ledger-*.apk
+            smart-ledger-*.aab
           make_latest: true
 
   web:
