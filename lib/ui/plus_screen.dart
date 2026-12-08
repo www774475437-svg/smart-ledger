@@ -90,7 +90,6 @@ class _PlusScreenState extends State<PlusScreen> {
                   GroupCard(title: tr('ميزات العضوية'), children: [
                     _Feature(CupertinoIcons.infinite, tr('قيود بلا حدّ'), tr('اكتب ما شئت من القيود، بلا عدّ ولا انتظار.')),
                     _Feature(CupertinoIcons.person_3_fill, tr('أشخاص بلا حدّ'), tr('أضف كل من تتعامل معهم، زبائن ومورّدين وأهلًا.')),
-                    _Feature(CupertinoIcons.person_2_fill, tr('الحساب المشترك والمراسلات'), tr('حين تُضاف: يرى صاحبك حسابكما ويؤكّد القيود.')),
                     _Feature(CupertinoIcons.waveform, tr('التعرّف القوي على صوتك'), tr('اكتب قيودك بصوتك، ولو بلهجتك، وبلا إنترنت.')),
                     _Feature(CupertinoIcons.doc_richtext, tr('كشوف وتقارير بلا حدّ'), tr('PDF وإكسل لكل حساب ولكل مجموعة وللدفتر كله.')),
                     _Feature(CupertinoIcons.heart_fill, tr('تدعم تطوير الدفتر'), tr('وبعضويتك يستمرّ العمل ويصلك كل جديد.')),
