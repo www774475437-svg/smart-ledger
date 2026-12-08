@@ -549,12 +549,16 @@ class Ledger extends ChangeNotifier {
     _changed();
   }
 
+  /// Told of every new line (the count of the free lines listens here).
+  static void Function()? onWrite;
+
   Entry addEntry({required String acc, required double amount, required int dir, required String cur, String note = '', int? date, String? photo, String? link}) {
     final now = DateTime.now().millisecondsSinceEpoch;
     final e = Entry(id: newId(), acc: acc, amount: amount, dir: dir, cur: cur, note: note.trim(), date: date ?? now, photo: photo, link: link, created: now);
     entries.add(e);
     if (!currencies.contains(cur)) currencies.add(cur);
     _changed();
+    onWrite?.call();
     return e;
   }
 

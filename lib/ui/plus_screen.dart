@@ -7,6 +7,14 @@ import '../l10n/tr.dart';
 import '../services/plus.dart';
 import 'kit.dart';
 
+/// Before a new line: true when he may write it; otherwise the subscription page opens.
+Future<bool> mayWrite(BuildContext c) async {
+  final p = Plus.I;
+  if (p.canWrite) return true;
+  await showPlus(c);
+  return p.canWrite;
+}
+
 /// Before a new person: true when he may add one; otherwise the subscription page opens.
 Future<bool> mayAddPerson(BuildContext c) async {
   final p = Plus.I;
@@ -56,14 +64,14 @@ class _PlusScreenState extends State<PlusScreen> {
               const SizedBox(height: 8),
               Text(
                 p.inFree
-                    ? tr('دفترك مجاني حتى {0} شخصًا، وبقي لك {1}. اشترك متى شئت لتضيف من تشاء بلا حدّ.', [Plus.freePeople, p.freeLeft])
-                    : tr('بلغت {0} شخصًا، وهو حدّ الدفتر المجاني. اشترك لتضيف أشخاصًا جددًا، وتبقى حساباتك كلها تكتب فيها كما كنت.', [Plus.freePeople]),
+                    ? tr('دفترك مجاني حتى {0} شخصًا و{1} قيدًا. بقي لك {2} قيدًا. اشترك متى شئت لتكتب بلا حدّ.', [Plus.freePeople, Plus.freeLines, p.linesLeft])
+                    : tr('انتهى الدفتر المجاني ({0} شخصًا و{1} قيدًا). اشترك لتكمل، وقيودك السابقة باقية لك تقرؤها وترسلها.', [Plus.freePeople, Plus.freeLines]),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14.5, height: 1.7, color: muted, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 18),
               GroupCard(children: [
-                _Line(CupertinoIcons.infinite, tr('أشخاص بلا حدّ')),
+                _Line(CupertinoIcons.infinite, tr('قيود وأشخاص بلا حدّ')),
                 _Line(CupertinoIcons.person_2_fill, tr('الحساب المشترك والمراسلات حين تُضاف')),
                 _Line(CupertinoIcons.waveform, tr('التعرّف القوي على صوتك')),
                 _Line(CupertinoIcons.heart_fill, tr('وتدعم تطوير الدفتر')),
@@ -198,7 +206,7 @@ class PlusCard extends StatelessWidget {
         final p = Plus.I;
         final sub = p.subscribed
             ? tr('مشترك، شكرًا لك')
-            : (p.inFree ? tr('مجاني: {0} من {1} شخصًا', [p.people, Plus.freePeople]) : tr('بلغت حدّ الدفتر المجاني'));
+            : (p.inFree ? tr('مجاني: {0} من {1} قيدًا، و{2} من {3} شخصًا', [p.written, Plus.freeLines, p.people, Plus.freePeople]) : tr('بلغت حدّ الدفتر المجاني'));
         return GroupCard(title: tr('الاشتراك'), children: [
           GroupTile(icon: CupertinoIcons.checkmark_seal_fill, color: kGoldDeep, title: tr('اشتراك الدفتر'), subtitle: sub, onTap: () => showPlus(context)),
         ]);

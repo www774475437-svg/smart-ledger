@@ -7,9 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/ledger.dart';
 
-/// «الاشتراك»: the book is free in full for up to 100 people (accounts); a new person beyond them
-/// needs the subscription ($2 a month or $12 a year). Writing in the accounts he has is never locked,
-/// and everything he wrote stays his to read, send and export.
+/// «الاشتراك»: the book is free for up to 100 people (accounts) and 350 lines written in all; past
+/// either, the subscription is needed to go on ($2 a month or $12 a year). Changing or deleting old
+/// lines is never locked, and everything he wrote stays his to read, send and export. The lines are
+/// counted as written, so deleting some does not give them back.
 class Plus extends ChangeNotifier {
   Plus._();
   static final Plus I = Plus._();
@@ -17,6 +18,7 @@ class Plus extends ChangeNotifier {
   static const monthly = 'ledger.plus.monthly';
   static const yearly = 'ledger.plus.yearly';
   static const freePeople = 100;
+  static const freeLines = 350;
 
   static const privacyUrl = 'https://www774475437-svg.github.io/smart-ledger/privacy.html';
   static const termsUrl = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
@@ -31,14 +33,21 @@ class Plus extends ChangeNotifier {
   StreamSubscription<List<PurchaseDetails>>? _sub;
   bool _started = false;
 
+  int written = 0; // lines written, all told
   int get people => Ledger.I.accounts.length;
-  bool get inFree => people < freePeople;
-  int get freeLeft => inFree ? freePeople - people : 0;
+  bool get peopleFree => people < freePeople;
+  bool get linesFree => written < freeLines;
+  bool get inFree => peopleFree && linesFree;
+  int get linesLeft => linesFree ? freeLines - written : 0;
+  int get peopleLeft => peopleFree ? freePeople - people : 0;
+  bool get _open => !sold || subscribed || !storeReady || products.isEmpty;
   bool get subscribed => _until != null && DateTime.now().isBefore(_until!);
   DateTime? get paidUntil => _until;
 
-  /// May he add one more person? When the store cannot sell (no connection, products not ready), nothing is locked.
-  bool get canAdd => !sold || inFree || subscribed || !storeReady || products.isEmpty;
+  /// May he add one more person / write one more line? When the store cannot sell (no connection,
+  /// products not ready), nothing is locked.
+  bool get canAdd => _open || peopleFree;
+  bool get canWrite => _open || linesFree;
 
   Future<void> init() async {
     if (_started) return;
@@ -46,6 +55,10 @@ class Plus extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     final u = p.getInt('plus_until');
     if (u != null) _until = DateTime.fromMillisecondsSinceEpoch(u);
+    final have = Ledger.I.entries.length;
+    written = p.getInt('plus_written') ?? have;
+    if (written < have) written = have;
+    await p.setInt('plus_written', written);
     notifyListeners();
     Ledger.I.addListener(notifyListeners);
     if (!sold) return;
@@ -67,6 +80,14 @@ class Plus extends ChangeNotifier {
 
   /// Kept for the account: called when he signs in.
   Future<void> refresh() async => notifyListeners();
+
+  /// One more line written (the book tells of each).
+  Future<void> wrote() async {
+    written++;
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setInt('plus_written', written);
+  }
 
   Future<void> _onPurchases(List<PurchaseDetails> list) async {
     for (final pd in list) {

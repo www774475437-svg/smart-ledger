@@ -37,7 +37,8 @@ Future<void> main() async {
     Ledger.I.showIn = 'دولار';
   }
   if (kShot == null) {
-    // the free people and the subscription
+    // the free people and lines, and the subscription
+    Ledger.onWrite = () => Plus.I.wrote();
     Plus.I.init();
   }
   runApp(const LedgerApp());

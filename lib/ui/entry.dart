@@ -18,8 +18,12 @@ import 'statement.dart';
 import 'voice_setup.dart';
 
 /// Opens the page that writes a line (or changes one).
-Future<void> openEntry(BuildContext c, {Account? acc, Entry? edit, int? dir, Understood? from}) =>
-    Navigator.of(c).push(MaterialPageRoute(builder: (_) => EntryScreen(acc: acc, edit: edit, dir: dir, from: from)));
+Future<void> openEntry(BuildContext c, {Account? acc, Entry? edit, int? dir, Understood? from}) async {
+  // a new line needs the subscription once the free ones are used; changing an old one never does
+  if (edit == null && !await mayWrite(c)) return;
+  if (!c.mounted) return;
+  await Navigator.of(c).push(MaterialPageRoute(builder: (_) => EntryScreen(acc: acc, edit: edit, dir: dir, from: from)));
+}
 
 /// Picks one of his accounts from a list with a search box.
 Future<Account?> pickAccount(BuildContext c, {String? except, String? title}) {
@@ -604,6 +608,8 @@ void showPhoto(BuildContext c, Uint8List bytes) {
 
 /// A box where he writes the line as he would say it: «عند ناصر 50 دولار حق الباقة».
 Future<void> openQuick(BuildContext c, {bool replace = false, String? text}) async {
+  if (!await mayWrite(c)) return;
+  if (!c.mounted) return;
   final r = await showModalBottomSheet<Understood>(
     context: c,
     isScrollControlled: true,
