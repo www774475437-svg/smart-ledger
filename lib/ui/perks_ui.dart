@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 
 import '../data/ledger.dart';
 import '../l10n/tr.dart';
@@ -814,6 +815,10 @@ class AutoSendScreen extends StatelessWidget {
                   tr('يرسل الدفتر لزبونك رسالة عند كل قيد جديد، أو تذكيرًا إذا تأخر، من جوالك نفسه فلا تدفع شيئًا. تختار لكل زبون من صفحته: رقمه، وواتساب أو رسالة نصية، ومتى يُرسل.'),
                   style: TextStyle(color: muted, fontWeight: FontWeight.w600, height: 1.7, fontSize: 13.5)),
             ),
+            if (Sender.iPhone && !s.shortcutReady)
+              GroupCard(children: [
+                GuideVideo(asset: 'assets/videos/auto_send.mp4', title: tr('شاهد كيف يعمل'), subtitle: tr('فيديو قصير: رقم الزبون، ثم القيد، ثم تصله الرسالة وحدها')),
+              ]),
             if (Sender.iPhone)
               GroupCard(title: tr('١. اختصار الآيفون (مرة واحدة)'), children: [
                 Padding(
@@ -896,14 +901,22 @@ class AutoSendScreen extends StatelessWidget {
                   ]),
                 ),
               ]),
-            if (Sender.iPhone)
+            // shown once the shortcut works
+            if (Sender.iPhone && s.shortcutReady)
               GroupCard(title: tr('٢. الإرسال كل يوم والدفتر مغلق (مرة واحدة)'), children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
                   child: Text(
-                      tr('هذه خطوة اختيارية، وننصح بها. يرسل الآيفون كل يوم في ساعة تختارها تذكيرات من حان موعدهم بالرسائل النصية، كل 5 أيام أو كل شهر كما حددت في صفحة كل زبون، دون أن تفتح الدفتر.\n\nبدونها لا تُرسل التذكيرات إلا حين تفتح الدفتر، فقد يتأخر بعضها. ومعها لا يضيع تذكير: إن كان الجوال مطفأً في موعده أُرسل في أول مرة تعمل فيها الأتمتة بعد ذلك، ولا يُرسل شيء مرتين، ولا يظهر أمامك شيء.'),
+                      tr('هذه خطوة اختيارية، وننصح بها. يرسل الآيفون كل يوم في ساعة تختارها تذكيرات من حان موعدهم بالرسائل النصية، كل 5 أيام أو كل شهر كما حددت في صفحة كل زبون، دون أن تفتح الدفتر.'),
                       style: const TextStyle(height: 1.7, fontWeight: FontWeight.w600, fontSize: 13.5)),
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                  child: Text(
+                      tr('بدونها لا تُرسل التذكيرات إلا حين تفتح الدفتر، وإن كان الجوال مطفأً في موعدها فقد تتأخر بعض التنبيهات أو تفوتك. ومعها لا يضيع تذكير: يُرسل في أول مرة تعمل فيها الأتمتة، ولا يُرسل شيء مرتين، ولا يظهر أمامك شيء.'),
+                      style: const TextStyle(height: 1.7, fontWeight: FontWeight.w800, fontSize: 13.5, color: kRed)),
+                ),
+                GuideVideo(asset: 'assets/videos/automation.mp4', title: tr('شاهد الخطوات بالفيديو'), subtitle: tr('أقل من 40 ثانية')),
                 Theme(
                   data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                   child: ExpansionTile(
@@ -1143,5 +1156,75 @@ class DueSendsCard extends StatelessWidget {
               ),
           ]);
         },
+      );
+}
+
+/// A short film that shows the way (made for the iPhone), played in a sheet.
+class GuideVideo extends StatelessWidget {
+  final String asset, title, subtitle;
+  const GuideVideo({super.key, required this.asset, required this.title, required this.subtitle});
+  @override
+  Widget build(BuildContext context) => GroupTile(
+        icon: CupertinoIcons.play_rectangle_fill,
+        color: const Color(0xFFB8892C),
+        title: title,
+        subtitle: subtitle,
+        onTap: () => showDialog(context: context, builder: (_) => _VideoSheet(asset)),
+      );
+}
+
+class _VideoSheet extends StatefulWidget {
+  final String asset;
+  const _VideoSheet(this.asset);
+  @override
+  State<_VideoSheet> createState() => _VideoSheetState();
+}
+
+class _VideoSheetState extends State<_VideoSheet> {
+  late final VideoPlayerController _c = VideoPlayerController.asset(widget.asset);
+  @override
+  void initState() {
+    super.initState();
+    _c.initialize().then((_) {
+      if (!mounted) return;
+      setState(() {});
+      _c.play();
+    });
+    _c.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 28),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(children: [
+          GestureDetector(
+            onTap: () => _c.value.isPlaying ? _c.pause() : _c.play(),
+            child: _c.value.isInitialized
+                ? AspectRatio(aspectRatio: _c.value.aspectRatio, child: VideoPlayer(_c))
+                : const AspectRatio(aspectRatio: 9 / 16, child: Center(child: CircularProgressIndicator())),
+          ),
+          if (_c.value.isInitialized && !_c.value.isPlaying)
+            Positioned.fill(
+              child: IgnorePointer(child: Center(child: Icon(CupertinoIcons.play_circle_fill, size: 76, color: Colors.white.withValues(alpha: 0.9)))),
+            ),
+          Positioned(
+            top: 8,
+            left: 8,
+            child: IconButton(icon: const Icon(CupertinoIcons.xmark_circle_fill, color: Colors.white70, size: 30), onPressed: () => Navigator.pop(context)),
+          ),
+          if (_c.value.isInitialized)
+            Positioned(left: 0, right: 0, bottom: 0, child: VideoProgressIndicator(_c, allowScrubbing: true, colors: const VideoProgressColors(playedColor: Color(0xFFF0CF78)))),
+        ]),
       );
 }
