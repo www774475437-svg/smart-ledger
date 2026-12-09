@@ -866,8 +866,14 @@ class AutoSendScreen extends StatelessWidget {
                         height: 48,
                         onTap: () async {
                           if (!await needMember(context) || !context.mounted) return;
-                          final n = await askText(context, tr('رقم جوالك'), hint: tr('مثل: 0123456789+'), type: TextInputType.phone);
-                          if (n == null || n.trim().isEmpty) return;
+                          // his number is asked the first time only
+                          var n = s.testPhone;
+                          if (n.isEmpty) {
+                            final got = await askText(context, tr('رقم جوالك'), hint: tr('مثل: 0123456789+'), type: TextInputType.phone);
+                            if (got == null || got.trim().isEmpty) return;
+                            n = got.trim();
+                            await s.keepTestPhone(n);
+                          }
                           final ok = await s.viaShortcut([(n, tr('تجربة من دفتر الحسابات: وصلت الرسالة.'))]);
                           if (!ok && context.mounted) toast(context, tr('تعذّر فتح الاختصارات'), bad: true);
                         },
@@ -889,6 +895,48 @@ class AutoSendScreen extends StatelessWidget {
                     ),
                   ]),
                 ),
+              ]),
+            if (Sender.iPhone)
+              GroupCard(title: tr('الإرسال كل يوم والدفتر مغلق (مرة واحدة)'), children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+                  child: Text(
+                      tr('يرسل الآيفون كل يوم في ساعة تختارها تذكيرات من حان موعدهم بالرسائل النصية، كل 5 أيام أو كل شهر كما حددت في صفحة كل زبون، دون أن تفتح الدفتر.'),
+                      style: const TextStyle(height: 1.7, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                ),
+                Theme(
+                  data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    title: Text(tr('خطوات الأتمتة'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    children: [
+                      for (final (i, t) in [
+                        tr('افتح «الاختصارات» واضغط «الأتمتة» في الأسفل، ثم ＋.'),
+                        tr('اختر «الوقت من اليوم»، مثل 9:00 صباحًا و«يوميًا»، واختر «تشغيل فورًا»، ثم «التالي».'),
+                        tr('اضغط «أتمتة فارغة جديدة»، وابحث عن «دفتر الحسابات»، واختر «الرسائل المستحقة اليوم».'),
+                        tr('ابحث عن «تشغيل الاختصار» وأضفه تحته، واختر فيه اختصار «{0}»، واجعل المُدخل «الرسائل المستحقة اليوم».', [Sender.shortcutName]),
+                        tr('اضغط «تم». يرسل كل يوم وحده، ولا يرسل شيئًا إن لم يحن موعد أحد.'),
+                      ].indexed)
+                        ListTile(
+                          dense: true,
+                          leading: CircleAvatar(radius: 13, backgroundColor: kGold.withValues(alpha: 0.18), child: Text('${i + 1}', style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w800, fontSize: 12.5))),
+                          title: Text(t, style: const TextStyle(fontSize: 13.5, height: 1.6, fontWeight: FontWeight.w600)),
+                        ),
+                    ],
+                  ),
+                ),
+                if (s.testPhone.isNotEmpty)
+                  GroupTile(
+                    icon: CupertinoIcons.phone,
+                    title: tr('رقمك للتجربة'),
+                    subtitle: s.testPhone,
+                    onTap: () async {
+                      final n = await askText(context, tr('رقم جوالك'), hint: tr('مثل: 0123456789+'), type: TextInputType.phone, initial: s.testPhone);
+                      if (n != null && n.trim().isNotEmpty) {
+                        await s.keepTestPhone(n);
+                        s.save();
+                      }
+                    },
+                  ),
               ]),
             GroupCard(title: tr('الرسائل'), children: [
               GroupTile(
@@ -949,7 +997,7 @@ class AutoSendScreen extends StatelessWidget {
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(controller: c, maxLines: 6, minLines: 4),
           const SizedBox(height: 8),
-          Text(tr('يُستبدل: {الاسم} {القيد} {الرصيد} {المحل}'), style: TextStyle(fontSize: 12, color: mutedOf(dc))),
+          Text(tr('يُستبدل: {الاسم} {القيد} {الرصيد} {القيود} {المحل}'), style: TextStyle(fontSize: 12, color: mutedOf(dc))),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dc, ''), child: Text(tr('الأصلية'))),

@@ -31,7 +31,10 @@ class Sender extends ChangeNotifier {
   bool _loaded = false;
 
   static String get defaultLine => tr('السلام عليكم {الاسم}\nقيد جديد: {القيد}\nالرصيد الآن: {الرصيد}\n{المحل}');
-  static String get defaultRemind => tr('السلام عليكم {الاسم}، أرجو أن تكون بخير.\nتذكير لطيف بالحساب الذي بيننا: الباقي عندك {الرصيد}.\nوجزاك الله خيرًا.\n{المحل}');
+  static String get defaultRemind => tr('السلام عليكم {الاسم}، أرجو أن تكون بخير.\nتذكير لطيف بالحساب الذي بيننا: الباقي عندك {الرصيد}.\n{القيود}\nوجزاك الله خيرًا.\n{المحل}');
+
+  /// His own number, for the try: asked once, then kept.
+  String testPhone = '';
 
   Future<void> load() async {
     if (_loaded) return;
@@ -42,7 +45,72 @@ class Sender extends ChangeNotifier {
     lineText = p.getString('sd_line') ?? '';
     remindText = p.getString('sd_remind') ?? '';
     _lastRun = p.getInt('sd_run') ?? 0;
+    testPhone = p.getString('sd_test') ?? '';
+    _takeSent(p);
+    Ledger.I.addListener(_soon);
+    _soon();
     notifyListeners();
+  }
+
+  Future<void> keepTestPhone(String n) async {
+    testPhone = n.trim();
+    (await SharedPreferences.getInstance()).setString('sd_test', testPhone);
+  }
+
+  /// What the iPhone's daily action sent while the book was closed: those people's last message is now.
+  void _takeSent(SharedPreferences p) {
+    try {
+      final m = jsonDecode(p.getString('sd_sent') ?? '{}') as Map;
+      if (m.isEmpty) return;
+      var changed = false;
+      m.forEach((id, at) {
+        final a = Ledger.I.account('$id');
+        final t = (at as num).toInt();
+        if (a != null && t > a.lastSent) {
+          a.lastSent = t;
+          changed = true;
+        }
+      });
+      p.remove('sd_sent');
+      if (changed) Ledger.I.touch();
+    } catch (_) {}
+  }
+
+  bool _pending = false;
+  void _soon() {
+    if (_pending) return;
+    _pending = true;
+    Future.delayed(const Duration(seconds: 2), () {
+      _pending = false;
+      queue();
+    });
+  }
+
+  /// The reminders ahead by text message, each with its day, kept where the iPhone's action
+  /// «الرسائل المستحقة اليوم» reads them, so they go out each day by themselves with the book closed.
+  Future<void> queue() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      // what the iPhone sent meanwhile comes first, so nobody is sent to twice
+      await p.reload();
+      _takeSent(p);
+      final l = Ledger.I;
+      final out = <Map<String, dynamic>>[];
+      if (Plus.I.member) {
+        for (final a in l.accounts) {
+          if (a.archived || a.autoEvery <= 0 || a.via != 'sms' || a.phone.trim().isEmpty || l.mainBalance(a).$2 <= 0) continue;
+          final from = l.lastMove(a.id) > a.lastSent ? l.lastMove(a.id) : a.lastSent;
+          out.add({
+            'id': a.id,
+            'at': from + a.autoEvery * 86400000,
+            'e': a.autoEvery,
+            'p': westDigits(a.phone).replaceAll(RegExp(r'[^0-9+]'), ''),
+            't': words(a, remind: true),
+          });
+        }
+      }
+      await p.setString('sd_queue', jsonEncode(out));
+    } catch (_) {}
   }
 
   Future<void> save() async {
@@ -77,8 +145,21 @@ class Sender extends ChangeNotifier {
         .replaceAll(tr('{الاسم}'), a.name)
         .replaceAll(tr('{القيد}'), ln)
         .replaceAll(tr('{الرصيد}'), _balance(a))
-        .replaceAll(tr('{المحل}'), _shop());
-    return t.trim();
+        .replaceAll(tr('{المحل}'), _shop())
+        .replaceAll(tr('{القيود}'), _recent(a));
+    return t.trim().replaceAll(RegExp(r'\n{3,}'), '\n\n');
+  }
+
+  /// The last lines of the account in words, so the message carries the statement itself.
+  String _recent(Account a) {
+    final all = Ledger.I.entriesOf(a.id);
+    if (all.isEmpty) return '';
+    final last = all.length > 6 ? all.sublist(all.length - 6) : all;
+    final b = StringBuffer(tr('آخر القيود:'));
+    for (final e in last) {
+      b.write('\n${dateText(DateTime.fromMillisecondsSinceEpoch(e.date))}: ${e.dir > 0 ? tr('عليك') : tr('لك')} ${money(e.amount)} ${curName(e.cur)}${e.note.isEmpty ? '' : ' (${e.note})'}');
+    }
+    return b.toString();
   }
 
   /// Sends [items] (phone, words) as text messages through the shortcut, all in one go.

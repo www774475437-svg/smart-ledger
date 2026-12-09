@@ -27,7 +27,9 @@ class Plus extends ChangeNotifier {
   static int freePeople = 100;
   static int freeLines = 350;
   /// The ready shortcut for sending by itself (an iCloud link the developer set), or ''.
-  static String shortcutUrl = '';
+  static String shortcutUrl = kShortcut;
+  /// The shortcut the developer made and shared from iCloud; the panel can put another in its place.
+  static const kShortcut = 'https://www.icloud.com/shortcuts/544e65a3f42146dfb49a06597bc835b5';
 
   /// The developer sets the shortcut's link for everyone.
   Future<bool> setShortcut(String url) async {
@@ -203,7 +205,8 @@ class Plus extends ChangeNotifier {
       final i = kv.indexOf('=');
       if (i > 0) use[kv.substring(0, i)] = int.tryParse(kv.substring(i + 1)) ?? 0;
     }
-    shortcutUrl = p.getString('plus_sc') ?? '';
+    shortcutUrl = p.getString('plus_sc') ?? kShortcut;
+    if (shortcutUrl.isEmpty) shortcutUrl = kShortcut;
     freePeople = p.getInt('plus_fp') ?? freePeople;
     freeLines = p.getInt('plus_fl') ?? freeLines;
     final have = Ledger.I.entries.length;
@@ -239,7 +242,8 @@ class Plus extends ChangeNotifier {
         freePeople = (m['freePeople'] as num?)?.toInt() ?? freePeople;
         freeLines = (m['freeLines'] as num?)?.toInt() ?? freeLines;
         final p = await SharedPreferences.getInstance();
-        shortcutUrl = '${m['shortcut'] ?? ''}'.trim();
+        final sc = '${m['shortcut'] ?? ''}'.trim();
+        shortcutUrl = sc.isEmpty ? kShortcut : sc;
         await p.setString('plus_sc', shortcutUrl);
         await p.setInt('plus_fp', freePeople);
         await p.setInt('plus_fl', freeLines);

@@ -108,6 +108,8 @@ if 'ledger/icon' not in a:
     a = a.replace(m.group(0), m.group(0) + '\n    if let r = %s.registrar(forPlugin: "IconSwitch") { IconSwitch.register(with: r) }\n    if let r = %s.registrar(forPlugin: "WatchLink") { WatchLink.register(with: r) }' % (reg, reg), 1)
     if 'import WatchConnectivity' not in a:
         a = 'import WatchConnectivity\n' + a
+    if 'import AppIntents' not in a:
+        a = 'import AppIntents\n' + a
     a += '''
 
 /// The member's choice of icon: «gold» is the app's own, the others are its alternate icons.
@@ -194,6 +196,40 @@ class WatchLink: NSObject, FlutterPlugin, WCSessionDelegate {
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
   func sessionDidBecomeInactive(_ session: WCSession) {}
   func sessionDidDeactivate(_ session: WCSession) { WCSession.default.activate() }
+}
+'''
+    a += '''
+
+/// «الرسائل المستحقة اليوم»: the reminders whose day has come, from what the book left ready
+/// («flutter.sd_queue»), as the text the shortcut «دفتر الحسابات» sends. Each one sent moves to its
+/// next day, and the book is told who was sent to («flutter.sd_sent»). Runs with the book closed.
+@available(iOS 16.0, *)
+struct DueMessages: AppIntent {
+  static var title: LocalizedStringResource = "الرسائل المستحقة اليوم"
+  static var description = IntentDescription("تذكيرات الزبائن التي حان موعدها، لترسلها باختصار «دفتر الحسابات»")
+  static var openAppWhenRun: Bool = false
+
+  func perform() async throws -> some IntentResult & ReturnsValue<String> {
+    let d = UserDefaults.standard
+    let now = Date().timeIntervalSince1970 * 1000
+    var q = (try? JSONSerialization.jsonObject(with: Data((d.string(forKey: "flutter.sd_queue") ?? "[]").utf8))) as? [[String: Any]] ?? []
+    var sent = (try? JSONSerialization.jsonObject(with: Data((d.string(forKey: "flutter.sd_sent") ?? "{}").utf8))) as? [String: Any] ?? [:]
+    var out: [[String: String]] = []
+    for i in q.indices {
+      let at = (q[i]["at"] as? NSNumber)?.doubleValue ?? 0
+      let every = max(1.0, (q[i]["e"] as? NSNumber)?.doubleValue ?? 1)
+      guard at > 0, at <= now, let p = q[i]["p"] as? String, let t = q[i]["t"] as? String, !p.isEmpty else { continue }
+      out.append(["p": p, "t": t])
+      var next = at
+      while next <= now { next += every * 86400000 }
+      q[i]["at"] = next
+      if let id = q[i]["id"] as? String { sent[id] = now }
+    }
+    if let b = try? JSONSerialization.data(withJSONObject: q) { d.set(String(decoding: b, as: UTF8.self), forKey: "flutter.sd_queue") }
+    if let b = try? JSONSerialization.data(withJSONObject: sent) { d.set(String(decoding: b, as: UTF8.self), forKey: "flutter.sd_sent") }
+    let res = (try? JSONSerialization.data(withJSONObject: ["m": out])).map { String(decoding: $0, as: UTF8.self) } ?? "{\\"m\\":[]}"
+    return .result(value: res)
+  }
 }
 '''
     ad.write_text(a)
