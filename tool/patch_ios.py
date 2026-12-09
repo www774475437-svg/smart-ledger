@@ -58,7 +58,8 @@ prof = os.environ.get('PROFILE_NAME', '')
 if team and prof and os.environ.get('SIGN_IN_BUILD') == '1':
     extra += '\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "%s";' % prof
 s = s.replace('PRODUCT_BUNDLE_IDENTIFIER = %s;' % BID, 'PRODUCT_BUNDLE_IDENTIFIER = %s;%s' % (BID, extra))
-s = re.sub(r'TARGETED_DEVICE_FAMILY = "[\d,]+";', 'TARGETED_DEVICE_FAMILY = "1";', s)
+# iPhone and iPad
+s = re.sub(r'TARGETED_DEVICE_FAMILY = "[\d,]+";', 'TARGETED_DEVICE_FAMILY = "1,2";', s)
 pbx.write_text(s)
 fw = ios / 'Flutter/AppFrameworkInfo.plist'
 if fw.exists():
@@ -104,7 +105,9 @@ a = ad.read_text()
 if 'ledger/icon' not in a:
     m = re.search(r'GeneratedPluginRegistrant\.register\(with: ([^)]+)\)', a)
     reg = m.group(1).strip()
-    a = a.replace(m.group(0), m.group(0) + '\n    if let r = %s.registrar(forPlugin: "IconSwitch") { IconSwitch.register(with: r) }' % reg, 1)
+    a = a.replace(m.group(0), m.group(0) + '\n    if let r = %s.registrar(forPlugin: "IconSwitch") { IconSwitch.register(with: r) }\n    if let r = %s.registrar(forPlugin: "WatchLink") { WatchLink.register(with: r) }' % (reg, reg), 1)
+    if 'import WatchConnectivity' not in a:
+        a = 'import WatchConnectivity\n' + a
     a += '''
 
 /// The member's choice of icon: «gold» is the app's own, the others are its alternate icons.
@@ -122,6 +125,75 @@ class IconSwitch: NSObject, FlutterPlugin {
       UIApplication.shared.setAlternateIconName(want == "gold" ? nil : "AppIcon-" + want) { e in result(e == nil) }
     }
   }
+}
+'''
+    a += '''
+
+/// The Apple Watch: the accounts go to it (the app sends them), and the lines said on the watch come
+/// to the app; when the app cannot take one now, it waits here until the app asks for it.
+class WatchLink: NSObject, FlutterPlugin, WCSessionDelegate {
+  static var me: WatchLink?
+  var ch: FlutterMethodChannel?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let w = WatchLink()
+    w.ch = FlutterMethodChannel(name: "ledger/watch", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(w, channel: w.ch!)
+    me = w
+    if WCSession.isSupported() {
+      WCSession.default.delegate = w
+      WCSession.default.activate()
+    }
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "accounts":
+      if WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired,
+         WCSession.default.isWatchAppInstalled, let m = call.arguments as? [String: Any] {
+        try? WCSession.default.updateApplicationContext(m)
+      }
+      result(nil)
+    case "waiting":
+      let l = UserDefaults.standard.stringArray(forKey: "watch_waiting") ?? []
+      UserDefaults.standard.removeObject(forKey: "watch_waiting")
+      result(l)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  func keep(_ m: [String: Any]) {
+    guard let d = try? JSONSerialization.data(withJSONObject: m), let s = String(data: d, encoding: .utf8) else { return }
+    var l = UserDefaults.standard.stringArray(forKey: "watch_waiting") ?? []
+    l.append(s)
+    UserDefaults.standard.set(l, forKey: "watch_waiting")
+  }
+
+  /// Hands one line to the app; tells back what the app answered, or keeps it for later.
+  func pass(_ m: [String: Any], _ reply: (([String: Any]) -> Void)?) {
+    DispatchQueue.main.async {
+      guard let ch = self.ch else { self.keep(m); reply?(["ok": true, "a": "queued"]); return }
+      ch.invokeMethod("line", arguments: m) { r in
+        if let d = r as? [String: Any] {
+          reply?(d)
+        } else {
+          self.keep(m)
+          reply?(["ok": true, "a": ""])
+        }
+      }
+    }
+  }
+
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+    pass(message, replyHandler)
+  }
+
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { pass(message, nil) }
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { pass(userInfo, nil) }
+  func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
+  func sessionDidBecomeInactive(_ session: WCSession) {}
+  func sessionDidDeactivate(_ session: WCSession) { WCSession.default.activate() }
 }
 '''
     ad.write_text(a)

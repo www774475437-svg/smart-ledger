@@ -23,6 +23,7 @@ import 'ui/settings.dart';
 import 'ui/sign_in.dart';
 import 'ui/statement.dart';
 import 'ui/welcome.dart';
+import 'services/watch.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,6 +49,8 @@ Future<void> main() async {
     Perks.I.load();
     Cloud.I.start();
     Sender.I.load();
+    // the Apple Watch: the accounts go to it, the lines said on it come back
+    Watch.I.start();
     Ledger.onNewLine = (e) => Sender.I.afterLine(e);
     Future.delayed(const Duration(seconds: 6), () => Sender.I.onBookOpened());
     // the day's copy in Google Drive, when he turned it on
