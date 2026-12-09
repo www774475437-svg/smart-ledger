@@ -22,6 +22,9 @@ class StatementStyle {
   String title, footer;
   Map<String, String> cols; // date, note, toMe, iOwe, run
   final bool builtIn;
+  /// A printed look in black and white: 0 none (a look of colour), 1 classic, 2 compact, 3 formal
+  /// with the shop's head, 4 invoice with the line's number, 5 brief with one signed amount.
+  final int prt;
 
   StatementStyle({
     required this.id,
@@ -36,7 +39,10 @@ class StatementStyle {
     this.footer = '',
     Map<String, String>? cols,
     this.builtIn = false,
+    this.prt = 0,
   }) : cols = cols ?? {};
+
+  bool get printed => prt > 0;
 
   /// The column's name: his own word when he wrote one, else the usual.
   String col(String k) {
@@ -54,10 +60,10 @@ class StatementStyle {
   String get titleOrUsual => title.trim().isEmpty ? tr('كشف حساب') : title.trim();
 
   StatementStyle copy({required String id, required String name}) => StatementStyle(
-      id: id, name: name, color: color, head: head, logoAt: logoAt, zebra: zebra, grid: grid, words: words, title: title, footer: footer, cols: Map.of(cols));
+      id: id, name: name, color: color, head: head, logoAt: logoAt, zebra: zebra, grid: grid, words: words, title: title, footer: footer, cols: Map.of(cols), prt: prt);
 
   Map<String, dynamic> toJson() =>
-      {'id': id, 'n': name, 'c': color, 'h': head, 'l': logoAt, 'z': zebra, 'g': grid, 'w': words, 't': title, 'f': footer, 'cols': cols};
+      {'id': id, 'n': name, 'c': color, 'h': head, 'l': logoAt, 'z': zebra, 'g': grid, 'w': words, 't': title, 'f': footer, 'cols': cols, if (prt > 0) 'p': prt};
 
   factory StatementStyle.fromJson(Map<String, dynamic> j) => StatementStyle(
         id: j['id'] as String,
@@ -71,6 +77,7 @@ class StatementStyle {
         title: (j['t'] ?? '') as String,
         footer: (j['f'] ?? '') as String,
         cols: ((j['cols'] ?? const {}) as Map).map((k, v) => MapEntry('$k', '$v')),
+        prt: (j['p'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -113,6 +120,15 @@ class Perks extends ChangeNotifier {
   String shopName = '', shopLine = '';
   bool _loaded = false;
 
+  /// Looks like a statement printed on paper: black and white, a full grid, the head on every page.
+  static final List<StatementStyle> printedLooks = [
+    StatementStyle(id: 'p_classic', name: 'كلاسيكي', color: 0xFF000000, prt: 1, builtIn: true),
+    StatementStyle(id: 'p_compact', name: 'كلاسيكي مضغوط', color: 0xFF000000, prt: 2, builtIn: true),
+    StatementStyle(id: 'p_formal', name: 'رسمي', color: 0xFF000000, prt: 3, builtIn: true),
+    StatementStyle(id: 'p_invoice', name: 'فاتورة', color: 0xFF000000, prt: 4, builtIn: true),
+    StatementStyle(id: 'p_brief', name: 'مختصر', color: 0xFF000000, prt: 5, builtIn: true),
+  ];
+
   static final List<StatementStyle> builtIn = [
     StatementStyle(id: 'classic', name: 'الذهبي', color: 0xFF9C7A2C, head: 0, builtIn: true),
     StatementStyle(id: 'trader', name: 'التاجر', color: 0xFF2E7D5B, head: 1, zebra: true, grid: false, builtIn: true),
@@ -124,7 +140,7 @@ class Perks extends ChangeNotifier {
     StatementStyle(id: 'violet', name: 'البنفسجي', color: 0xFF5B3E96, head: 3, logoAt: 1, zebra: true, builtIn: true),
   ];
 
-  List<StatementStyle> get all => [...builtIn, ...own];
+  List<StatementStyle> get all => [...printedLooks, ...builtIn, ...own];
   StatementStyle byId(String id) => all.firstWhere((s) => s.id == id, orElse: () => builtIn.first);
 
   /// The look a statement is written in: his chosen one when he is a member, the classic one else.

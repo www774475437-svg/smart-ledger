@@ -6,11 +6,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/ledger.dart';
 import 'l10n/tr.dart';
 import 'services/cloud.dart';
-import 'services/drive.dart';
 import 'services/perks.dart';
 import 'services/plus.dart';
 import 'services/sender.dart';
 import 'services/rates.dart';
+import 'ui/dev_panel.dart';
 import 'ui/accounts.dart';
 import 'ui/entry.dart';
 import 'ui/kit.dart';
@@ -51,10 +51,9 @@ Future<void> main() async {
     Sender.I.load();
     // the Apple Watch: the accounts go to it, the lines said on it come back
     Watch.I.start();
+    loadDevShown();
     Ledger.onNewLine = (e) => Sender.I.afterLine(e);
     Future.delayed(const Duration(seconds: 6), () => Sender.I.onBookOpened());
-    // the day's copy in Google Drive, when he turned it on
-    Future.delayed(const Duration(seconds: 15), () => Drive.I.daily());
   }
   runApp(const LedgerApp());
 }

@@ -87,6 +87,7 @@ pw.Widget _table(List<String> heads, List<List<pw.Widget>> rows, Map<int, pw.Tab
       columnWidths: w,
       children: [
         pw.TableRow(
+            repeat: true,
             decoration: pw.BoxDecoration(color: _st.id == 'classic' ? _head : _soft(0.14)),
             children: [for (final h in (_prtl ? heads.reversed : heads)) _cell(h, bold: true, center: true, color: _st.id == 'classic' ? null : _ink)]),
         for (var i = 0; i < rows.length; i++)
@@ -214,6 +215,14 @@ Future<Uint8List> statementPdf(Account a, {int? from, int? to, StatementStyle? s
     final b = await Photos.get(e.id);
     if (b != null) shots.add((e, b));
   }
+  if (_st.printed) {
+    _printed(doc, a, curs, period, shots, from, to);
+    try {
+      return await doc.save();
+    } finally {
+      trLangOverride = null;
+    }
+  }
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.fromLTRB(28, 28, 28, 24),
@@ -302,6 +311,178 @@ Future<Uint8List> statementPdf(Account a, {int? from, int? to, StatementStyle? s
   } finally {
     trLangOverride = null;
   }
+}
+
+const _pGrey = PdfColor.fromInt(0xFFE6E6E6);
+
+/// The statement as if printed on paper: black and white, its title framed at the head of every page,
+/// a full grid whose head comes again on every page, the totals, then the balance in one line.
+void _printed(pw.Document doc, Account a, List<String> curs, String period, List<(Entry, Uint8List)> shots, int? from, int? to) {
+  final k = _st.prt;
+  final size = k == 2 ? 8.6 : 10.0;
+  final pad = k == 2 ? const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2.5) : const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5);
+  pw.Widget c(String t, {bool bold = false, bool center = true, PdfColor? bg}) => pw.Container(
+        color: bg,
+        padding: pad,
+        child: _t(t, size: size, bold: bold, align: center ? pw.TextAlign.center : null),
+      );
+  final shop = (Perks.I.printShop.isNotEmpty ? Perks.I.printShop : Ledger.I.ownerName).trim();
+  final logo = Perks.I.printLogo;
+  final title = _st.title.trim().isEmpty ? tr('كشف الحساب # {0}', [a.name]) : '${_st.title.trim()} # ${a.name}';
+  pw.Widget head(pw.Context ctx) => pw.Column(children: [
+        // «رسمي»: the shop's logo, name and line over a rule
+        if (k == 3 && (logo != null || shop.isNotEmpty || Perks.I.printLine.isNotEmpty))
+          pw.Container(
+            margin: const pw.EdgeInsets.only(bottom: 8),
+            padding: const pw.EdgeInsets.only(bottom: 6),
+            decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: PdfColors.black, width: 1.4))),
+            child: pw.Directionality(
+              textDirection: _pdir,
+              child: pw.Row(children: [
+                if (logo != null) pw.Container(height: 44, width: 80, alignment: pw.Alignment.center, child: pw.Image(pw.MemoryImage(logo), fit: pw.BoxFit.contain)),
+                if (logo != null) pw.SizedBox(width: 10),
+                pw.Expanded(
+                    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  if (shop.isNotEmpty) _t(shop, size: 13.5, bold: true),
+                  if (Perks.I.printLine.isNotEmpty) _t(Perks.I.printLine, size: 8.5, color: PdfColors.grey800),
+                ])),
+              ]),
+            ),
+          ),
+        pw.Container(
+          width: double.infinity,
+          margin: const pw.EdgeInsets.only(bottom: 6),
+          padding: const pw.EdgeInsets.symmetric(vertical: 7, horizontal: 10),
+          decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.black, width: 0.9)),
+          child: _t(title, size: 13.5, bold: true, align: pw.TextAlign.center),
+        ),
+        if (ctx.pageNumber == 1) pw.Padding(padding: const pw.EdgeInsets.only(bottom: 6), child: _t(period, size: 8.5, color: PdfColors.grey800, align: pw.TextAlign.center)),
+      ]);
+  pw.Widget foot(pw.Context ctx) => pw.Directionality(
+        textDirection: pw.TextDirection.ltr,
+        child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+          _t('${ctx.pageNumber} / ${ctx.pagesCount}', size: 8.5, color: PdfColors.grey800, align: pw.TextAlign.left),
+          _t(dateText(DateTime.now()), size: 8.5, color: PdfColors.grey800),
+        ]),
+      );
+  doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    margin: pw.EdgeInsets.fromLTRB(26, 24, 26, k == 2 ? 18 : 22),
+    textDirection: _pdir,
+    header: head,
+    footer: foot,
+    build: (ctx) {
+      final out = <pw.Widget>[];
+      if (curs.isEmpty) out.add(_t(tr('لا توجد حركات في هذا الحساب.'), align: pw.TextAlign.center));
+      for (final cur in curs) {
+        final lines = statementLines(a.id, cur, from: from, to: to);
+        if (lines.isEmpty) continue;
+        double toMe = 0, iOwe = 0;
+        final heads = <String>[
+          if (k == 4) '#',
+          _st.col('date'),
+          _st.col('note'),
+          if (k == 5) tr('المبلغ') else ...[_st.col('iOwe'), _st.col('toMe')],
+          _st.col('run'),
+        ];
+        final rows = <List<pw.Widget>>[];
+        var i = 0;
+        for (final s in lines) {
+          i++;
+          if (s.e.dir > 0) {
+            toMe += s.e.amount;
+          } else {
+            iOwe += s.e.amount;
+          }
+          rows.add([
+            if (k == 4) c('$i'),
+            c(dateText(DateTime.fromMillisecondsSinceEpoch(s.e.date))),
+            c(s.e.note.isEmpty ? '-' : s.e.note, center: false),
+            if (k == 5)
+              c('${s.e.dir > 0 ? '+' : '−'}${money(s.e.amount)}')
+            else ...[
+              c(s.e.dir < 0 ? money(s.e.amount) : ''),
+              c(s.e.dir > 0 ? money(s.e.amount) : ''),
+            ],
+            c(money(s.run, sign: true)),
+          ]);
+        }
+        rows.add([
+          if (k == 4) c('', bg: _pGrey),
+          c('', bg: _pGrey),
+          c(tr('إجمالي العمليات'), bold: true, center: false, bg: _pGrey),
+          if (k == 5)
+            c(money(toMe - iOwe, sign: true), bold: true, bg: _pGrey)
+          else ...[
+            c(money(iOwe), bold: true, bg: _pGrey),
+            c(money(toMe), bold: true, bg: _pGrey),
+          ],
+          c('', bg: _pGrey),
+        ]);
+        final widths = <int, pw.TableColumnWidth>{};
+        var n = 0;
+        if (k == 4) widths[n++] = const pw.FixedColumnWidth(28);
+        widths[n++] = pw.FixedColumnWidth(k == 2 ? 58 : 66);
+        widths[n++] = const pw.FlexColumnWidth(3);
+        if (k == 5) {
+          widths[n++] = const pw.FixedColumnWidth(80);
+        } else {
+          widths[n++] = pw.FixedColumnWidth(k == 2 ? 62 : 70);
+          widths[n++] = pw.FixedColumnWidth(k == 2 ? 62 : 70);
+        }
+        widths[n++] = pw.FixedColumnWidth(k == 2 ? 68 : 76);
+        final w = _prtl ? <int, pw.TableColumnWidth>{for (final e in widths.entries) heads.length - 1 - e.key: e.value} : widths;
+        if (curs.length > 1) out.add(pw.Padding(padding: const pw.EdgeInsets.only(bottom: 4, top: 6), child: _t(tr('العملة: {0}', [curName(cur)]), bold: true, size: 11)));
+        out.add(pw.Directionality(
+          textDirection: pw.TextDirection.ltr,
+          child: pw.Table(
+            border: pw.TableBorder.all(color: PdfColors.black, width: 0.7),
+            columnWidths: w,
+            children: [
+              pw.TableRow(repeat: true, decoration: const pw.BoxDecoration(color: _pGrey), children: [for (final h in (_prtl ? heads.reversed : heads)) c(h, bold: true)]),
+              for (final r in rows) pw.TableRow(children: _prtl ? r.reversed.toList() : r),
+            ],
+          ),
+        ));
+        final bal = lines.last.run;
+        final total = bal == 0
+            ? tr('الإجمالي - الحساب خالص')
+            : tr('الإجمالي - {0} {1} {2}', [bal > 0 ? tr('عنده لي') : tr('عندي له'), money(bal.abs()), curName(cur)]);
+        out.add(k == 4
+            ? pw.Container(
+                margin: const pw.EdgeInsets.only(top: 8, bottom: 12),
+                padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.black, width: 1.4)),
+                child: _t(total, bold: true, size: 12.5, align: pw.TextAlign.center),
+              )
+            : pw.Container(
+                margin: const pw.EdgeInsets.only(top: 6, bottom: 12),
+                padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+                decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.black, width: 0.7)),
+                child: _t(total, bold: true, size: k == 2 ? 10 : 11.5),
+              ));
+      }
+      if (shots.isNotEmpty) {
+        out.add(pw.Padding(padding: const pw.EdgeInsets.only(top: 6, bottom: 6), child: _t(tr('صور الإيصالات'), bold: true, size: 11.5)));
+        out.add(pw.Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final x in shots)
+            pw.Container(
+              width: 160,
+              padding: const pw.EdgeInsets.all(4),
+              decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.black, width: 0.5)),
+              child: pw.Column(children: [
+                pw.Container(height: 150, alignment: pw.Alignment.center, child: pw.Image(pw.MemoryImage(x.$2), fit: pw.BoxFit.contain)),
+                pw.SizedBox(height: 3),
+                _t('${dateText(DateTime.fromMillisecondsSinceEpoch(x.$1.date))}  •  ${money(x.$1.amount)} ${curName(x.$1.cur)}', size: 8.5, align: pw.TextAlign.center),
+              ]),
+            ),
+        ]));
+      }
+      if (_st.footer.trim().isNotEmpty) out.add(pw.Padding(padding: const pw.EdgeInsets.only(top: 4), child: _t(_st.footer.trim(), size: 9, align: pw.TextAlign.center)));
+      if (shop.isNotEmpty && k != 3) out.add(pw.Padding(padding: const pw.EdgeInsets.only(top: 4), child: _t(shop, size: 9, color: PdfColors.grey800, align: pw.TextAlign.center)));
+      return out;
+    },
+  ));
 }
 
 /// A report of every account: balance per currency, with the totals at the end.

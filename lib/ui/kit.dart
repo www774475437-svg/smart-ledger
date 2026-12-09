@@ -556,55 +556,56 @@ class IconSquare extends StatelessWidget {
   final IconData icon;
   final Color? color;
   final double size;
-  const IconSquare(this.icon, {super.key, this.color, this.size = 34});
+  const IconSquare(this.icon, {super.key, this.color, this.size = 42});
   @override
   Widget build(BuildContext context) {
     final c = color ?? toneOf(context);
+    // a soft round badge, like the rows of «منتقيات الشعر»
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: c.withValues(alpha: isDark(context) ? 0.18 : 0.12), borderRadius: BorderRadius.circular(size * 0.3)),
-      child: Icon(icon, color: c, size: size * 0.58),
+      decoration: BoxDecoration(color: c.withValues(alpha: isDark(context) ? 0.18 : 0.11), shape: BoxShape.circle),
+      child: Icon(icon, color: c, size: size * 0.5),
     );
   }
 }
 
+/// A titled group of rows. Each row is its own rounded card, set apart from the next one.
 class GroupCard extends StatelessWidget {
   final String? title;
   final Widget? action;
   final List<Widget> children;
   final EdgeInsets padding;
-  const GroupCard({super.key, this.title, this.action, required this.children, this.padding = const EdgeInsets.fromLTRB(16, 6, 16, 12)});
+  const GroupCard({super.key, this.title, this.action, required this.children, this.padding = const EdgeInsets.fromLTRB(16, 6, 16, 10)});
   @override
   Widget build(BuildContext context) {
     final dark = isDark(context);
-    final items = <Widget>[];
-    for (var i = 0; i < children.length; i++) {
-      items.add(children[i]);
-      if (i < children.length - 1) {
-        items.add(Divider(height: 1, thickness: 0.6, indent: 62, endIndent: 16, color: dark ? Colors.white10 : const Color(0x1A000000)));
-      }
-    }
+    final shown = children.where((w) => w is! SizedBox || (w.width ?? 1) != 0 || (w.height ?? 1) != 0).toList();
     return Padding(
       padding: padding,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (title != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
             child: Row(children: [
-              Expanded(child: Text(title!, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: mutedOf(context)))),
+              Expanded(child: Text(title!, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: toneOf(context)))),
               if (action != null) action!,
             ]),
           ),
-        Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: dark ? null : const [BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 2))],
+        for (var i = 0; i < shown.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i < shown.length - 1 ? 10 : 0),
+            child: Container(
+              decoration: BoxDecoration(
+                color: dark ? Colors.white.withValues(alpha: 0.06) : Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: dark ? Colors.white10 : const Color(0x14000000)),
+                boxShadow: dark ? null : const [BoxShadow(color: Color(0x08000000), blurRadius: 8, offset: Offset(0, 2))],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: shown[i],
+            ),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(children: items),
-        ),
       ]),
     );
   }
@@ -620,13 +621,26 @@ class GroupTile extends StatelessWidget {
   final Color? titleColor;
   const GroupTile({super.key, required this.icon, this.color, required this.title, this.subtitle, this.trailing, this.onTap, this.titleColor});
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) => InkWell(
         onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-        leading: IconSquare(icon, color: color),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: titleColor)),
-        subtitle: subtitle == null ? null : Text(subtitle!, style: TextStyle(fontSize: 12.5, color: mutedOf(context))),
-        trailing: trailing ?? (onTap != null ? Icon(uiRtl ? CupertinoIcons.chevron_left : CupertinoIcons.chevron_right, size: 18, color: mutedOf(context)) : null),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(children: [
+            IconSquare(icon, color: color),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: titleColor)),
+                if (subtitle != null && subtitle!.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(subtitle!, style: TextStyle(fontSize: 13, height: 1.4, color: mutedOf(context))),
+                ],
+              ]),
+            ),
+            const SizedBox(width: 8),
+            trailing ?? (onTap != null ? Icon(uiRtl ? CupertinoIcons.chevron_left : CupertinoIcons.chevron_right, size: 18, color: mutedOf(context)) : const SizedBox.shrink()),
+          ]),
+        ),
       );
 }
 

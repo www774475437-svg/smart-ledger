@@ -187,6 +187,27 @@ class _PlusScreenState extends State<PlusScreen> {
                           onTap: p.asked ? null : () => _ask(context),
                         ),
                       ]),
+                    // the store on this phone pays for another ledger account
+                    if (p.otherOwns || p.message == 'other')
+                      GroupCard(children: [
+                        GroupTile(
+                          icon: CupertinoIcons.person_crop_circle_badge_exclam,
+                          color: kRed,
+                          title: tr('هذا الاشتراك لحساب آخر في الدفتر'),
+                          subtitle: tr('ادخل بذلك الحساب لتستعمله'),
+                        ),
+                      ]),
+                    // a subscription from before they were tied to an account
+                    if (!p.subscribed && !p.otherOwns && p.unbound != null)
+                      GroupCard(children: [
+                        GroupTile(
+                          icon: CupertinoIcons.checkmark_seal_fill,
+                          color: kGoldDeep,
+                          title: tr('في هذا الجوال اشتراك قائم'),
+                          subtitle: tr('اجعله لهذا الحساب، فيبقى له وحده'),
+                          onTap: () => p.claim(p.unbound!),
+                        ),
+                      ]),
                     if (p.message == 'err')
                       Padding(
                         padding: const EdgeInsets.only(top: 4),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -25,6 +26,20 @@ class Plus extends ChangeNotifier {
   /// The free limits; the developer can change them from his panel (kept in Firebase «meta/config»).
   static int freePeople = 100;
   static int freeLines = 350;
+  /// The ready shortcut for sending by itself (an iCloud link the developer set), or ''.
+  static String shortcutUrl = '';
+
+  /// The developer sets the shortcut's link for everyone.
+  Future<bool> setShortcut(String url) async {
+    try {
+      await FirebaseFirestore.instance.collection('meta').doc('config').set({'shortcut': url.trim()}, SetOptions(merge: true));
+      shortcutUrl = url.trim();
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   static const privacyUrl = 'https://www774475437-svg.github.io/smart-ledger/privacy.html';
   static const termsUrl = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
@@ -34,7 +49,14 @@ class Plus extends ChangeNotifier {
 
   bool storeReady = false, busy = false;
   Map<String, ProductDetails> products = {};
-  DateTime? _until; // the subscription is paid up to this day
+  /// What the store says he bought, one per subscription: key → {u: paid up to (ms), p: product,
+  /// a: bought at (ms), o: the ledger account named at the purchase, or ''}.
+  final Map<String, Map<String, dynamic>> _ents = {};
+  /// Which ledger account each subscription belongs to, as kept on this phone.
+  final Map<String, String> _owners = {};
+  /// The subscriptions kept with the signed-in account in Firebase (so they follow him to another phone).
+  final Set<String> _mine = {};
+  static String get _uid => FirebaseAuth.instance.currentUser?.uid ?? '';
   String message = '';
   StreamSubscription<List<PurchaseDetails>>? _sub;
   bool _started = false;
@@ -49,18 +71,83 @@ class Plus extends ChangeNotifier {
   bool get _open => !sold || subscribed || !storeReady || products.isEmpty;
   bool granted = false; // opened for free by the developer
   bool asked = false; // he asked for a review
-  bool get subscribed => granted || (_until != null && DateTime.now().isBefore(_until!));
-  DateTime? get paidUntil => _until;
+  bool get subscribed => granted || _best != null;
+  DateTime? get paidUntil => _best == null ? null : DateTime.fromMillisecondsSinceEpoch(_best!['u'] as int);
+  DateTime? get _until => paidUntil ?? _anyUntil;
+  DateTime? _anyUntil;
+
+  bool _live(Map<String, dynamic> e) => (e['u'] as int) > DateTime.now().millisecondsSinceEpoch;
+
+  /// The ledger account a subscription belongs to, or null when nobody has it yet.
+  String? ownerOf(String k) {
+    final o = '${_ents[k]?['o'] ?? ''}';
+    if (o.isNotEmpty) return o;
+    if (_owners[k] != null) return _owners[k];
+    if (_mine.contains(k)) return _uid;
+    return null;
+  }
+
+  /// His running subscription: the latest one that is his (on the computers, without an account, any).
+  Map<String, dynamic>? get _best {
+    Map<String, dynamic>? b;
+    _ents.forEach((k, e) {
+      if (!_live(e)) return;
+      if (_uid.isNotEmpty && ownerOf(k) != _uid) return;
+      if (b == null || (e['a'] as int) > (b!['a'] as int)) b = e;
+    });
+    return b;
+  }
+
+  /// The store on this phone pays for a subscription that belongs to another ledger account.
+  bool get otherOwns => !subscribed && _ents.entries.any((x) => _live(x.value) && ownerOf(x.key) != null && ownerOf(x.key) != _uid);
+
+  /// A subscription from before they were tied to an account: he can take it for this account.
+  String? get unbound {
+    for (final x in _ents.entries) {
+      if (_live(x.value) && ownerOf(x.key) == null) return x.key;
+    }
+    return null;
+  }
+
+  /// This subscription is for the signed-in account from now on.
+  Future<void> claim(String k) async {
+    final u = _uid;
+    if (u.isEmpty) return;
+    _owners[k] = u;
+    _mine.add(k);
+    final p = await SharedPreferences.getInstance();
+    await p.setString('plus_owners', jsonEncode(_owners));
+    await p.setStringList('plus_mine_$u', _mine.toList());
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(u).update({'subKeys': FieldValue.arrayUnion([k])});
+    } catch (_) {}
+    _sent = '';
+    notifyListeners();
+    unawaited(report());
+  }
+
+  Future<void> _loadMine() async {
+    _mine.clear();
+    final u = _uid;
+    final p = await SharedPreferences.getInstance();
+    if (u.isEmpty) {
+      granted = false;
+    } else {
+      _mine.addAll(p.getStringList('plus_mine_$u') ?? const []);
+      granted = p.getBool('plus_granted_$u') ?? false;
+    }
+    notifyListeners();
+  }
 
   /// The member's things (icons, statement looks, logo, sending by himself…): his when he subscribes;
   /// where nothing is sold (the computers, the website) they are open.
   bool get member => !sold || subscribed;
 
   /// The plan he pays for now: [monthly], [yearly], or '' (none, or opened for free).
-  String plan = '';
+  String get plan => granted ? '' : '${_best?['p'] ?? ''}';
   bool get onMonthly => plan == monthly && !granted;
   PurchaseDetails? _monthlyPd; // kept to move him to the year on Google Play
-  int _planAt = 0, _since = 0;
+  int _since = 0;
   int tipCount = 0;
   double tipSum = 0;
 
@@ -83,17 +170,32 @@ class Plus extends ChangeNotifier {
   /// May he add one more person / write one more line? When the store cannot sell (no connection,
   /// products not ready), nothing is locked.
   bool get canAdd => _open || peopleFree;
-  bool get canWrite => _open || linesFree;
+  bool get canWrite => (_open && written < memberLines) || linesFree;
+
+  /// Members write up to a million lines.
+  static const memberLines = 1000000;
 
   Future<void> init() async {
     if (_started) return;
     _started = true;
     final p = await SharedPreferences.getInstance();
-    final u = p.getInt('plus_until');
-    if (u != null) _until = DateTime.fromMillisecondsSinceEpoch(u);
+    try {
+      final e = jsonDecode(p.getString('plus_ents') ?? '{}') as Map;
+      e.forEach((k, v) => _ents['$k'] = Map<String, dynamic>.from(v as Map));
+      final o = jsonDecode(p.getString('plus_owners') ?? '{}') as Map;
+      o.forEach((k, v) => _owners['$k'] = '$v');
+    } catch (_) {}
+    // what was kept before the subscriptions were tied to an account
+    final old = p.getInt('plus_until');
+    if (_ents.isEmpty && old != null) {
+      _ents['old'] = {'u': old, 'p': p.getString('plus_plan') ?? monthly, 'a': p.getInt('plus_plan_at') ?? 0, 'o': ''};
+    }
+    await _loadMine();
+    FirebaseAuth.instance.authStateChanges().listen((_) {
+      _sent = '';
+      _loadMine();
+    });
     asked = p.getBool('plus_asked') ?? false;
-    plan = p.getString('plus_plan') ?? '';
-    _planAt = p.getInt('plus_plan_at') ?? 0;
     _since = p.getInt('plus_since') ?? 0;
     tipCount = p.getInt('plus_tips') ?? 0;
     tipSum = p.getDouble('plus_tipsum') ?? 0;
@@ -101,7 +203,7 @@ class Plus extends ChangeNotifier {
       final i = kv.indexOf('=');
       if (i > 0) use[kv.substring(0, i)] = int.tryParse(kv.substring(i + 1)) ?? 0;
     }
-    granted = p.getBool('plus_granted') ?? false;
+    shortcutUrl = p.getString('plus_sc') ?? '';
     freePeople = p.getInt('plus_fp') ?? freePeople;
     freeLines = p.getInt('plus_fl') ?? freeLines;
     final have = Ledger.I.entries.length;
@@ -137,6 +239,8 @@ class Plus extends ChangeNotifier {
         freePeople = (m['freePeople'] as num?)?.toInt() ?? freePeople;
         freeLines = (m['freeLines'] as num?)?.toInt() ?? freeLines;
         final p = await SharedPreferences.getInstance();
+        shortcutUrl = '${m['shortcut'] ?? ''}'.trim();
+        await p.setString('plus_sc', shortcutUrl);
         await p.setInt('plus_fp', freePeople);
         await p.setInt('plus_fl', freeLines);
         // a word from the developer to everyone, or to the members, or to the others
@@ -156,8 +260,11 @@ class Plus extends ChangeNotifier {
       if (u != null) {
         final me = await db.collection('users').doc(u.uid).get();
         granted = me.data()?['grant'] == true;
+        final keys = me.data()?['subKeys'];
+        if (keys is List) _mine.addAll(keys.map((e) => '$e'));
         final p = await SharedPreferences.getInstance();
-        await p.setBool('plus_granted', granted);
+        await p.setBool('plus_granted_${u.uid}', granted);
+        await p.setStringList('plus_mine_${u.uid}', _mine.toList());
       }
     } catch (_) {}
     notifyListeners();
@@ -181,7 +288,7 @@ class Plus extends ChangeNotifier {
         // the plan as it is now: monthly, yearly, opened free, or none
         'plan': granted ? 'g' : (subscribed ? (plan == yearly ? 'y' : 'm') : 'x'),
         // he was a member and is no longer
-        'lapsed': !subscribed && _until != null,
+        'lapsed': !subscribed && _until != null && _best == null,
         if (_since > 0) 'subSince': Timestamp.fromMillisecondsSinceEpoch(_since),
         if (tipCount > 0) 'tips': tipCount,
         if (tipSum > 0) 'tipSum': double.parse(tipSum.toStringAsFixed(2)),
@@ -262,20 +369,17 @@ class Plus extends ChangeNotifier {
         final until = from.add(Duration(days: pd.productID == yearly ? 366 + 3 : 31 + 3));
         if (pd.productID == monthly) _monthlyPd = pd;
         final p = await SharedPreferences.getInstance();
-        if (until.isAfter(DateTime.now()) && (_until == null || until.isAfter(_until!))) {
-          _until = until;
-          await p.setInt('plus_until', until.millisecondsSinceEpoch);
-        }
-        // the plan he is on: that of his latest purchase still running (known also when the purchase
-        // was made before the app kept it)
+        final k = _keyOf(pd);
         final at = from.millisecondsSinceEpoch;
-        if (until.isAfter(DateTime.now()) && (plan.isEmpty || at >= _planAt)) {
-          plan = pd.productID;
-          _planAt = at;
-          await p.setString('plus_plan', plan);
-          await p.setInt('plus_plan_at', at);
+        final had = _ents[k];
+        if (had == null || at >= (had['a'] as int)) {
+          _ents[k] = {'u': until.millisecondsSinceEpoch, 'p': pd.productID, 'a': at, 'o': _ownerNamed(pd)};
         }
-        if (_since == 0 || at < _since) {
+        _ents.remove('old');
+        await p.setString('plus_ents', jsonEncode(_ents));
+        // bought just now in this account: it is his
+        if (pd.status == PurchaseStatus.purchased && _uid.isNotEmpty && ownerOf(k) == null) await claim(k);
+        if (ownerOf(k) == _uid && (_since == 0 || at < _since)) {
           _since = at;
           await p.setInt('plus_since', at);
         }
@@ -296,14 +400,37 @@ class Plus extends ChangeNotifier {
     unawaited(report());
   }
 
+  /// The same subscription keeps one key through its renewals.
+  static String _keyOf(PurchaseDetails pd) {
+    try {
+      if (pd is GooglePlayPurchaseDetails) return 'g:${pd.billingClientPurchase.purchaseToken}';
+      final o = (pd as dynamic).skPaymentTransaction?.originalTransaction?.transactionIdentifier;
+      if (o != null && '$o'.isNotEmpty) return 'a:$o';
+    } catch (_) {}
+    return 'a:${pd.purchaseID ?? pd.productID}';
+  }
+
+  /// The ledger account the store kept with the purchase, if it kept one.
+  static String _ownerNamed(PurchaseDetails pd) {
+    try {
+      if (pd is GooglePlayPurchaseDetails) return pd.billingClientPurchase.obfuscatedAccountId ?? '';
+    } catch (_) {}
+    return '';
+  }
+
   Future<void> buy(String id) async {
     final d = products[id];
     if (d == null) return;
+    if (otherOwns) {
+      message = 'other';
+      notifyListeners();
+      return;
+    }
     busy = true;
     message = '';
     notifyListeners();
     try {
-      await InAppPurchase.instance.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: d));
+      await InAppPurchase.instance.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: d, applicationUserName: _uid.isEmpty ? null : _uid));
     } catch (_) {
       busy = false;
       message = 'err';
@@ -329,7 +456,7 @@ class Plus extends ChangeNotifier {
     notifyListeners();
     try {
       await InAppPurchase.instance.buyNonConsumable(
-          purchaseParam: GooglePlayPurchaseParam(productDetails: d, changeSubscriptionParam: ChangeSubscriptionParam(oldPurchaseDetails: _monthlyPd! as GooglePlayPurchaseDetails)));
+          purchaseParam: GooglePlayPurchaseParam(productDetails: d, applicationUserName: _uid.isEmpty ? null : _uid, changeSubscriptionParam: ChangeSubscriptionParam(oldPurchaseDetails: _monthlyPd! as GooglePlayPurchaseDetails)));
     } catch (_) {
       busy = false;
       message = 'err';

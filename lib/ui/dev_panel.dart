@@ -9,20 +9,33 @@ import '../services/account.dart' as acc;
 import '../services/plus.dart';
 import 'kit.dart';
 
-/// Five taps on the version number open «خانة المطوّر», for the developer's own account alone.
+/// Fifteen taps in a row on the version line open «خانة المطوّر», for the developer's own account alone.
+/// After that its row stays at the top of the settings while he is signed in with that account.
 int _taps = 0;
 DateTime _last = DateTime(2000);
+final devShown = ValueNotifier<bool>(false);
+
+Future<void> loadDevShown() async {
+  try {
+    final p = await SharedPreferences.getInstance();
+    devShown.value = p.getBool('dev_shown') ?? false;
+  } catch (_) {}
+}
+
+void openDev(BuildContext c) => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const DevPanel()));
 
 void versionTapped(BuildContext c) {
   final now = DateTime.now();
-  if (now.difference(_last).inSeconds > 3) _taps = 0;
+  if (now.difference(_last).inMilliseconds > 1500) _taps = 0;
   _last = now;
   _taps++;
-  if (_taps < 5) return;
+  if (_taps < 15) return;
   _taps = 0;
   if (!acc.Account.I.isDev) return;
   HapticFeedback.mediumImpact();
-  Navigator.of(c).push(MaterialPageRoute(builder: (_) => const DevPanel()));
+  devShown.value = true;
+  SharedPreferences.getInstance().then((p) => p.setBool('dev_shown', true));
+  openDev(c);
 }
 
 /// The things a user's use is counted by (numbers only: nothing of what he wrote).
@@ -366,6 +379,25 @@ class _DevPanelState extends State<DevPanel> {
               ]),
             ),
             Padding(padding: const EdgeInsets.only(top: 6, bottom: 4), child: SoftButton(label: 'حفظ الحدود للجميع', height: 48, onTap: _saveLimits)),
+          ]),
+          const SizedBox(height: 8),
+          GroupCard(title: 'اختصار الإرسال التلقائي', children: [
+            GroupTile(
+              icon: CupertinoIcons.link,
+              title: Plus.shortcutUrl.isEmpty ? 'ضع رابط الاختصار' : 'رابط الاختصار موضوع',
+              subtitle: Plus.shortcutUrl.isEmpty ? 'رابط iCloud الذي نسخته من تطبيق «الاختصارات»' : Plus.shortcutUrl,
+              onTap: () async {
+                final u = await askText(context, 'رابط الاختصار', hint: 'https://www.icloud.com/shortcuts/…', initial: Plus.shortcutUrl);
+                if (u == null) return;
+                if (u.trim().isNotEmpty && !u.trim().startsWith('https://www.icloud.com/shortcuts/')) {
+                  if (mounted) toast(context, 'الرابط يبدأ بـ https://www.icloud.com/shortcuts/', bad: true);
+                  return;
+                }
+                final ok = await Plus.I.setShortcut(u);
+                if (mounted) toast(context, ok ? 'حُفظ: يظهر زر «أضف الاختصار» لكل المشتركين' : 'تعذّر الحفظ', bad: !ok);
+                if (mounted) setState(() {});
+              },
+            ),
           ]),
           const SizedBox(height: 8),
           GroupCard(title: 'طلبات المراجعة (${_asks.length})', children: [

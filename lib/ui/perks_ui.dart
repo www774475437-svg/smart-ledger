@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/ledger.dart';
 import '../l10n/tr.dart';
@@ -164,6 +165,7 @@ class StylePreview extends StatelessWidget {
   const StylePreview(this.s, {super.key, this.scale = 1});
   @override
   Widget build(BuildContext context) {
+    if (s.printed) return _PrintedPreview(s, scale: scale);
     final p = Perks.I;
     final c = Color(s.color);
     final soft = Color.alphaBlend(c.withValues(alpha: 0.12), Colors.white);
@@ -309,7 +311,9 @@ class StylesScreen extends StatelessWidget {
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BrandScreen())),
             ),
           ]),
-          _section(context, tr('نماذج جاهزة'), Perks.builtIn),
+          // first the looks of a printed paper, then those of colour
+          _section(context, tr('نماذج مطبوعة'), Perks.printedLooks),
+          _section(context, tr('نماذج ملوّنة'), Perks.builtIn),
           if (p.own.isNotEmpty) _section(context, tr('نماذجك'), p.own),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -391,6 +395,100 @@ class StylesScreen extends StatelessWidget {
   }
 }
 
+/// A printed look in small: black on white, the framed title, the full grid, the totals and the balance.
+class _PrintedPreview extends StatelessWidget {
+  final StatementStyle s;
+  final double scale;
+  const _PrintedPreview(this.s, {this.scale = 1});
+  @override
+  Widget build(BuildContext context) {
+    final k = s.prt;
+    double f(double v) => v * scale;
+    final fs = f(k == 2 ? 7.4 : 8.4);
+    final shop = Perks.I.shopName.trim().isNotEmpty ? Perks.I.shopName.trim() : Ledger.I.ownerName.trim();
+    const grey = Color(0xFFE6E6E6);
+    TextStyle st({bool b = false}) => TextStyle(color: Colors.black, fontSize: fs, fontWeight: b ? FontWeight.w800 : FontWeight.w500, height: 1.2);
+    Widget cell(String t, {bool b = false, Color? bg}) => Container(
+          color: bg,
+          padding: EdgeInsets.symmetric(horizontal: f(3), vertical: f(k == 2 ? 2 : 3.5)),
+          child: Text(t, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.clip, style: st(b: b)),
+        );
+    final heads = [if (k == 4) '#', tr('التاريخ'), tr('التفاصيل'), if (k == 5) tr('المبلغ') else ...[tr('عندي له'), tr('عنده لي')], tr('الرصيد')];
+    final sample = [
+      ('06-11-2024', tr('بضاعة'), 0.0, 2500.0, 2500.0),
+      ('12-11-2024', tr('دفعة'), 1000.0, 0.0, 1500.0),
+      ('20-11-2024', tr('بضاعة'), 0.0, 740.5, 2240.5),
+      if (k == 2) ('27-11-2024', tr('دفعة'), 500.0, 0.0, 1740.5),
+    ];
+    final rows = <TableRow>[
+      TableRow(decoration: const BoxDecoration(color: grey), children: [for (final h in heads) cell(h, b: true)]),
+      for (final (i, r) in sample.indexed)
+        TableRow(children: [
+          if (k == 4) cell('${i + 1}'),
+          cell(r.$1),
+          cell(r.$2),
+          if (k == 5)
+            cell(r.$3 > 0 ? '−${money(r.$3)}' : '+${money(r.$4)}')
+          else ...[
+            cell(r.$3 > 0 ? money(r.$3) : ''),
+            cell(r.$4 > 0 ? money(r.$4) : ''),
+          ],
+          cell(money(r.$5)),
+        ]),
+      TableRow(children: [
+        if (k == 4) cell('', bg: grey),
+        cell('', bg: grey),
+        cell(tr('إجمالي العمليات'), b: true, bg: grey),
+        if (k == 5) cell(money(sample.last.$5), b: true, bg: grey) else ...[
+          cell(money(sample.fold(0.0, (a, r) => a + r.$3)), b: true, bg: grey),
+          cell(money(sample.fold(0.0, (a, r) => a + r.$4)), b: true, bg: grey),
+        ],
+        cell('', bg: grey),
+      ]),
+    ];
+    final total = tr('الإجمالي - {0} {1} {2}', [tr('عنده لي'), money(sample.last.$5), curName('USD')]);
+    return Container(
+      color: Colors.white,
+      padding: EdgeInsets.all(f(10)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (k == 3)
+          Container(
+            margin: EdgeInsets.only(bottom: f(6)),
+            padding: EdgeInsets.only(bottom: f(4)),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Colors.black, width: f(1.4)))),
+            child: Row(children: [
+              if (Perks.I.logo != null) Padding(padding: EdgeInsetsDirectional.only(end: f(6)), child: Image.memory(Perks.I.logo!, height: f(22))),
+              Expanded(child: Text(shop.isEmpty ? tr('اسم محلك') : shop, style: st(b: true).copyWith(fontSize: f(10.5)))),
+            ]),
+          ),
+        Container(
+          padding: EdgeInsets.symmetric(vertical: f(5)),
+          decoration: BoxDecoration(border: Border.all(color: Colors.black, width: f(0.9))),
+          child: Text(tr('كشف الحساب # {0}', [tr('محمد')]), textAlign: TextAlign.center, style: st(b: true).copyWith(fontSize: f(10.5))),
+        ),
+        SizedBox(height: f(6)),
+        Table(
+          border: TableBorder.all(color: Colors.black, width: f(0.7)),
+          columnWidths: {if (k == 4) 0: const FlexColumnWidth(0.5), (k == 4 ? 2 : 1): const FlexColumnWidth(1.6)},
+          defaultColumnWidth: const FlexColumnWidth(1.25),
+          children: rows,
+        ),
+        Container(
+          margin: EdgeInsets.only(top: f(5)),
+          padding: EdgeInsets.symmetric(vertical: f(4), horizontal: f(6)),
+          decoration: BoxDecoration(border: Border.all(color: Colors.black, width: f(k == 4 ? 1.4 : 0.7))),
+          child: Text(total, textAlign: k == 4 ? TextAlign.center : TextAlign.start, style: st(b: true)),
+        ),
+        SizedBox(height: f(5)),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text('1 / 1', style: st().copyWith(color: Colors.black54)),
+          Text(dateText(DateTime.now()), style: st().copyWith(color: Colors.black54)),
+        ]),
+      ]),
+    );
+  }
+}
+
 class _StyleCard extends StatelessWidget {
   final StatementStyle s;
   final bool on;
@@ -416,7 +514,10 @@ class _StyleCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Row(children: [
-              Container(width: 12, height: 12, decoration: BoxDecoration(color: Color(s.color), shape: BoxShape.circle)),
+              if (s.printed)
+                Icon(CupertinoIcons.printer, size: 14, color: mutedOf(context))
+              else
+                Container(width: 12, height: 12, decoration: BoxDecoration(color: Color(s.color), shape: BoxShape.circle)),
               const SizedBox(width: 6),
               Expanded(child: Text(tr(s.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5))),
               if (on) Icon(CupertinoIcons.checkmark_circle_fill, size: 18, color: toneOf(context)) else if (s.id != 'classic') lockMark(context),
@@ -721,19 +822,40 @@ class AutoSendScreen extends StatelessWidget {
                       tr('بالاختصار تُرسل الرسائل النصية وحدها بلا ضغطة. أما واتساب فيفتح الرسالة جاهزة وتضغط «إرسال»، لأن واتساب لا يسمح لتطبيق أن يرسل عنك.'),
                       style: const TextStyle(height: 1.7, fontWeight: FontWeight.w600, fontSize: 13.5)),
                 ),
-                for (final (i, t) in [
-                  tr('افتح تطبيق «الاختصارات» واضغط ＋، وسمِّ الاختصار «{0}» بالضبط.', [Sender.shortcutName]),
-                  tr('أضف إجراء «الحصول على قيمة القاموس»، واجعل المفتاح m، والقاموس «مُدخل الاختصار».'),
-                  tr('أضف «تكرار مع كل عنصر» على «قيمة القاموس».'),
-                  tr('داخل التكرار: «الحصول على قيمة القاموس» بالمفتاح p من «عنصر التكرار»، ثم مرة ثانية بالمفتاح t من «عنصر التكرار».'),
-                  tr('أضف «إرسال رسالة»: الرسالة قيمة t، والمستلم قيمة p، وأطفئ «إظهار عند التشغيل».'),
-                  tr('ارجع إلى هنا واضغط «جرّب» لتصلك رسالة تجربة.'),
-                ].indexed)
-                  ListTile(
-                    dense: true,
-                    leading: CircleAvatar(radius: 13, backgroundColor: kGold.withValues(alpha: 0.18), child: Text('${i + 1}', style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w800, fontSize: 12.5))),
-                    title: Text(t, style: const TextStyle(fontSize: 13.5, height: 1.6, fontWeight: FontWeight.w600)),
+                // ready made: one press adds it to «الاختصارات»
+                if (Plus.shortcutUrl.isNotEmpty)
+                  GroupTile(
+                    icon: CupertinoIcons.plus_app_fill,
+                    color: kGreen,
+                    title: tr('أضف الاختصار'),
+                    subtitle: tr('اضغط «إضافة اختصار» في الصفحة التي تفتح، ثم ارجع واضغط «جرّب»'),
+                    onTap: () async {
+                      if (!await needMember(context)) return;
+                      await launchUrl(Uri.parse(Plus.shortcutUrl), mode: LaunchMode.externalApplication);
+                    },
                   ),
+                Theme(
+                  data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    initiallyExpanded: Plus.shortcutUrl.isEmpty,
+                    title: Text(Plus.shortcutUrl.isEmpty ? tr('خطوات صنع الاختصار') : tr('إضافة يدوية'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    children: [
+                      for (final (i, t) in [
+                        tr('افتح تطبيق «الاختصارات» واضغط ＋، وسمِّ الاختصار «{0}» بالضبط.', [Sender.shortcutName]),
+                        tr('أضف إجراء «الحصول على قيمة القاموس»، واجعل المفتاح m، والقاموس «مُدخل الاختصار».'),
+                        tr('أضف «تكرار مع كل عنصر» على «قيمة القاموس».'),
+                        tr('داخل التكرار: «الحصول على قيمة القاموس» بالمفتاح p من «عنصر التكرار»، ثم مرة ثانية بالمفتاح t من «عنصر التكرار».'),
+                        tr('أضف «إرسال رسالة»: الرسالة قيمة t، والمستلم قيمة p، وأطفئ «إظهار عند التشغيل».'),
+                        tr('ارجع إلى هنا واضغط «جرّب» لتصلك رسالة تجربة.'),
+                      ].indexed)
+                              ListTile(
+                          dense: true,
+                          leading: CircleAvatar(radius: 13, backgroundColor: kGold.withValues(alpha: 0.18), child: Text('${i + 1}', style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w800, fontSize: 12.5))),
+                          title: Text(t, style: const TextStyle(fontSize: 13.5, height: 1.6, fontWeight: FontWeight.w600)),
+                        ),
+                    ],
+                  ),
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
                   child: Row(children: [
