@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
-import '../data/ledger.dart';
+import '../data/ledger.dart' hide Account;
 import '../l10n/tr.dart';
 import '../services/account.dart';
 import '../services/cloud.dart';
