@@ -114,7 +114,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 Icon(CupertinoIcons.lock_fill, size: 14, color: muted),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text(tr('حساباتك وقيودك تبقى في جوالك، ولا يراها أحد.'),
+                  child: Text(tr('دفترك محفوظ في جوالك وفي حسابك، ولا يراه أحد غيرك.'),
                       textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: muted, fontWeight: FontWeight.w600)),
                 ),
               ]),
@@ -309,10 +309,10 @@ class AccountCard extends StatelessWidget {
             color: kRed,
             titleColor: kRed,
             title: tr('حذف حسابي نهائيًا'),
-            subtitle: tr('يُحذف اسمك ورقمك من خوادمنا، ولا يمكن التراجع'),
+            subtitle: tr('يُحذف حسابك ودفترك المحفوظ من خوادمنا، ولا يمكن التراجع'),
             onTap: () async {
               if (!await confirm(context, tr('حذف حسابي نهائيًا'),
-                  tr('سيُحذف حسابك واسمك ورقمك {0} من خوادمنا نهائيًا، ولا يمكن استرجاعه. وتبقى قيودك في جوالك حتى تمسحها من الإعدادات.', [a.number]),
+                  tr('سيُحذف حسابك واسمك ورقمك {0} ودفترك المحفوظ في حسابك من خوادمنا نهائيًا، ولا يمكن استرجاعه. وتبقى قيود هذا الجوال فيه حتى تمسحها من الإعدادات.', [a.number]),
                   yes: tr('احذف نهائيًا'), danger: true)) {
                 return;
               }

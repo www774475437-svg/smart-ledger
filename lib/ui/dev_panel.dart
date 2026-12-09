@@ -58,6 +58,7 @@ class _DevPanelState extends State<DevPanel> {
   Map<String, num> _useSum = {};
   List<Map<String, dynamic>> _top = [];
   List<Map<String, dynamic>> _asks = [];
+  List<Map<String, dynamic>> _big = [];
   bool _loading = true;
   String _err = '';
   int _wasSubs = -1, _wasLapsed = -1;
@@ -112,9 +113,10 @@ class _DevPanelState extends State<DevPanel> {
       }
       // what came in as support
       try {
-        final t = await _users.aggregate(sum('tipSum'), sum('tips')).get();
+        final t = await _users.aggregate(sum('tipSum'), sum('tips'), sum('kb')).get();
         _n['tipSum'] = t.getSum('tipSum');
         _n['tips'] = t.getSum('tips');
+        _n['kb'] = t.getSum('kb');
       } catch (_) {}
       // how it grows: who joined in each of the last six months
       final months = <(String, int?)>[];
@@ -142,6 +144,10 @@ class _DevPanelState extends State<DevPanel> {
       _useSum = sums;
       final q = await _users.orderBy('w', descending: true).limit(40).get();
       _top = [for (final d in q.docs) {...d.data(), 'uid': d.id}];
+      try {
+        final bq = await _users.orderBy('kb', descending: true).limit(10).get();
+        _big = [for (final d in bq.docs) {...d.data(), 'uid': d.id}];
+      } catch (_) {}
       try {
         final a = await _db.collection('requests').where('open', isEqualTo: true).limit(50).get();
         _asks = [for (final d in a.docs) {...d.data(), 'uid': d.id}];
@@ -294,6 +300,35 @@ class _DevPanelState extends State<DevPanel> {
             ),
           ]),
           const SizedBox(height: 8),
+          GroupCard(title: 'المساحة في Firebase', padding: EdgeInsets.zero, children: [
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('كل الدفاتر: ${_size((_n['kb'] ?? 0).toDouble())} من 1 جيجا مجانية', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(5),
+                  child: LinearProgressIndicator(
+                      value: (((_n['kb'] ?? 0).toDouble()) / (1024 * 1024)).clamp(0, 1).toDouble(), minHeight: 9, color: kGold, backgroundColor: kGold.withValues(alpha: 0.12)),
+                ),
+                const SizedBox(height: 6),
+                Text('حجم كل دفتر في صفحة صاحبه، والأكبر في قائمة «الأكبر حجمًا». ترى الحجم فقط، لا ما فيه.', style: TextStyle(color: muted, fontSize: 12)),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          GroupCard(title: 'الأكبر حجمًا', children: [
+            for (final u in _big)
+              GroupTile(
+                icon: CupertinoIcons.archivebox_fill,
+                color: kGoldDeep,
+                title: '${u['name'] ?? ''}  •  ${u['num'] ?? ''}',
+                subtitle: '${_size(((u['kb'] ?? 0) as num).toDouble())}  •  ${u['w'] ?? 0} قيدًا',
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _UserPage(u: u, grant: _grant))),
+              ),
+            if (!_loading && _big.isEmpty) Padding(padding: const EdgeInsets.all(14), child: Text('لا دفاتر محفوظة بعد', style: TextStyle(color: muted))),
+          ]),
+          const SizedBox(height: 8),
           GroupCard(title: 'من انضمّ في الأشهر الستة', padding: EdgeInsets.zero, children: [_Bars(_growth)]),
           const SizedBox(height: 8),
           GroupCard(title: 'أكثر الميزات استعمالًا (عند الجميع)', padding: EdgeInsets.zero, children: [
@@ -362,6 +397,13 @@ String _planName(Map<String, dynamic> u) => switch (u['plan']) {
       _ => u['lapsed'] == true ? 'انتهى اشتراكه' : 'مجاني',
     };
 
+/// A size in kilobytes, as people read it.
+String _size(double kb) => kb >= 1024 * 1024
+    ? '${(kb / 1024 / 1024).toStringAsFixed(2)} جيجا'
+    : kb >= 1024
+        ? '${(kb / 1024).toStringAsFixed(1)} ميجا'
+        : '${kb.round()} كيلوبايت';
+
 String _date(dynamic t) => t is Timestamp ? dateText(t.toDate()) : '—';
 
 /// One user, as the developer sees him: how he subscribes and since when, and how much he used
@@ -387,6 +429,7 @@ class _UserPage extends StatelessWidget {
           if (months != null) _Line('مشترك منذ', '${_date(u['subSince'])}  ($months شهرًا تقريبًا)'),
           if (u['subUntil'] != null) _Line('مدفوع حتى', _date(u['subUntil'])),
           _Line('القيود والأشخاص', '${u['w'] ?? 0} قيدًا  •  ${u['p'] ?? 0} شخصًا'),
+          _Line('حجم دفتره في Firebase', u['kb'] == null ? 'لم يُحفظ بعد' : _size(((u['kb'] ?? 0) as num).toDouble())),
           if ((u['tips'] ?? 0) != 0) _Line('الدعم', '${u['tips']} مرة  •  \$${u['tipSum'] ?? 0}'),
         ]),
         GroupCard(title: 'استعماله للميزات (أعداد فقط)', children: [

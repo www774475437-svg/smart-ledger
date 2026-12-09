@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/ledger.dart';
 import 'l10n/tr.dart';
+import 'services/cloud.dart';
 import 'services/drive.dart';
 import 'services/perks.dart';
 import 'services/plus.dart';
@@ -45,6 +46,7 @@ Future<void> main() async {
     Plus.I.init();
     // the member's things: the statement's look and logo, and sending to the people by itself
     Perks.I.load();
+    Cloud.I.start();
     Sender.I.load();
     Ledger.onNewLine = (e) => Sender.I.afterLine(e);
     Future.delayed(const Duration(seconds: 6), () => Sender.I.onBookOpened());

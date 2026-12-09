@@ -392,7 +392,11 @@ class Ledger extends ChangeNotifier {
     _saveT?.cancel();
     final sp = _sp ?? await SharedPreferences.getInstance();
     await sp.setString(_key, jsonEncode(toJson()));
+    onSaved?.call();
   }
+
+  /// Told after each save (keeping the book in his account listens here).
+  static void Function()? onSaved;
 
   void savePrefs() {
     notifyListeners();

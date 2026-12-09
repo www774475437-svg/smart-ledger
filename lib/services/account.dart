@@ -9,6 +9,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/tr.dart';
+import 'cloud.dart';
 import 'plus.dart';
 
 /// The owner's account (Firebase project «smart-ledger-2635a»): he signs in with Google or Apple
@@ -127,6 +128,8 @@ class Account extends ChangeNotifier {
     } catch (_) {}
     notifyListeners();
     unawaited(Plus.I.refresh());
+    // his book kept in his account: brought down on a new phone, kept up after each change
+    if (complete) unawaited(Cloud.I.afterSignIn());
   }
 
   /// Returns a reason when it did not work, or null when he is in.
@@ -271,6 +274,7 @@ class Account extends ChangeNotifier {
       try {
         await _db.collection('requests').doc(u.uid).delete();
       } catch (_) {}
+      await Cloud.I.removeAll();
       await _db.collection('users').doc(u.uid).delete();
       try {
         await u.delete();

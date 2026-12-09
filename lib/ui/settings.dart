@@ -22,6 +22,8 @@ import 'voice_setup.dart';
 import 'welcome.dart';
 import '../services/whisper.dart';
 import '../services/drive.dart';
+import '../services/cloud.dart';
+import '../services/account.dart' as acct;
 
 const kVersion = String.fromEnvironment('BUILD', defaultValue: 'dev');
 
@@ -319,6 +321,40 @@ class SettingsScreen extends StatelessWidget {
                         ]),
                 ),
                 GroupCard(title: tr('النسخ الاحتياطي'), children: [
+                  if (acct.Account.needed && acct.Account.I.complete)
+                    ListenableBuilder(
+                      listenable: Cloud.I,
+                      builder: (context, _) => GroupTile(
+                        icon: CupertinoIcons.checkmark_shield_fill,
+                        color: kGreen,
+                        title: tr('دفترك محفوظ في حسابك'),
+                        subtitle: Cloud.I.last == 0
+                            ? tr('يُحفظ وحده بعد كل تغيير، ويرجع حين تدخل بحسابك من أي جوال')
+                            : tr('آخر حفظ {0} {1}', [dateText(DateTime.fromMillisecondsSinceEpoch(Cloud.I.last)), timeText(DateTime.fromMillisecondsSinceEpoch(Cloud.I.last))]),
+                        trailing: Cloud.I.busy
+                            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2))
+                            : Builder(
+                                builder: (bc) => IconButton(
+                                  icon: const Icon(Icons.more_horiz_rounded),
+                                  onPressed: () async {
+                                    final v = await showGlassMenuFrom<String>(bc, [
+                                      MenuItem('now', tr('احفظ الآن'), CupertinoIcons.cloud_upload),
+                                      MenuItem('back', tr('استرجاع من حسابك'), CupertinoIcons.cloud_download),
+                                    ]);
+                                    if (v == 'now') {
+                                      await Cloud.I.push();
+                                      if (context.mounted) toast(context, tr('حُفظ دفترك في حسابك'));
+                                    } else if (v == 'back' && context.mounted) {
+                                      final ok = await confirm(context, tr('استرجاع من حسابك'), tr('سيُستبدل كل ما في الدفتر الآن بما حُفظ في حسابك.'), yes: tr('استرجع'), danger: true);
+                                      if (!ok) return;
+                                      final done = await Cloud.I.pull();
+                                      if (context.mounted) toast(context, done ? tr('رجع دفترك من حسابك') : tr('لا يوجد دفتر محفوظ في حسابك'), bad: !done);
+                                    }
+                                  },
+                                ),
+                              ),
+                      ),
+                    ),
                   GroupTile(
                     icon: CupertinoIcons.cloud_upload,
                     color: kGreen,
