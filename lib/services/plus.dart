@@ -29,7 +29,7 @@ class Plus extends ChangeNotifier {
   /// The ready shortcut for sending by itself (an iCloud link the developer set), or ''.
   static String shortcutUrl = kShortcut;
   /// The shortcut the developer made and shared from iCloud; the panel can put another in its place.
-  static const kShortcut = 'https://www.icloud.com/shortcuts/544e65a3f42146dfb49a06597bc835b5';
+  static const kShortcut = 'https://www.icloud.com/shortcuts/d6f6617e16e84821a915af6934ae5b40';
 
   /// The developer sets the shortcut's link for everyone.
   Future<bool> setShortcut(String url) async {
