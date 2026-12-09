@@ -1083,7 +1083,7 @@ class _AutoSheetState extends State<_AutoSheet> {
           TextField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: InputDecoration(hintText: tr('رقم جواله مع رمز الدولة'), prefixIcon: const Icon(Icons.phone_rounded)),
+            decoration: InputDecoration(hintText: tr('رقم جواله مع رمز الدولة'), helperText: tr('مثال: ‎+967 777 123 456'), prefixIcon: const Icon(Icons.phone_rounded)),
             onChanged: (v) {
               a.phone = v.trim();
               Ledger.I.touch();
