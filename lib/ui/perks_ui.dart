@@ -815,7 +815,7 @@ class AutoSendScreen extends StatelessWidget {
                   style: TextStyle(color: muted, fontWeight: FontWeight.w600, height: 1.7, fontSize: 13.5)),
             ),
             if (Sender.iPhone)
-              GroupCard(title: tr('اختصار الآيفون (مرة واحدة)'), children: [
+              GroupCard(title: tr('١. اختصار الآيفون (مرة واحدة)'), children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
                   child: Text(
@@ -897,7 +897,7 @@ class AutoSendScreen extends StatelessWidget {
                 ),
               ]),
             if (Sender.iPhone)
-              GroupCard(title: tr('الإرسال كل يوم والدفتر مغلق (مرة واحدة)'), children: [
+              GroupCard(title: tr('٢. الإرسال كل يوم والدفتر مغلق (مرة واحدة)'), children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
                   child: Text(
@@ -915,6 +915,7 @@ class AutoSendScreen extends StatelessWidget {
                         tr('اضغط «أتمتة فارغة جديدة»، وابحث عن «دفتر الحسابات»، واختر «الرسائل المستحقة اليوم».'),
                         tr('ابحث عن «تشغيل الاختصار» وأضفه تحته، واختر فيه اختصار «{0}»، واجعل المُدخل «الرسائل المستحقة اليوم».', [Sender.shortcutName]),
                         tr('اضغط «تم». يرسل كل يوم وحده، ولا يرسل شيئًا إن لم يحن موعد أحد.'),
+                        tr('وإن شئت، اصنع أتمتة ثانية بالخطوات نفسها، واختر فيها «الشاحن» بدل الوقت: كلما وصلت الشاحن أُرسل ما فات موعده، ولا يُرسل شيء مرتين.'),
                       ].indexed)
                         ListTile(
                           dense: true,
