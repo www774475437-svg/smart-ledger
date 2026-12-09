@@ -209,7 +209,12 @@ struct DueMessages: AppIntent {
   static var description = IntentDescription("تذكيرات الزبائن التي حان موعدها، لترسلها باختصار «دفتر الحسابات»")
   static var openAppWhenRun: Bool = false
 
+  /// The words the book sent (a message now); when empty, the reminders whose day has come.
+  @Parameter(title: "النص")
+  var text: String?
+
   func perform() async throws -> some IntentResult & ReturnsValue<String> {
+    if let t = text, !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .result(value: t) }
     let d = UserDefaults.standard
     let now = Date().timeIntervalSince1970 * 1000
     var q = (try? JSONSerialization.jsonObject(with: Data((d.string(forKey: "flutter.sd_queue") ?? "[]").utf8))) as? [[String: Any]] ?? []
