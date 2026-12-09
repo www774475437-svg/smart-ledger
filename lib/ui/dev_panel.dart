@@ -59,6 +59,7 @@ class _DevPanelState extends State<DevPanel> {
   List<Map<String, dynamic>> _top = [];
   List<Map<String, dynamic>> _asks = [];
   List<Map<String, dynamic>> _big = [];
+  List<(String, int?)> _sizes = [];
   bool _loading = true;
   String _err = '';
   int _wasSubs = -1, _wasLapsed = -1;
@@ -117,6 +118,14 @@ class _DevPanelState extends State<DevPanel> {
         _n['tipSum'] = t.getSum('tipSum');
         _n['tips'] = t.getSum('tips');
         _n['kb'] = t.getSum('kb');
+        // how many books in each size (counted, not read: a thousand books cost one read)
+        final b = await Future.wait([
+          _count(_users.where('kb', isLessThan: 100)),
+          _count(_users.where('kb', isGreaterThanOrEqualTo: 100).where('kb', isLessThan: 1024)),
+          _count(_users.where('kb', isGreaterThanOrEqualTo: 1024).where('kb', isLessThan: 10240)),
+          _count(_users.where('kb', isGreaterThanOrEqualTo: 10240)),
+        ]);
+        _sizes = [('أقل من 100 كيلوبايت', b[0]), ('من 100 كيلوبايت إلى 1 ميجا', b[1]), ('من 1 إلى 10 ميجا', b[2]), ('أكثر من 10 ميجا', b[3])];
       } catch (_) {}
       // how it grows: who joined in each of the last six months
       final months = <(String, int?)>[];
@@ -311,6 +320,15 @@ class _DevPanelState extends State<DevPanel> {
                   child: LinearProgressIndicator(
                       value: (((_n['kb'] ?? 0).toDouble()) / (1024 * 1024)).clamp(0, 1).toDouble(), minHeight: 9, color: kGold, backgroundColor: kGold.withValues(alpha: 0.12)),
                 ),
+                const SizedBox(height: 10),
+                for (final z in _sizes)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(children: [
+                      Expanded(child: Text(z.$1, style: const TextStyle(fontWeight: FontWeight.w700))),
+                      Text(z.$2 == null ? '…' : '${z.$2} دفترًا', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
                 const SizedBox(height: 6),
                 Text('حجم كل دفتر في صفحة صاحبه، والأكبر في قائمة «الأكبر حجمًا». ترى الحجم فقط، لا ما فيه.', style: TextStyle(color: muted, fontSize: 12)),
               ]),
