@@ -236,6 +236,14 @@ struct DueMessages: AppIntent {
     return .result(value: res)
   }
 }
+
+/// Puts the action under the app's name in «الاختصارات», so it is found by the app too.
+@available(iOS 16.0, *)
+struct LedgerShortcuts: AppShortcutsProvider {
+  static var appShortcuts: [AppShortcut] {
+    AppShortcut(intent: DueMessages(), phrases: ["الرسائل المستحقة في \\(.applicationName)", "Due messages in \\(.applicationName)"], shortTitle: "الرسائل المستحقة اليوم", systemImageName: "envelope.badge")
+  }
+}
 '''
     ad.write_text(a)
 print('AppDelegate:', ad.read_text())
