@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/ledger.dart';
 import '../l10n/tr.dart';
@@ -442,5 +443,72 @@ class WeekCard extends StatelessWidget {
         ]),
       ),
     ]);
+  }
+}
+
+
+/// «أرصدتي عند المحلات»: what reached him as a customer from every shop, kept with his account when he
+/// signed in on a link's page. One read when the page opens.
+class MyShopsScreen extends StatefulWidget {
+  const MyShopsScreen({super.key});
+  @override
+  State<MyShopsScreen> createState() => _MyShopsScreenState();
+}
+
+class _MyShopsScreenState extends State<MyShopsScreen> {
+  late Future<List<Map<String, dynamic>>> _f = _get();
+
+  Future<List<Map<String, dynamic>>> _get() async {
+    try {
+      return await Links.I.mine();
+    } catch (_) {
+      return [
+        {'err': 1}
+      ];
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = mutedOf(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('أرصدتي عند المحلات'))),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _f,
+        builder: (context, snap) {
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator.adaptive());
+          final list = snap.data!;
+          final failed = list.length == 1 && list.first['err'] == 1;
+          return RefreshIndicator(
+            onRefresh: () async {
+              setState(() => _f = _get());
+              await _f;
+            },
+            child: ListView(padding: const EdgeInsets.only(top: 6, bottom: 40), children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 10),
+                child: Text(
+                  failed
+                      ? tr('تعذّر التحميل، تحقق من الإنترنت')
+                      : tr('حين يرسل لك محل رابط إقرار، افتحه واضغط «سجّل دخولك» بالحساب نفسه، فيظهر هنا رصيدك عنده. والقيود الجديدة تصل خلال ساعة من تسجيلها.'),
+                  style: TextStyle(color: muted, height: 1.7, fontWeight: FontWeight.w600, fontSize: 13.5),
+                ),
+              ),
+              if (!failed && list.isNotEmpty)
+                GroupCard(children: [
+                  for (final m in list)
+                    GroupTile(
+                      icon: m['k'] == 'p' ? Icons.request_quote_rounded : CupertinoIcons.building_2_fill,
+                      color: ((m['s'] as num?) ?? 0) > 0 ? kGreen : kGoldDeep,
+                      title: '${m['shop'] ?? ''}',
+                      subtitle: '${m['k'] == 'p' ? (m['am'] ?? '') : (m['b'] ?? '')}\n${((m['s'] as num?) ?? 0) > 0 ? tr('أجبتَ') : tr('بانتظار ردّك')} • ${_when(((m['at'] as num?) ?? 0).toInt())}',
+                      onTap: () => launchUrl(Uri.parse('${Links.page}?i=${m['id']}'), mode: LaunchMode.inAppBrowserView),
+                    ),
+                ]),
+            ]),
+          );
+        },
+      ),
+    );
   }
 }

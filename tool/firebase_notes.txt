@@ -10,3 +10,4 @@ Firestore rules published 2026-12-08: users/{uid} (owner get, dev list; create o
 Authorised domain added: www774475437-svg.github.io
 TODO: Android SHA-1 of the release key (printed by build.yml «Fingerprint» step) → Firebase Android app.
 Firestore rules 2026-12-10: added links/{id} (get by anyone holding the id; list/create/update/delete by the owner; one answer by the customer: only r and s change, s 0 -> 1, picture under 300k only on a payment link).
+Same day: links also let a signed-in customer keep a link with his account once (cu) and list what he kept.

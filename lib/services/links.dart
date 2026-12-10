@@ -132,9 +132,16 @@ class Links extends ChangeNotifier {
         ..clear()
         ..addAll(p.getStringList('links_ok') ?? const []);
     } catch (_) {}
+    try {
+      final p = await SharedPreferences.getInstance();
+      final g = jsonDecode(p.getString('links_sig') ?? '{}') as Map;
+      g.forEach((k, v) => _sig['$k'] = '$v');
+    } catch (_) {}
     notifyListeners();
     FirebaseAuth.instance.authStateChanges().listen((_) => watch());
     watch();
+    _hour ??= Timer.periodic(const Duration(hours: 1), (_) => sync());
+    Future.delayed(const Duration(minutes: 1), sync);
   }
 
   Future<void> _save() async {
@@ -249,11 +256,57 @@ class Links extends ChangeNotifier {
       return null;
     }
     items.add(Link(id: id, acc: a.id, kind: kind, at: now, amount: amount));
+    if (kind == 'c') _sig[id] = _sigOf(a);
     History.add(kind == 'c' ? 'lsent' : 'lpay', a.id, text: kind == 'c' ? balanceLine(a) : amount);
     await _save();
     notifyListeners();
     watch();
     return '$page?i=$id';
+  }
+
+  // ───────── the links follow the book, at most once an hour
+
+  final Map<String, String> _sig = {};
+  Timer? _hour;
+  static String _sigOf(Account a) => '${Ledger.I.countOf(a.id)}|${Ledger.I.lastMove(a.id)}|${balanceLine(a)}';
+
+  /// The latest agreement link of each account is written again when the account's lines changed
+  /// since it was last written: so a customer who kept the link sees the new lines within the hour.
+  /// Nothing is written for an account that did not change.
+  Future<void> sync() async {
+    if (_uid.isEmpty) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final seen = <String>{};
+    var wrote = false;
+    for (final l in items.reversed.toList()) {
+      if (l.kind != 'c' || !seen.add(l.acc) || now - l.at > 120 * 86400000) continue;
+      final a = Ledger.I.account(l.acc);
+      if (a == null) continue;
+      final g = _sigOf(a);
+      if (_sig[l.id] == g) continue;
+      try {
+        await _col.doc(l.id).update({..._snapshot(a), 'up': now}).timeout(const Duration(seconds: 15));
+        _sig[l.id] = g;
+        wrote = true;
+      } catch (_) {}
+    }
+    if (wrote) {
+      try {
+        await (await SharedPreferences.getInstance()).setString('links_sig', jsonEncode(_sig));
+      } catch (_) {}
+    }
+  }
+
+  /// What reached the signed-in person as a customer, from every shop: newest first.
+  Future<List<Map<String, dynamic>>> mine() async {
+    final u = _uid;
+    if (u.isEmpty) return [];
+    final q = await _col.where('cu', isEqualTo: u).limit(60).get().timeout(const Duration(seconds: 20));
+    final out = [
+      for (final d in q.docs) {...d.data(), 'id': d.id}
+    ];
+    out.sort((a, b) => ((b['at'] as num?) ?? 0).compareTo((a['at'] as num?) ?? 0));
+    return out;
   }
 
   /// Listens for answers only while something waits; each answer is one read.

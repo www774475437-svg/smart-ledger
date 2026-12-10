@@ -169,7 +169,15 @@ class AccountPage extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlusScreen())),
               ),
             ]),
-            GroupCard(children: const [TrustedBadge()]),
+            GroupCard(children: [
+              const TrustedBadge(),
+              GroupTile(
+                icon: CupertinoIcons.building_2_fill,
+                title: tr('أرصدتي عند المحلات'),
+                subtitle: tr('ما وصلك من إقرارات ومطالبات وأنت زبون'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyShopsScreen())),
+              ),
+            ]),
             GroupCard(title: tr('دفترك في حسابك'), children: [
               GroupTile(
                 icon: CupertinoIcons.checkmark_shield_fill,
