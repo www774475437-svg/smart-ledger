@@ -109,60 +109,7 @@ class SettingsScreen extends StatelessWidget {
           listenable: l,
           builder: (context, _) {
             final days = l.lastBackup == 0 ? -1 : DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(l.lastBackup)).inDays;
-            return ListView(
-              padding: EdgeInsets.only(bottom: barRoom(context)),
-              children: [
-                PageHead(title: tr('الإعدادات')),
-                // the membership first, the full width
-                const PlusCard(),
-                // who he is: name, number and the member badge; it opens his page
-                const AccountSummary(),
-                // «خانة المطوّر», once opened by the fifteen taps, for his own account only
-                ListenableBuilder(
-                  listenable: Listenable.merge([devShown, acct.Account.I]),
-                  builder: (context, _) => devShown.value && acct.Account.I.isDev
-                      ? GroupCard(children: [
-                          GroupTile(
-                            icon: CupertinoIcons.hammer_fill,
-                            color: const Color(0xFF6B4E16),
-                            title: tr('خانة المطوّر'),
-                            subtitle: tr('المشتركون والدخل والاستعمال'),
-                            onTap: () => openDev(context),
-                          ),
-                        ])
-                      : const SizedBox.shrink(),
-                ),
-                // what members get, open to see for everyone
-                ListenableBuilder(
-                  listenable: Listenable.merge([Plus.I, Perks.I]),
-                  builder: (context, _) => GroupCard(title: tr('ميزات العضوية'), children: [
-                    GroupTile(
-                      icon: CupertinoIcons.doc_richtext,
-                      color: kGoldDeep,
-                      title: tr('نماذج الكشوف وشعار محلّك'),
-                      subtitle: Plus.I.member ? tr('نموذج كشوفك: {0}', [tr(Perks.I.current.name)]) : tr('ثمانية نماذج، وصمّم نموذجك'),
-                      trailing: _more(context),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StylesScreen())),
-                    ),
-                    if (Perks.iconsOffered)
-                      GroupTile(
-                        icon: CupertinoIcons.app_badge,
-                        color: kGoldDeep,
-                        title: tr('أيقونة التطبيق'),
-                        subtitle: Perks.iconName(Perks.I.icon),
-                        trailing: _more(context),
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const IconsScreen())),
-                      ),
-                    GroupTile(
-                      icon: CupertinoIcons.paperplane_fill,
-                      color: kGoldDeep,
-                      title: tr('الإرسال التلقائي'),
-                      subtitle: tr('رسالة لزبونك عند كل قيد، وتذكير إذا تأخر'),
-                      trailing: _more(context),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AutoSendScreen())),
-                    ),
-                  ]),
-                ),
+            List<Widget> look(BuildContext context) => [
                 GroupCard(title: tr('المظهر'), children: [
                   Padding(
                     padding: EdgeInsets.all(12),
@@ -185,6 +132,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ]),
+            ];
+            List<Widget> book(BuildContext context) => [
                 GroupCard(title: tr('الدفتر'), children: [
                   GroupTile(
                     icon: CupertinoIcons.money_dollar_circle,
@@ -229,6 +178,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ]),
+            ];
+            List<Widget> voice(BuildContext context) => [
                 if (Whisper.supported)
                   FutureBuilder<String?>(
                     future: Whisper.I.installedKind(),
@@ -261,6 +212,8 @@ class SettingsScreen extends StatelessWidget {
                       ]);
                     },
                   ),
+            ];
+            List<Widget> rates(BuildContext context) => [
                 GroupCard(title: tr('سعر صرف اليوم'), children: [
                   GroupTile(
                     icon: CupertinoIcons.arrow_2_circlepath,
@@ -282,6 +235,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ]),
+            ];
+            List<Widget> lock(BuildContext context) => [
                 FutureBuilder<bool>(
                   future: Lock.available(),
                   builder: (context, snap) => snap.data != true
@@ -304,6 +259,8 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ]),
                 ),
+            ];
+            List<Widget> backup(BuildContext context) => [
                 GroupCard(title: tr('النسخ الاحتياطي'), children: [
                   if (acct.Account.needed && acct.Account.I.complete)
                     ListenableBuilder(
@@ -368,6 +325,68 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ]),
+            ];
+            return ListView(
+              padding: EdgeInsets.only(bottom: barRoom(context)),
+              children: [
+                PageHead(title: tr('الإعدادات')),
+                // the membership first, the full width
+                const PlusCard(),
+                // who he is: name, number and the member badge; it opens his page
+                const AccountSummary(),
+                // «خانة المطوّر», once opened by the fifteen taps, for his own account only
+                ListenableBuilder(
+                  listenable: Listenable.merge([devShown, acct.Account.I]),
+                  builder: (context, _) => devShown.value && acct.Account.I.isDev
+                      ? GroupCard(children: [
+                          GroupTile(
+                            icon: CupertinoIcons.hammer_fill,
+                            color: const Color(0xFF6B4E16),
+                            title: tr('خانة المطوّر'),
+                            subtitle: tr('المشتركون والدخل والاستعمال'),
+                            onTap: () => openDev(context),
+                          ),
+                        ])
+                      : const SizedBox.shrink(),
+                ),
+                // what members get, open to see for everyone
+                ListenableBuilder(
+                  listenable: Listenable.merge([Plus.I, Perks.I]),
+                  builder: (context, _) => GroupCard(title: tr('ميزات العضوية'), children: [
+                    GroupTile(
+                      icon: CupertinoIcons.doc_richtext,
+                      color: kGoldDeep,
+                      title: tr('نماذج الكشوف وشعار محلّك'),
+                      subtitle: Plus.I.member ? tr('نموذج كشوفك: {0}', [tr(Perks.I.current.name)]) : tr('ثمانية نماذج، وصمّم نموذجك'),
+                      trailing: _more(context),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StylesScreen())),
+                    ),
+                    if (Perks.iconsOffered)
+                      GroupTile(
+                        icon: CupertinoIcons.app_badge,
+                        color: kGoldDeep,
+                        title: tr('أيقونة التطبيق'),
+                        subtitle: Perks.iconName(Perks.I.icon),
+                        trailing: _more(context),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const IconsScreen())),
+                      ),
+                    GroupTile(
+                      icon: CupertinoIcons.paperplane_fill,
+                      color: kGoldDeep,
+                      title: tr('الإرسال التلقائي'),
+                      subtitle: tr('رسالة لزبونك عند كل قيد، وتذكير إذا تأخر'),
+                      trailing: _more(context),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AutoSendScreen())),
+                    ),
+                  ]),
+                ),
+                GroupCard(title: tr('إعدادات الدفتر'), children: [
+                  _go(context, CupertinoIcons.paintbrush, tr('المظهر واللغة'), tr('فاتح أو ليلي، ولغة التطبيق'), look),
+                  _go(context, CupertinoIcons.book, tr('الدفتر والعملات'), tr('العملات والمجموعات واسمك في الكشوف'), book),
+                  _go(context, CupertinoIcons.arrow_2_circlepath, tr('سعر صرف اليوم'), tr('الأسعار والمجموع بعملة واحدة'), rates),
+                  if (Whisper.supported) _go(context, CupertinoIcons.waveform, tr('الصوت'), tr('التعرّف على صوتك'), voice),
+                  _go(context, CupertinoIcons.checkmark_shield, tr('النسخ الاحتياطي والأمان'), tr('النسخ، والاسترجاع، وقفل البصمة'), (c) => [...backup(c), ...lock(c)]),
+                ]),
                 GroupCard(title: tr('التواصل وعن التطبيق'), children: [
                   GroupTile(icon: CupertinoIcons.book, title: tr('شرح التطبيق'), subtitle: tr('جولة في الدفتر وأزراره'), onTap: () => showWelcome(context)),
                   GroupTile(
@@ -397,6 +416,29 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A row of the settings that opens its own page of options.
+Widget _go(BuildContext context, IconData icon, String title, String sub, List<Widget> Function(BuildContext) body) => GroupTile(
+      icon: icon,
+      title: title,
+      subtitle: sub,
+      trailing: Icon(uiRtl ? CupertinoIcons.chevron_left : CupertinoIcons.chevron_right, size: 18, color: mutedOf(context)),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _SetPage(title, body))),
+    );
+
+class _SetPage extends StatelessWidget {
+  final String title;
+  final List<Widget> Function(BuildContext) body;
+  const _SetPage(this.title, this.body);
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: ListenableBuilder(
+          listenable: Listenable.merge([Ledger.I, Cloud.I]),
+          builder: (context, _) => ListView(padding: const EdgeInsets.only(top: 6, bottom: 40), children: body(context)),
+        ),
+      );
 }
 
 /// The arrow of a row, with a small lock before it while he is not a member.

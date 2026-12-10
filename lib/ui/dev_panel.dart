@@ -80,6 +80,7 @@ class _DevPanelState extends State<DevPanel> {
   late final TextEditingController _people = TextEditingController(text: '${Plus.freePeople}');
   late final TextEditingController _lines = TextEditingController(text: '${Plus.freeLines}');
   late final TextEditingController _auto = TextEditingController(text: '${Plus.freeAuto}');
+  int _tab = 0;
   late final TextEditingController _days = TextEditingController(text: '${Plus.launchDays}');
   late final TextEditingController _warn = TextEditingController(text: '${Plus.warnLeft}');
 
@@ -287,6 +288,11 @@ class _DevPanelState extends State<DevPanel> {
               child: Text('منذ آخر زيارة: ${newSubs > 0 ? '$newSubs اشترك' : ''}${newSubs > 0 && newLapsed > 0 ? '  •  ' : ''}${newLapsed > 0 ? '$newLapsed انتهى اشتراكه' : ''}',
                   style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: LensTabs(items: const ['الأرقام', 'التحكّم', 'الناس'], selected: _tab, onChanged: (i) => setState(() => _tab = i)),
+          ),
+          if (_tab == 0) ...[
           Row(children: [
             _Stat('المسجّلون', n('all'), CupertinoIcons.person_3_fill),
             const SizedBox(width: 10),
@@ -378,6 +384,8 @@ class _DevPanelState extends State<DevPanel> {
               if (e.value > 0) _UseRow(kUses[e.key] ?? e.key, e.value.toInt(), _useSum.values.fold<num>(0, (a, b) => a > b ? a : b).toInt()),
           ]),
           const SizedBox(height: 8),
+          ],
+          if (_tab == 1) ...[
           GroupCard(title: 'أرقام الدفتر للزبائن (تعدّلها متى شئت)', children: [
             _Num(_lines, 'القيود المجانية', 'كم قيدًا يكتب غير المشترك قبل أن يُطلب منه الاشتراك.'),
             _Num(_people, 'الأشخاص المجانيون', 'كم حسابًا (زبونًا) يضيف غير المشترك.'),
@@ -406,6 +414,8 @@ class _DevPanelState extends State<DevPanel> {
             ),
           ]),
           const SizedBox(height: 8),
+          ],
+          if (_tab == 2) ...[
           GroupCard(title: 'طلبات المراجعة (${_asks.length})', children: [
             if (!_loading && _asks.isEmpty) Padding(padding: const EdgeInsets.all(14), child: Text('لا طلبات الآن', style: TextStyle(color: muted))),
             for (final a in _asks)
@@ -441,6 +451,7 @@ class _DevPanelState extends State<DevPanel> {
                 },
               ),
           ]),
+          ],
         ]),
       ),
     );
