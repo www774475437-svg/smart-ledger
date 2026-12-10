@@ -79,6 +79,7 @@ class _DevPanelState extends State<DevPanel> {
   int _wasSubs = -1, _wasLapsed = -1;
   late final TextEditingController _people = TextEditingController(text: '${Plus.freePeople}');
   late final TextEditingController _lines = TextEditingController(text: '${Plus.freeLines}');
+  late final TextEditingController _auto = TextEditingController(text: '${Plus.freeAuto}');
 
   @override
   void initState() {
@@ -89,6 +90,7 @@ class _DevPanelState extends State<DevPanel> {
   @override
   void dispose() {
     _people.dispose();
+    _auto.dispose();
     _lines.dispose();
     super.dispose();
   }
@@ -190,11 +192,12 @@ class _DevPanelState extends State<DevPanel> {
   Future<void> _saveLimits() async {
     final p = int.tryParse(_people.text.trim());
     final l = int.tryParse(_lines.text.trim());
-    if (p == null || l == null || p < 1 || l < 1) {
-      toast(context, 'اكتب رقمين صحيحين', bad: true);
+    final au = int.tryParse(_auto.text.trim());
+    if (p == null || l == null || au == null || p < 1 || l < 1 || au < 0) {
+      toast(context, 'اكتب أرقامًا صحيحة', bad: true);
       return;
     }
-    final ok = await Plus.I.setLimits(p, l);
+    final ok = await Plus.I.setLimits(p, l, au);
     if (mounted) toast(context, ok ? 'حُفظ: يصل الحدّ الجديد إلى الجميع حين يفتحون التطبيق' : 'تعذّر الحفظ', bad: !ok);
     if (ok) _load();
   }
@@ -376,6 +379,8 @@ class _DevPanelState extends State<DevPanel> {
                 Expanded(child: TextField(controller: _people, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'عدد الأشخاص'))),
                 const SizedBox(width: 12),
                 Expanded(child: TextField(controller: _lines, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'عدد القيود'))),
+                const SizedBox(width: 12),
+                Expanded(child: TextField(controller: _auto, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'رسائل تلقائية'))),
               ]),
             ),
             Padding(padding: const EdgeInsets.only(top: 6, bottom: 4), child: SoftButton(label: 'حفظ الحدود للجميع', height: 48, onTap: _saveLimits)),

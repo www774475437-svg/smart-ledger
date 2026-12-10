@@ -23,6 +23,15 @@ Future<bool> needMember(BuildContext c) async {
   return Plus.I.member;
 }
 
+/// Before the sending by itself: a non-member has his free messages; when they are spent the
+/// membership page opens with a word on it.
+Future<bool> needAuto(BuildContext c) async {
+  if (Plus.I.autoOk) return true;
+  HapticFeedback.selectionClick();
+  await Navigator.of(c).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => PlusScreen(reason: tr('انتهت رسائلك التلقائية المجانية ({0})، اشترك ليستمر الإرسال', [Plus.freeAuto]))));
+  return Plus.I.autoOk;
+}
+
 /// The strip at the top of a member's page while he is not one: he sees it all as a preview.
 class PreviewBanner extends StatelessWidget {
   const PreviewBanner({super.key});
@@ -808,16 +817,55 @@ class AutoSendScreen extends StatelessWidget {
         builder: (context, _) {
           final on = [for (final a in Ledger.I.accounts) if (a.autoEach || a.autoEvery > 0) a];
           return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
-            const PreviewBanner(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 8, 22, 4),
-              child: Text(
-                  tr('يرسل الدفتر لزبونك رسالة عند كل قيد جديد، أو تذكيرًا إذا تأخر، من جوالك نفسه فلا تدفع شيئًا. تختار لكل زبون من صفحته: رقمه، وواتساب أو رسالة نصية، ومتى يُرسل.'),
-                  style: TextStyle(color: muted, fontWeight: FontWeight.w600, height: 1.7, fontSize: 13.5)),
+            // what it is, in one card: and for a non-member, how many free messages remain
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF173B2C), Color(0xFF0F271D)]),
+                boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 18, offset: Offset(0, 6))],
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(color: kGold.withValues(alpha: 0.18), shape: BoxShape.circle),
+                    child: const Icon(Icons.send_and_archive_rounded, color: Color(0xFFF0CF78)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(tr('رسالة لزبونك وحدها'), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800))),
+                ]),
+                const SizedBox(height: 10),
+                Text(
+                  tr('عند كل قيد جديد، أو تذكيرًا إذا تأخر، من جوالك نفسه فلا تدفع شيئًا. تختار لكل زبون من صفحته: رقمه، وواتساب أو رسالة نصية، ومتى يُرسل.'),
+                  style: const TextStyle(color: Color(0xFFE8E2D2), height: 1.7, fontSize: 13.5, fontWeight: FontWeight.w600),
+                ),
+                if (!Plus.I.member) ...[
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: Plus.freeAuto == 0 ? 1 : (Plus.I.autoUsed / Plus.freeAuto).clamp(0.0, 1.0),
+                      minHeight: 7,
+                      backgroundColor: Colors.white.withValues(alpha: 0.15),
+                      color: Plus.I.autoLeft == 0 ? kRed : const Color(0xFFF0CF78),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    Plus.I.autoLeft == 0
+                        ? tr('انتهت رسائلك التلقائية المجانية، اشترك ليستمر الإرسال')
+                        : tr('بقي لك {0} رسالة تلقائية مجانية من {1}', [Plus.I.autoLeft, Plus.freeAuto]),
+                    style: TextStyle(color: Plus.I.autoLeft == 0 ? const Color(0xFFFF9B8F) : const Color(0xFFF0CF78), fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
+                ],
+              ]),
             ),
-            if (Sender.iPhone && !s.shortcutReady)
+            if (Sender.iPhone)
               GroupCard(children: [
-                GuideVideo(asset: 'assets/videos/auto_send.mp4', title: tr('شاهد كيف يعمل'), subtitle: tr('فيديو قصير: رقم الزبون، ثم القيد، ثم تصله الرسالة وحدها')),
+                GuideVideo(asset: 'assets/videos/auto_send.mp4', title: tr('شاهد كيف يعمل'), subtitle: tr('تسجيل حقيقي: رقم الزبون، ثم القيد، ثم تصله الرسالة وحدها')),
               ]),
             if (Sender.iPhone)
               GroupCard(title: tr('١. اختصار الآيفون (مرة واحدة)'), children: [
@@ -835,7 +883,7 @@ class AutoSendScreen extends StatelessWidget {
                     title: tr('أضف الاختصار'),
                     subtitle: tr('اضغط «إضافة اختصار» في الصفحة التي تفتح، ثم ارجع واضغط «جرّب»'),
                     onTap: () async {
-                      if (!await needMember(context)) return;
+                      if (!await needAuto(context)) return;
                       await launchUrl(Uri.parse(Plus.shortcutUrl), mode: LaunchMode.externalApplication);
                     },
                   ),
@@ -870,7 +918,7 @@ class AutoSendScreen extends StatelessWidget {
                         icon: CupertinoIcons.paperplane,
                         height: 48,
                         onTap: () async {
-                          if (!await needMember(context) || !context.mounted) return;
+                          if (!await needAuto(context) || !context.mounted) return;
                           // his number is asked the first time only
                           var n = s.testPhone;
                           if (n.isEmpty) {
@@ -892,7 +940,7 @@ class AutoSendScreen extends StatelessWidget {
                         height: 48,
                         color: kGreen,
                         onTap: () async {
-                          if (!await needMember(context)) return;
+                          if (!await needAuto(context)) return;
                           s.shortcutReady = !s.shortcutReady;
                           s.save();
                         },
@@ -900,10 +948,23 @@ class AutoSendScreen extends StatelessWidget {
                     ),
                   ]),
                 ),
+                if (s.testPhone.isNotEmpty)
+                  GroupTile(
+                    icon: CupertinoIcons.phone,
+                    title: tr('رقمك للتجربة'),
+                    subtitle: s.testPhone,
+                    onTap: () async {
+                      final n = await askText(context, tr('رقم جوالك'), hint: tr('مثل: 0123456789+'), type: TextInputType.phone, initial: s.testPhone);
+                      if (n != null && n.trim().isNotEmpty) {
+                        await s.keepTestPhone(n);
+                        s.save();
+                      }
+                    },
+                  ),
               ]),
             // shown once the shortcut works
             if (Sender.iPhone && s.shortcutReady)
-              GroupCard(title: tr('٢. الإرسال كل يوم والدفتر مغلق (مرة واحدة)'), children: [
+              GroupCard(title: tr('٢. الإرسال كل يوم والدفتر مغلق (اختياري)'), children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
                   child: Text(
@@ -916,7 +977,7 @@ class AutoSendScreen extends StatelessWidget {
                       tr('بدونها لا تُرسل التذكيرات إلا حين تفتح الدفتر، وإن كان الجوال مطفأً في موعدها فقد تتأخر بعض التنبيهات أو تفوتك. ومعها لا يضيع تذكير: يُرسل في أول مرة تعمل فيها الأتمتة، ولا يُرسل شيء مرتين، ولا يظهر أمامك شيء.'),
                       style: const TextStyle(height: 1.7, fontWeight: FontWeight.w800, fontSize: 13.5, color: kRed)),
                 ),
-                GuideVideo(asset: 'assets/videos/automation.mp4', title: tr('شاهد الخطوات بالفيديو'), subtitle: tr('أقل من 40 ثانية')),
+                GuideVideo(asset: 'assets/videos/automation.mp4', title: tr('شاهد الخطوات بالفيديو'), subtitle: tr('تسجيل حقيقي، أقل من 30 ثانية')),
                 Theme(
                   data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                   child: ExpansionTile(
@@ -937,19 +998,6 @@ class AutoSendScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (s.testPhone.isNotEmpty)
-                  GroupTile(
-                    icon: CupertinoIcons.phone,
-                    title: tr('رقمك للتجربة'),
-                    subtitle: s.testPhone,
-                    onTap: () async {
-                      final n = await askText(context, tr('رقم جوالك'), hint: tr('مثل: 0123456789+'), type: TextInputType.phone, initial: s.testPhone);
-                      if (n != null && n.trim().isNotEmpty) {
-                        await s.keepTestPhone(n);
-                        s.save();
-                      }
-                    },
-                  ),
               ]),
             GroupCard(title: tr('الرسائل'), children: [
               GroupTile(
@@ -982,7 +1030,7 @@ class AutoSendScreen extends StatelessWidget {
               if (on.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(tr('افتح صفحة أي زبون، ومن القائمة اختر «الإرسال التلقائي».'), style: TextStyle(color: muted, height: 1.6)),
+                  child: Text(tr('افتح صفحة أي زبون واضغط «تلقائي».'), style: TextStyle(color: muted, height: 1.6)),
                 ),
               for (final a in on)
                 GroupTile(
@@ -1000,7 +1048,7 @@ class AutoSendScreen extends StatelessWidget {
   }
 
   Future<void> _editText(BuildContext context, bool remind) async {
-    if (!await needMember(context) || !context.mounted) return;
+    if (!await needAuto(context) || !context.mounted) return;
     final s = Sender.I;
     final c = TextEditingController(text: remind ? (s.remindText.trim().isEmpty ? Sender.defaultRemind : s.remindText) : (s.lineText.trim().isEmpty ? Sender.defaultLine : s.lineText));
     final v = await showDialog<String>(
@@ -1063,7 +1111,7 @@ class _AutoSheetState extends State<_AutoSheet> {
   }
 
   Future<void> _set(VoidCallback f) async {
-    if (!await needMember(context)) return;
+    if (!await needAuto(context)) return;
     setState(f);
     Ledger.I.touch();
   }
@@ -1112,7 +1160,7 @@ class _AutoSheetState extends State<_AutoSheet> {
             label: tr('أرسل الآن'),
             icon: CupertinoIcons.paperplane_fill,
             onTap: () async {
-              if (!await needMember(context)) return;
+              if (!await needAuto(context)) return;
               if (a.phone.trim().isEmpty) {
                 if (context.mounted) toast(context, tr('اكتب رقم جواله أولًا'), bad: true);
                 return;

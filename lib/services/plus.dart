@@ -26,6 +26,23 @@ class Plus extends ChangeNotifier {
   /// The free limits; the developer can change them from his panel (kept in Firebase «meta/config»).
   static int freePeople = 100;
   static int freeLines = 350;
+  /// Messages sent by themselves that a non-member has, once, for all his people together.
+  static int freeAuto = 100;
+  int autoUsed = 0;
+  int get autoLeft => (freeAuto - autoUsed).clamp(0, 1 << 30);
+  bool get autoOk => member || autoLeft > 0;
+
+  /// [n] more messages went by themselves; counted for the non-member.
+  Future<void> countAuto(int n) async {
+    if (n <= 0 || member) return;
+    autoUsed += n;
+    notifyListeners();
+    try {
+      (await SharedPreferences.getInstance()).setInt('auto_used', autoUsed);
+      final u = FirebaseAuth.instance.currentUser?.uid;
+      if (u != null) await FirebaseFirestore.instance.collection('users').doc(u).set({'autoUsed': autoUsed}, SetOptions(merge: true));
+    } catch (_) {}
+  }
   /// The ready shortcut for sending by itself (an iCloud link the developer set), or ''.
   static String shortcutUrl = kShortcut;
   /// The shortcut the developer made and shared from iCloud; the panel can put another in its place.
@@ -206,6 +223,8 @@ class Plus extends ChangeNotifier {
       if (i > 0) use[kv.substring(0, i)] = int.tryParse(kv.substring(i + 1)) ?? 0;
     }
     shortcutUrl = p.getString('plus_sc') ?? kShortcut;
+    freeAuto = p.getInt('plus_fa') ?? freeAuto;
+    autoUsed = p.getInt('auto_used') ?? 0;
     if (shortcutUrl.isEmpty) shortcutUrl = kShortcut;
     freePeople = p.getInt('plus_fp') ?? freePeople;
     freeLines = p.getInt('plus_fl') ?? freeLines;
@@ -241,7 +260,9 @@ class Plus extends ChangeNotifier {
       if (m != null) {
         freePeople = (m['freePeople'] as num?)?.toInt() ?? freePeople;
         freeLines = (m['freeLines'] as num?)?.toInt() ?? freeLines;
+        freeAuto = (m['freeAuto'] as num?)?.toInt() ?? freeAuto;
         final p = await SharedPreferences.getInstance();
+        await p.setInt('plus_fa', freeAuto);
         final sc = '${m['shortcut'] ?? ''}'.trim();
         shortcutUrl = sc.isEmpty ? kShortcut : sc;
         await p.setString('plus_sc', shortcutUrl);
@@ -264,6 +285,8 @@ class Plus extends ChangeNotifier {
       if (u != null) {
         final me = await db.collection('users').doc(u.uid).get();
         granted = me.data()?['grant'] == true;
+        final au = (me.data()?['autoUsed'] as num?)?.toInt() ?? 0;
+        if (au > autoUsed) autoUsed = au;
         final keys = me.data()?['subKeys'];
         if (keys is List) _mine.addAll(keys.map((e) => '$e'));
         final p = await SharedPreferences.getInstance();
@@ -324,11 +347,12 @@ class Plus extends ChangeNotifier {
   }
 
   /// The developer changes the free limits for everyone.
-  Future<bool> setLimits(int people, int lines) async {
+  Future<bool> setLimits(int people, int lines, [int? auto]) async {
     try {
-      await FirebaseFirestore.instance.collection('meta').doc('config').set({'freePeople': people, 'freeLines': lines}, SetOptions(merge: true));
+      await FirebaseFirestore.instance.collection('meta').doc('config').set({'freePeople': people, 'freeLines': lines, if (auto != null) 'freeAuto': auto}, SetOptions(merge: true));
       freePeople = people;
       freeLines = lines;
+      if (auto != null) freeAuto = auto;
       notifyListeners();
       return true;
     } catch (_) {

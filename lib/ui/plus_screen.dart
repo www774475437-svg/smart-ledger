@@ -43,7 +43,9 @@ Future<void> showPlus(BuildContext c) => Navigator.of(c).push(MaterialPageRoute(
 /// «عضوية دفتر الحسابات»: the membership page, in the manner of the big apps: what members get,
 /// a word about it, support of any size, and the two plans fixed at the bottom.
 class PlusScreen extends StatefulWidget {
-  const PlusScreen({super.key});
+  /// Why the page opened, when it opened by itself (the free messages are spent, say).
+  final String? reason;
+  const PlusScreen({super.key, this.reason});
   @override
   State<PlusScreen> createState() => _PlusScreenState();
 }
@@ -96,6 +98,18 @@ class _PlusScreenState extends State<PlusScreen> {
                 ),
                 Expanded(
                   child: ListView(padding: const EdgeInsets.fromLTRB(0, 4, 0, 20), children: [
+                    // why the page opened by itself
+                    if (widget.reason != null && !p.subscribed)
+                      Container(
+                        margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(color: kRed.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(20), border: Border.all(color: kRed.withValues(alpha: 0.35))),
+                        child: Row(children: [
+                          const Icon(CupertinoIcons.exclamationmark_circle_fill, color: kRed),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(widget.reason!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, height: 1.5, color: kRed))),
+                        ]),
+                      ),
                     Center(
                       child: Container(
                         padding: EdgeInsets.all(gold ? 4 : 0),

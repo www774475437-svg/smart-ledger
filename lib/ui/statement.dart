@@ -10,6 +10,7 @@ import 'kit.dart';
 import 'perks_ui.dart';
 import 'plus_screen.dart';
 import 'reminders.dart';
+import 'history.dart';
 
 /// Opens WhatsApp with a gentle reminder of what he is owed, ready to send.
 Future<void> sendDebtReminder(BuildContext c, Account a) async {
@@ -20,6 +21,25 @@ Future<void> sendDebtReminder(BuildContext c, Account a) async {
   }
   final ok = await sendWhatsApp(t, phone: a.phone);
   if (!ok && c.mounted) toast(c, tr('تعذّر فتح واتساب'), bad: true);
+}
+
+/// Makes a PDF and opens the share sheet, telling which of the two failed.
+Future<void> makeAndSharePdf(BuildContext c, Future<dynamic> Function() make, String name) async {
+  toast(c, tr('يُجهَّز الملف…'));
+  dynamic bytes;
+  try {
+    bytes = await make();
+  } catch (e) {
+    debugPrint('pdf: $e');
+    if (c.mounted) toast(c, tr('تعذّر إنشاء ملف PDF'), bad: true);
+    return;
+  }
+  try {
+    await sharePdf(bytes, name);
+  } catch (e) {
+    debugPrint('share: $e');
+    if (c.mounted) toast(c, tr('تعذّر فتح المشاركة'), bad: true);
+  }
 }
 
 Future<void> openStatement(BuildContext c, Account a) =>
@@ -37,7 +57,6 @@ class StatementScreen extends StatefulWidget {
 class _StatementScreenState extends State<StatementScreen> {
   int _period = 0; // all, this month, 3 months, this year
   String? _cur;
-  bool _searching = false;
   final _q = TextEditingController();
 
   Ledger get l => Ledger.I;
@@ -64,53 +83,33 @@ class _StatementScreenState extends State<StatementScreen> {
 
   Future<void> _menu(BuildContext bc, Account a) async {
     final v = await showGlassMenuFrom<String>(bc, [
-      MenuItem('pdf', 'PDF', Icons.picture_as_pdf_rounded),
-      MenuItem('csv', tr('إكسل'), Icons.grid_on_rounded),
-      MenuItem('search', tr('بحث في الكشف'), Icons.manage_search_rounded),
-      MenuItem('wa', tr('واتساب'), Icons.chat_rounded),
-      MenuItem('remindwa', tr('تذكير بالدَّين (واتساب)'), Icons.mark_chat_unread_rounded),
-      MenuItem('auto', tr('الإرسال التلقائي'), Icons.send_and_archive_rounded),
+      MenuItem('hist', tr('سجل التغييرات'), Icons.history_rounded),
+      MenuItem('csv', tr('جدول إكسل'), Icons.grid_on_rounded),
       MenuItem('style', tr('نموذج الكشف'), Icons.style_rounded),
       MenuItem('share', tr('مشاركة نصًّا'), Icons.ios_share_rounded),
       MenuItem('sms', tr('رسالة نصية'), Icons.sms_rounded),
       MenuItem('settle', tr('إغلاق الرصيد (تصفير)'), Icons.done_all_rounded),
-      MenuItem('remind', tr('تنبيه بموعد السداد'), Icons.alarm_add_rounded),
       MenuItem('inst', tr('تقسيط المبلغ'), Icons.event_repeat_rounded),
       MenuItem('limit', tr('سقف الحساب'), Icons.speed_rounded),
       MenuItem('confirm', tr('مصادقة على الرصيد'), Icons.verified_rounded),
-      MenuItem('transfer', tr('تحويل إلى حساب آخر'), Icons.swap_horiz_rounded),
-      MenuItem('edit', tr('تعديل الحساب'), Icons.edit_rounded),
       MenuItem('merge', tr('دمج مع حساب آخر'), Icons.merge_type_rounded),
       MenuItem('del', tr('حذف الحساب'), Icons.delete_outline_rounded, kRed),
     ]);
     if (v == null || !mounted) return;
     switch (v) {
-      case 'pdf':
-        toast(context, tr('يُجهَّز الكشف…'));
-        try {
-          await sharePdf(await statementPdf(a, from: _from), tr('كشف حساب {0}', [a.name]));
-        } catch (_) {
-          if (mounted) toast(context, tr('تعذّر إنشاء ملف PDF'), bad: true);
-        }
+      case 'hist':
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => HistoryScreen(accId: a.id)));
         break;
       case 'csv':
         await shareStatementCsv(a);
         break;
-      case 'search':
-        setState(() => _searching = true);
-        break;
-      case 'wa':
-        final sent = await sendWhatsApp(statementText(a), phone: a.phone);
-        if (!sent && mounted) toast(context, tr('تعذّر فتح واتساب'), bad: true);
-        break;
       case 'share':
-        await shareText(statementText(a), subject: tr('كشف حساب {0}', [a.name]));
-        break;
-      case 'remindwa':
-        await sendDebtReminder(context, a);
-        break;
-      case 'auto':
-        await showAutoSheet(context, a);
+        try {
+          await shareText(statementText(a), subject: tr('كشف حساب {0}', [a.name]));
+        } catch (e) {
+          debugPrint('share: $e');
+          if (mounted) toast(context, tr('تعذّر فتح المشاركة'), bad: true);
+        }
         break;
       case 'style':
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StylesScreen()));
@@ -128,9 +127,6 @@ class _StatementScreenState extends State<StatementScreen> {
           l.settle(a.id);
           if (mounted) toast(context, tr('صار الحساب خالصًا'));
         }
-        break;
-      case 'remind':
-        await addReminderFlow(context, a);
         break;
       case 'inst':
         await addInstalmentsFlow(context, a);
@@ -151,15 +147,11 @@ class _StatementScreenState extends State<StatementScreen> {
         if (agreed) {
           a.confirmedAt = DateTime.now().millisecondsSinceEpoch;
           a.confirmedText = b.isEmpty ? tr('الحساب خالص') : b;
+          History.add('confirm', a.id, text: a.confirmedText!);
           l.touch();
           if (mounted) toast(context, tr('حُفظت المصادقة'));
+          if (mounted) await addConfirmPhoto(context, a);
         }
-        break;
-      case 'transfer':
-        await openTransfer(context, from: a);
-        break;
-      case 'edit':
-        await editAccount(context, a);
         break;
       case 'merge':
         final o = await pickAccount(context, except: a.id, title: tr('ادمج «{0}» في…', [a.name]));
@@ -210,13 +202,6 @@ class _StatementScreenState extends State<StatementScreen> {
           appBar: AppBar(
             title: GestureDetector(onTap: () => editAccount(context, a), child: Text(a.name)),
             actions: [
-              IconButton(
-                  tooltip: tr('بحث'),
-                  onPressed: () => setState(() {
-                        _searching = !_searching;
-                        if (!_searching) _q.clear();
-                      }),
-                  icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded)),
               Builder(builder: (bc) => IconButton(tooltip: tr('المزيد'), onPressed: () => _menu(bc, a), icon: const Icon(CupertinoIcons.ellipsis_circle))),
               const SizedBox(width: 4),
             ],
@@ -224,18 +209,22 @@ class _StatementScreenState extends State<StatementScreen> {
           body: ListView(
             padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 100),
             children: [
-              _Hero(a: a),
-              _quickRow(a),
-              if (_searching)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16, 6, 16, 4),
-                  child: TextField(
-                    controller: _q,
-                    autofocus: true,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(hintText: tr('ابحث في التفاصيل أو بمبلغ'), prefixIcon: Icon(Icons.manage_search_rounded)),
+              // «بحث في الكشف», above the name
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, 2, 16, 8),
+                child: TextField(
+                  controller: _q,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: tr('بحث في الكشف'),
+                    prefixIcon: Icon(Icons.manage_search_rounded),
+                    suffixIcon: _q.text.isEmpty ? null : IconButton(icon: Icon(Icons.close_rounded), onPressed: () => setState(_q.clear)),
                   ),
                 ),
+              ),
+              _Hero(a: a),
+              _quickRow(a),
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: LensTabs(items: [tr('الكل'), tr('هذا الشهر'), tr('3 أشهر'), tr('هذه السنة')], selected: _period, onChanged: (i) => setState(() => _period = i)),
@@ -286,30 +275,68 @@ class _StatementScreenState extends State<StatementScreen> {
           child: Column(children: [
             GlassCircle(i, size: 50, onTap: f, color: c),
             const SizedBox(height: 5),
-            Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: mutedOf(context))),
+            Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: mutedOf(context))),
           ]),
         );
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, 4, 12, 6),
+      padding: EdgeInsets.fromLTRB(10, 4, 10, 6),
       child: Row(children: [
         b(CupertinoIcons.chat_bubble_2_fill, tr('واتساب'), () async {
           final ok = await sendWhatsApp(statementText(a), phone: a.phone);
           if (!ok && mounted) toast(context, tr('تعذّر فتح واتساب'), bad: true);
         }, c: const Color(0xFF25A35A)),
-        b(Icons.picture_as_pdf_rounded, 'PDF', () async {
-          toast(context, tr('يُجهَّز الكشف…'));
-          try {
-            await sharePdf(await statementPdf(a, from: _from), tr('كشف حساب {0}', [a.name]));
-          } catch (_) {
-            if (mounted) toast(context, tr('تعذّر إنشاء ملف PDF'), bad: true);
-          }
-        }, c: const Color(0xFFD9542B)),
-        if (Ledger.I.mainBalance(a).$2 > 0) b(CupertinoIcons.bell_circle_fill, tr('ذكّره'), () => sendDebtReminder(context, a), c: kGoldDeep),
+        b(Icons.picture_as_pdf_rounded, 'PDF', () => makeAndSharePdf(context, () => statementPdf(a, from: _from), tr('كشف حساب {0}', [a.name])), c: const Color(0xFFD9542B)),
+        b(CupertinoIcons.bell_circle_fill, tr('ذكّره'), () => _remindSheet(a), c: kGoldDeep),
         b(CupertinoIcons.alarm, tr('تنبيه'), () => addReminderFlow(context, a)),
         b(CupertinoIcons.arrow_right_arrow_left, tr('تحويل'), () => openTransfer(context, from: a)),
-        if (a.phone.isNotEmpty) b(CupertinoIcons.phone_fill, tr('اتصال'), () => callPhone(a.phone)),
+        b(Icons.send_and_archive_rounded, tr('تلقائي'), () async {
+          if (!await needAuto(context) || !mounted) return;
+          await showAutoSheet(context, a);
+        }),
       ]),
     );
+  }
+
+  /// «ذكّره»: by WhatsApp, by a text message, or a call.
+  Future<void> _remindSheet(Account a) async {
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (bc) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(0, 0, 0, 10),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(tr('ذكّر {0}', [a.name]), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            GroupCard(children: [
+              GroupTile(icon: CupertinoIcons.chat_bubble_2_fill, color: const Color(0xFF25A35A), title: tr('واتساب'), subtitle: tr('رسالة التذكير جاهزة في واتساب'), onTap: () => Navigator.pop(bc, 'wa')),
+              GroupTile(icon: CupertinoIcons.chat_bubble_text_fill, title: tr('رسالة نصية'), subtitle: tr('الرسالة نفسها في الرسائل العادية'), onTap: () => Navigator.pop(bc, 'sms')),
+              GroupTile(icon: CupertinoIcons.phone_fill, color: kGreen, title: tr('اتصال'), subtitle: a.phone.isEmpty ? tr('لا يوجد رقم له، أضفه من «تعديل الحساب»') : a.phone, onTap: () => Navigator.pop(bc, 'call')),
+            ]),
+          ]),
+        ),
+      ),
+    );
+    if (v == null || !mounted) return;
+    if (v == 'call') {
+      if (a.phone.isEmpty) {
+        toast(context, tr('لا يوجد رقم له، أضفه من «تعديل الحساب»'), bad: true);
+        return;
+      }
+      await callPhone(a.phone);
+      return;
+    }
+    final t = debtReminderText(a);
+    if (t == null) {
+      toast(context, tr('لا يوجد له مبلغ عندك يُذكَّر به'), bad: true);
+      return;
+    }
+    if (v == 'wa') {
+      final ok = await sendWhatsApp(t, phone: a.phone);
+      if (!ok && mounted) toast(context, tr('تعذّر فتح واتساب'), bad: true);
+    } else {
+      await sendSms(t, phone: a.phone);
+    }
   }
 
   List<Widget> _months(List<(Entry, double)> rows) {
@@ -370,15 +397,31 @@ class _Hero extends StatelessWidget {
             SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(a.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                Row(children: [
+                  Flexible(child: Text(a.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
+                  const SizedBox(width: 6),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => editAccount(context, a),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.edit_rounded, size: 15, color: toneOf(context)),
+                        const SizedBox(width: 3),
+                        Text(tr('تعديل الحساب'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: toneOf(context))),
+                      ]),
+                    ),
+                  ),
+                ]),
                 Text(tr('{0} • {1} قيد{2}', [l.group(a.groupId)?.name ?? '', l.countOf(a.id), a.phone.isNotEmpty ? ' • ${a.phone}' : '']),
                     style: TextStyle(color: mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w600)),
               ]),
             ),
             if (a.confirmedAt != null)
-              Tooltip(
-                message: tr('صادق على الرصيد {0}', [dateText(DateTime.fromMillisecondsSinceEpoch(a.confirmedAt!))]),
-                child: const Icon(Icons.verified_rounded, color: kGreen),
+              IconButton(
+                tooltip: tr('صادق على الرصيد {0}', [dateText(DateTime.fromMillisecondsSinceEpoch(a.confirmedAt!))]),
+                onPressed: () => showConfirmation(context, a),
+                icon: const Icon(Icons.verified_rounded, color: kGreen),
               ),
           ]),
           SizedBox(height: 14),
@@ -578,7 +621,10 @@ class _AccountSheetState extends State<_AccountSheet> {
       nav.pop(a);
       nav.push(MaterialPageRoute(builder: (_) => StatementScreen(accId: a.id)));
     } else {
-      final a = widget.acc!
+      final old = widget.acc!;
+      if (old.name != n) History.add('name', old.id, text: '${old.name} ← $n');
+      if (old.phone != _phone.text.trim()) History.add('phone', old.id, text: '${old.phone.isEmpty ? '-' : old.phone} ← ${_phone.text.trim().isEmpty ? '-' : _phone.text.trim()}');
+      final a = old
         ..name = n
         ..groupId = _group
         ..cur = _cur

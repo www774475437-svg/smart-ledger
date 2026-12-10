@@ -203,6 +203,7 @@ class _EntryScreenState extends State<EntryScreen> {
     Entry e;
     if (_editing) {
       e = widget.edit!;
+      final before = e.toJson();
       e
         ..amount = amount
         ..dir = _dir
@@ -210,6 +211,7 @@ class _EntryScreenState extends State<EntryScreen> {
         ..note = _note.text.trim()
         ..date = when.millisecondsSinceEpoch;
       if (_photoChanged) e.photo = _photo == null ? null : '1';
+      History.add('edit', e.acc, e: e.toJson(), before: before);
       l.touch();
     } else {
       e = l.addEntry(acc: acc.id, amount: amount, dir: _dir, cur: _cur, note: _note.text, date: when.millisecondsSinceEpoch, photo: _photo == null ? null : '1');

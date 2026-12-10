@@ -63,6 +63,7 @@ class Sender extends ChangeNotifier {
       final m = jsonDecode(p.getString('sd_sent') ?? '{}') as Map;
       if (m.isEmpty) return;
       var changed = false;
+      Plus.I.countAuto(m.length);
       m.forEach((id, at) {
         final a = Ledger.I.account('$id');
         final t = (at as num).toInt();
@@ -96,8 +97,9 @@ class Sender extends ChangeNotifier {
       _takeSent(p);
       final l = Ledger.I;
       final out = <Map<String, dynamic>>[];
-      if (Plus.I.member) {
+      if (Plus.I.autoOk) {
         for (final a in l.accounts) {
+          if (!Plus.I.member && out.length >= Plus.I.autoLeft) break;
           if (a.archived || a.autoEvery <= 0 || a.via != 'sms' || a.phone.trim().isEmpty || l.mainBalance(a).$2 <= 0) continue;
           final from = l.lastMove(a.id) > a.lastSent ? l.lastMove(a.id) : a.lastSent;
           out.add({
@@ -191,12 +193,12 @@ class Sender extends ChangeNotifier {
 
   /// After a new line by his hand: sent to the person when he asked for it.
   Future<void> afterLine(Entry e) async {
-    if (!Plus.I.member) return;
+    if (!Plus.I.autoOk) return;
     await load();
     final a = Ledger.I.account(e.acc);
     if (a == null || !a.autoEach || a.phone.trim().isEmpty) return;
     await Future.delayed(const Duration(milliseconds: 700));
-    await sendTo(a, words(a, line: e));
+    if (await sendTo(a, words(a, line: e))) await Plus.I.countAuto(1);
   }
 
   /// Those who are late: a reminder asked for, something owed to him, and the days passed since the
@@ -214,12 +216,13 @@ class Sender extends ChangeNotifier {
   /// When the book opens (once in a day): the due reminders by text message go through the shortcut
   /// by themselves; the WhatsApp ones wait in «التنبيهات» for his tap.
   Future<void> onBookOpened() async {
-    if (!Plus.I.member) return;
+    if (!Plus.I.autoOk) return;
     await load();
     if (!onOpen || !iPhone || !shortcutReady) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - _lastRun < 20 * 3600000) return;
-    final sms = due().where((a) => a.via == 'sms').toList();
+    var sms = due().where((a) => a.via == 'sms').toList();
+    if (!Plus.I.member && sms.length > Plus.I.autoLeft) sms = sms.sublist(0, Plus.I.autoLeft);
     if (sms.isEmpty) return;
     _lastRun = now;
     (await SharedPreferences.getInstance()).setInt('sd_run', now);
@@ -229,6 +232,7 @@ class Sender extends ChangeNotifier {
         a.lastSent = now;
       }
       Ledger.I.touch();
+      await Plus.I.countAuto(sms.length);
     }
   }
 }

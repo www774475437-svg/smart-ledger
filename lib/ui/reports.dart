@@ -30,12 +30,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _pdf(Future<dynamic> Function() make, String name) async {
-    toast(context, tr('يُجهَّز التقرير…'));
-    try {
-      await sharePdf(await make(), name);
-    } catch (_) {
-      if (mounted) toast(context, tr('تعذّر إنشاء ملف PDF'), bad: true);
-    }
+    await makeAndSharePdf(context, make, name);
   }
 
   @override

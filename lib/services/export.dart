@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/widgets.dart' show WidgetsBinding, Rect;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
@@ -586,7 +587,7 @@ Future<Uint8List> allLinesPdf({String? groupId}) async {
 Future<void> sharePdf(Uint8List bytes, String name) async {
   Plus.I.used('pdf');
   final n = '${_safeName(name)}.pdf';
-  await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/pdf', name: n)], fileNameOverrides: [n], subject: name);
+  await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/pdf', name: n)], fileNameOverrides: [n], subject: name, sharePositionOrigin: shareOrigin());
 }
 
 /// The statement as a sheet that opens in Excel (a CSV with the mark that tells Excel it is Arabic text).
@@ -612,7 +613,7 @@ Future<void> shareStatementCsv(Account a) async {
   }
   final bytes = Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(b.toString())]);
   final n = '${_safeName(tr('كشف {0}', [a.name]))}.csv';
-  await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'text/csv', name: n)], fileNameOverrides: [n], subject: a.name);
+  await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'text/csv', name: n)], fileNameOverrides: [n], subject: a.name, sharePositionOrigin: shareOrigin());
 }
 
 /// The statement as words, to send in a message.
@@ -663,7 +664,19 @@ String? debtReminderText(Account a) {
   return b.toString();
 }
 
-Future<void> shareText(String text, {String? subject}) => Share.share(text, subject: subject);
+Future<void> shareText(String text, {String? subject}) => Share.share(text, subject: subject, sharePositionOrigin: shareOrigin());
+
+/// Where the share sheet comes from. The newer iPhones and the iPad refuse to open it without
+/// a place on the screen, so it is the middle of the screen.
+Rect shareOrigin() {
+  try {
+    final v = WidgetsBinding.instance.platformDispatcher.views.first;
+    final sz = v.physicalSize / v.devicePixelRatio;
+    return Rect.fromLTWH(sz.width / 2 - 1, sz.height / 2 - 1, 2, 2);
+  } catch (_) {
+    return const Rect.fromLTWH(100, 100, 2, 2);
+  }
+}
 
 /// Opens WhatsApp with the words ready; to the person's number when it is known.
 Future<bool> sendWhatsApp(String text, {String phone = ''}) async {
@@ -693,7 +706,7 @@ Future<void> shareBackup() async {
   final bytes = Uint8List.fromList(utf8.encode(jsonEncode(j)));
   final d = DateTime.now();
   final n = tr('نسخة دفتر الحسابات {0}-{1}-{2}.json', [d.year, two(d.month), two(d.day)]);
-  await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/json', name: n)], fileNameOverrides: [n], subject: tr('نسخة دفتر الحسابات الذكي'));
+  await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/json', name: n)], fileNameOverrides: [n], subject: tr('نسخة دفتر الحسابات الذكي'), sharePositionOrigin: shareOrigin());
   l.lastBackup = d.millisecondsSinceEpoch;
   l.savePrefs();
 }

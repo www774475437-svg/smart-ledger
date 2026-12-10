@@ -107,6 +107,36 @@ class Account {
       );
 }
 
+/// «سجل التغييرات»: what was written, changed or deleted in each account, kept on this phone,
+/// so a line deleted by mistake can be seen and brought back.
+class History {
+  static final List<Map<String, dynamic>> items = [];
+  static const _key = 'hist';
+
+  static Future<void> load() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      items
+        ..clear()
+        ..addAll((jsonDecode(p.getString(_key) ?? '[]') as List).map((e) => Map<String, dynamic>.from(e as Map)));
+    } catch (_) {}
+  }
+
+  static Timer? _t;
+  static void add(String kind, String acc, {Map<String, dynamic>? e, Map<String, dynamic>? before, String text = ''}) {
+    items.add({'k': kind, 'a': acc, 't': DateTime.now().millisecondsSinceEpoch, if (e != null) 'e': e, if (before != null) 'b': before, if (text.isNotEmpty) 'x': text});
+    if (items.length > 2000) items.removeRange(0, items.length - 2000);
+    _t?.cancel();
+    _t = Timer(const Duration(milliseconds: 600), () async {
+      try {
+        (await SharedPreferences.getInstance()).setString(_key, jsonEncode(items));
+      } catch (_) {}
+    });
+  }
+
+  static List<Map<String, dynamic>> of(String acc) => items.where((m) => m['a'] == acc).toList().reversed.toList();
+}
+
 class Entry {
   final String id;
   String acc;
@@ -554,6 +584,16 @@ class Ledger extends ChangeNotifier {
 
   void touch() => _changed();
 
+  /// Brings back a line deleted before (from «سجل التغييرات»), if it is not already there.
+  bool bringBack(Map<String, dynamic> j) {
+    final e = Entry.fromJson(j);
+    if (entries.any((x) => x.id == e.id) || account(e.acc) == null) return false;
+    entries.add(e);
+    History.add('back', e.acc, e: e.toJson());
+    _changed();
+    return true;
+  }
+
   void deleteAccount(String id) {
     accounts.removeWhere((a) => a.id == id);
     entries.removeWhere((e) => e.acc == id);
@@ -563,6 +603,7 @@ class Ledger extends ChangeNotifier {
 
   /// Puts two accounts together: every line of [from] moves into [into].
   void mergeAccounts(String from, String into) {
+    History.add('merge', into, text: account(from)?.name ?? '');
     for (final e in entries) {
       if (e.acc == from) e.acc = into;
     }
@@ -584,12 +625,16 @@ class Ledger extends ChangeNotifier {
     final e = Entry(id: newId(), acc: acc, amount: amount, dir: dir, cur: cur, note: note.trim(), date: date ?? now, photo: photo, link: link, created: now);
     entries.add(e);
     if (!currencies.contains(cur)) currencies.add(cur);
+    History.add('add', acc, e: e.toJson());
     _changed();
     onWrite?.call();
     return e;
   }
 
   void deleteEntry(Entry e) {
+    for (final x in entries.where((x) => e.link != null ? x.link == e.link : x.id == e.id)) {
+      History.add('del', x.acc, e: x.toJson());
+    }
     if (e.link != null) {
       entries.removeWhere((x) => x.link == e.link);
     } else {
