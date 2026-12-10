@@ -110,6 +110,8 @@ jobs:
           flutter build web --release --no-web-resources-cdn --base-href /smart-ledger/ --dart-define=BUILD=${{ github.run_number }}
           cp tool/site/privacy.html build/web/privacy.html
           cp tool/site/delete-account.html build/web/delete-account.html
+          cp tool/site/c.html build/web/c.html
+          cp tool/site/intro.* build/web/ 2>/dev/null || true
 
       - name: Publish website (gh-pages branch)
         uses: peaceiris/actions-gh-pages@v4

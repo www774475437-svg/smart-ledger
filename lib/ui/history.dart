@@ -122,6 +122,27 @@ class HistoryScreen extends StatelessWidget {
         title = tr('صادق على الرصيد');
         sub = '${m['x'] ?? ''}';
         break;
+      default:
+        // what went through the agreement links
+        const links = <String, (String, int)>{
+          'lsent': ('أُرسل رابط الإقرار', 0),
+          'lpay': ('أُرسلت مطالبة بالسداد', 0),
+          'lyes': ('أقرّ الزبون برصيده من الرابط', 1),
+          'lno': ('اعترض الزبون من الرابط', 2),
+          'lfix': ('رددتَ على اعتراض: صحّحتُه', 1),
+          'lright': ('رددتَ على اعتراض: القيد صحيح', 0),
+          'lpic': ('أرسل الزبون صورة سداد', 0),
+          'lpaid': ('أكّدتَ صورة السداد', 1),
+          'lrej': ('رفضتَ صورة السداد', 2),
+        };
+        final x = links[k];
+        if (x != null) {
+          icon = CupertinoIcons.link_circle_fill;
+          color = x.$2 == 1 ? kGreen : (x.$2 == 2 ? kRed : kGoldDeep);
+          title = tr(x.$1);
+          sub = '${m['x'] ?? ''}';
+        }
+        break;
     }
     return GroupTile(icon: icon, color: color, title: title, subtitle: '$sub\n$at', trailing: trailing);
   }

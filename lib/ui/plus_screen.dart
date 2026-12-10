@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/tr.dart';
@@ -13,9 +14,61 @@ import 'kit.dart';
 /// Before a new line: true when he may write it; otherwise the subscription page opens.
 Future<bool> mayWrite(BuildContext c) async {
   final p = Plus.I;
-  if (p.canWrite) return true;
-  await showPlus(c);
+  if (p.canWrite) {
+    await _tellOnce(c);
+    return true;
+  }
+  await Navigator.of(c).push(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => PlusScreen(reason: tr('بلغتَ حدّ الدفتر المجاني ({0} قيد). اشترك ليستمر التسجيل، وقيودك السابقة باقية لك.', [Plus.freeLines]))));
   return p.canWrite;
+}
+
+const kDevTelegram = 'https://t.me/alhsaar4';
+
+/// The two things he is told once without asking: the launch offer is about to end, and the free
+/// lines are nearly spent.
+Future<void> _tellOnce(BuildContext c) async {
+  final p = Plus.I;
+  if (!Plus.sold || p.subscribed) return;
+  final sp = await SharedPreferences.getInstance();
+  String? title, body;
+  if (p.launch && p.launchLeft <= 3 && sp.getBool('told_launch') != true) {
+    await sp.setBool('told_launch', true);
+    title = tr('عرض الإطلاق ينتهي قريبًا');
+    body = tr('بقي من عرض الإطلاق {0} أيام. بعده يبقى الدفتر المجاني لك دائمًا، وفيه {1} قيد.', [p.launchLeft, Plus.freeLines]);
+  } else if (p.nearEnd && sp.getInt('told_near') != Plus.freeLines) {
+    await sp.setInt('told_near', Plus.freeLines);
+    title = tr('بقي لك {0} قيدًا مجانيًا', [p.linesLeft]);
+    body = tr('اقتربتَ من حدّ الدفتر المجاني. اشترك لتكتب بلا حدّ، أو راسل المطوّر إن كان عندك ظرف أو اعتراض.');
+  }
+  if (title == null || !c.mounted) return;
+  await showDialog<void>(
+    context: c,
+    builder: (d) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      title: Text(title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+      content: Text(body!, style: const TextStyle(height: 1.7, fontWeight: FontWeight.w600)),
+      actionsAlignment: MainAxisAlignment.spaceBetween,
+      actions: [
+        TextButton(
+          onPressed: () {
+            Navigator.pop(d);
+            launchUrl(Uri.parse(kDevTelegram), mode: LaunchMode.externalApplication);
+          },
+          child: Text(tr('راسل المطوّر')),
+        ),
+        TextButton(
+          onPressed: () {
+            Navigator.pop(d);
+            showPlus(c);
+          },
+          child: Text(tr('الخطط')),
+        ),
+        TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('حسنًا'))),
+      ],
+    ),
+  );
 }
 
 /// Before a new person: true when he may add one; otherwise the subscription page opens.
@@ -135,9 +188,11 @@ class _PlusScreenState extends State<PlusScreen> {
                             ? (p.paidUntil != null && !p.granted
                                 ? tr('شكرًا لك. كل شيء في دفترك مفتوح، ويتجدّد اشتراكك في {0}.', [dateText(p.paidUntil!.subtract(const Duration(days: 3)))])
                                 : tr('شكرًا لك. كل شيء في دفترك مفتوح بلا حدّ.'))
-                            : p.inFree
-                                ? tr('دفترك مجاني حتى {0} شخصًا و{1} قيدًا. بقي لك {2} قيدًا. اشترك متى شئت لتكتب بلا حدّ.', [Plus.freePeople, Plus.freeLines, p.linesLeft])
-                                : tr('انتهى الدفتر المجاني ({0} شخصًا و{1} قيدًا). اشترك لتكمل، وقيودك السابقة باقية لك تقرؤها وترسلها.', [Plus.freePeople, Plus.freeLines]),
+                            : p.launch
+                                ? tr('عرض الإطلاق: كل الميزات مفتوحة لك مجانًا، وبقي منه {0} يومًا. وبعده يبقى الدفتر المجاني لك دائمًا.', [p.launchLeft])
+                                : p.inFree
+                                    ? tr('الدفتر المجاني لك دائمًا، والعضوية اختيارية لمن يحتاج أكثر.')
+                                    : tr('بلغتَ حدّ الدفتر المجاني. اشترك لتكمل، وقيودك السابقة باقية لك تقرؤها وترسلها.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 14.5, height: 1.7, color: gold ? null : muted, fontWeight: FontWeight.w600),
                       ),
@@ -167,6 +222,7 @@ class _PlusScreenState extends State<PlusScreen> {
                           ]),
                         ),
                       ),
+                    if (!gold) const _Plans(),
                     const SizedBox(height: 10),
                     GroupCard(title: tr('ميزات العضوية'), children: [
                       _Feature(CupertinoIcons.infinite, tr('قيود وأشخاص بلا حدّ'), tr('اكتب ما شئت من القيود، وأضف كل من تتعامل معهم.')),
@@ -520,7 +576,9 @@ class PlusCard extends StatelessWidget {
         final gold = p.subscribed;
         final sub = gold
             ? (p.granted ? tr('أنت عضو، شكرًا لك') : (p.plan == Plus.yearly ? tr('عضو سنوي، شكرًا لك') : tr('عضو شهري، شكرًا لك')))
-            : (p.inFree ? tr('مجاني: {0} من {1} قيدًا، و{2} من {3} شخصًا', [p.written, Plus.freeLines, p.people, Plus.freePeople]) : tr('بلغت حدّ الدفتر المجاني'));
+            : p.launch
+                ? tr('عرض الإطلاق: كل الميزات مفتوحة لك {0} يومًا', [p.launchLeft])
+                : (p.inFree ? tr('ميزات أكثر لمحلّك، وادعم الدفتر') : tr('بلغت حدّ الدفتر المجاني'));
         final ink = gold ? const Color(0xFF2B1F06) : Colors.white;
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
@@ -576,6 +634,85 @@ class PlusCard extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+
+/// The free book and the membership side by side, so he sees what each gives before he chooses.
+class _Plans extends StatelessWidget {
+  const _Plans();
+  @override
+  Widget build(BuildContext context) {
+    final p = Plus.I;
+    final muted = mutedOf(context);
+    final m = p.monthsLeft;
+    Widget col(String name, String tag, List<(String, bool)> rows, {required bool plus}) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              color: plus ? null : Theme.of(context).colorScheme.surface,
+              gradient: plus ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1E5546), Color(0xFF123A30)]) : null,
+              border: Border.all(color: plus ? kGold : muted.withValues(alpha: 0.25), width: plus ? 1.6 : 1),
+              boxShadow: plus ? [BoxShadow(color: kGold.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6))] : null,
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: plus ? kGoldLight : null)),
+              const SizedBox(height: 2),
+              Text(tag, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: plus ? Colors.white70 : muted)),
+              const SizedBox(height: 10),
+              for (final r in rows)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(r.$2 ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.minus_circle,
+                          size: 16, color: r.$2 ? (plus ? kGoldLight : toneOf(context)) : muted.withValues(alpha: 0.6)),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(r.$1, style: TextStyle(fontSize: 12.5, height: 1.45, fontWeight: FontWeight.w600, color: plus ? Colors.white : (r.$2 ? null : muted)))),
+                  ]),
+                ),
+            ]),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            col(tr('المجاني'), tr('لك دائمًا'), [
+              (tr('{0} قيد', [Plus.freeLines]), true),
+              (tr('الكشف وPDF وواتساب'), true),
+              (tr('رابط الإقرار للزبون'), true),
+              (tr('{0} رسالة تلقائية', [Plus.freeAuto]), true),
+              (tr('{0} تنبيهات', [kFreeReminders]), true),
+              (tr('نماذج الكشوف وشعار المحل'), false),
+            ], plus: false),
+            const SizedBox(width: 10),
+            col(tr('بلس'), tr('لمن يحتاج أكثر'), [
+              (tr('قيود وأشخاص بلا حدّ'), true),
+              (tr('الكشف وPDF وواتساب'), true),
+              (tr('رابط الإقرار للزبون'), true),
+              (tr('إرسال تلقائي بلا حدّ'), true),
+              (tr('تنبيهات بلا حدّ'), true),
+              (tr('نماذج الكشوف وشعار المحل'), true),
+            ], plus: true),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          tr('{0} قيد مجانًا، قد تكفي التاجر العادي من نصف سنة إلى سنة، وتكفي الشخص العادي فترة أطول.', [Plus.freeLines]),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, height: 1.6, color: muted, fontWeight: FontWeight.w600),
+        ),
+        if (m != null) ...[
+          const SizedBox(height: 4),
+          Text(tr('بمعدّل استخدامك تكفيك قيودك نحو {0} شهرًا.', [m]), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.6, color: toneOf(context), fontWeight: FontWeight.w800)),
+        ],
+      ]),
     );
   }
 }

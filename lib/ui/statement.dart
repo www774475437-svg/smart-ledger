@@ -11,6 +11,7 @@ import 'perks_ui.dart';
 import 'plus_screen.dart';
 import 'reminders.dart';
 import 'history.dart';
+import 'links_ui.dart';
 
 /// Opens WhatsApp with a gentle reminder of what he is owed, ready to send.
 Future<void> sendDebtReminder(BuildContext c, Account a) async {
@@ -92,6 +93,7 @@ class _StatementScreenState extends State<StatementScreen> {
       MenuItem('inst', tr('تقسيط المبلغ'), Icons.event_repeat_rounded),
       MenuItem('limit', tr('سقف الحساب'), Icons.speed_rounded),
       MenuItem('confirm', tr('مصادقة على الرصيد'), Icons.verified_rounded),
+      MenuItem('pay', tr('طالبه بالسداد'), Icons.request_quote_rounded),
       MenuItem('merge', tr('دمج مع حساب آخر'), Icons.merge_type_rounded),
       MenuItem('del', tr('حذف الحساب'), Icons.delete_outline_rounded, kRed),
     ]);
@@ -140,7 +142,38 @@ class _StatementScreenState extends State<StatementScreen> {
         l.touch();
         if (mounted) toast(context, a.limit == null ? tr('أُلغي السقف') : tr('السقف: {0} {1}', [money(a.limit!), a.cur]));
         break;
+      case 'pay':
+        await sendPayLink(context, a);
+        break;
       case 'confirm':
+        // by a link he answers himself, or written here when he agreed in front of the shop
+        final how = await showModalBottomSheet<String>(
+          context: context,
+          showDragHandle: true,
+          builder: (bc) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(tr('مصادقة على الرصيد'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                GroupCard(children: [
+                  GroupTile(
+                      icon: CupertinoIcons.link,
+                      color: kGreen,
+                      title: tr('أرسل رابط المصادقة'),
+                      subtitle: tr('يفتحه الزبون بلا تطبيق، فيقرّ أو يعترض على كل قيد، ويصلك ردّه فورًا'),
+                      onTap: () => Navigator.pop(bc, 'link')),
+                  GroupTile(icon: Icons.verified_rounded, color: kGoldDeep, title: tr('وافق أمامي'), subtitle: tr('سجّل موافقته الآن، وأضف صورة إن شئت'), onTap: () => Navigator.pop(bc, 'here')),
+                ]),
+              ]),
+            ),
+          ),
+        );
+        if (how == null || !mounted) break;
+        if (how == 'link') {
+          await sendConfirmLink(context, a);
+          break;
+        }
         final b = l.balances(a.id).entries.where((e) => e.value != 0).map((e) => '${balanceWords(e.value)} ${money(e.value.abs())} ${e.key}').join(tr('، '));
         final agreed = await confirm(context, tr('مصادقة على الرصيد'), tr('هل وافق {0} على أن الرصيد: {1}؟\nيُحفظ تاريخ اليوم معه ويظهر في الكشف.', [a.name, b.isEmpty ? tr('الحساب خالص') : b]),
             yes: tr('وافق'));
@@ -224,6 +257,7 @@ class _StatementScreenState extends State<StatementScreen> {
                 ),
               ),
               _Hero(a: a),
+              LinkStatus(a),
               _quickRow(a),
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -311,6 +345,7 @@ class _StatementScreenState extends State<StatementScreen> {
             GroupCard(children: [
               GroupTile(icon: CupertinoIcons.chat_bubble_2_fill, color: const Color(0xFF25A35A), title: tr('واتساب'), subtitle: tr('رسالة التذكير جاهزة في واتساب'), onTap: () => Navigator.pop(bc, 'wa')),
               GroupTile(icon: CupertinoIcons.chat_bubble_text_fill, title: tr('رسالة نصية'), subtitle: tr('الرسالة نفسها في الرسائل العادية'), onTap: () => Navigator.pop(bc, 'sms')),
+              GroupTile(icon: Icons.request_quote_rounded, color: kGoldDeep, title: tr('طالبه بالسداد'), subtitle: tr('رابط يرسل منه صورة الحوالة مرة واحدة'), onTap: () => Navigator.pop(bc, 'pay')),
               GroupTile(icon: CupertinoIcons.phone_fill, color: kGreen, title: tr('اتصال'), subtitle: a.phone.isEmpty ? tr('لا يوجد رقم له، أضفه من «تعديل الحساب»') : a.phone, onTap: () => Navigator.pop(bc, 'call')),
             ]),
           ]),
@@ -318,6 +353,10 @@ class _StatementScreenState extends State<StatementScreen> {
       ),
     );
     if (v == null || !mounted) return;
+    if (v == 'pay') {
+      await sendPayLink(context, a);
+      return;
+    }
     if (v == 'call') {
       if (a.phone.isEmpty) {
         toast(context, tr('لا يوجد رقم له، أضفه من «تعديل الحساب»'), bad: true);
@@ -537,6 +576,7 @@ class _EntryRow extends StatelessWidget {
                 Text(timeText(d), style: TextStyle(fontSize: 12, color: mutedOf(context), fontWeight: FontWeight.w600)),
                 if (e.link != null) ...[const SizedBox(width: 6), Icon(Icons.swap_horiz_rounded, size: 15, color: mutedOf(context))],
                 if (e.photo != null) ...[const SizedBox(width: 6), Icon(Icons.image_rounded, size: 15, color: mutedOf(context))],
+                LinkMark(e),
                 SizedBox(width: 8),
                 Flexible(
                   child: Text(tr('الرصيد {0}', [run == 0 ? tr('خالص') : '${money(run.abs())} ${run > 0 ? tr('لك') : tr('عليك')}']),

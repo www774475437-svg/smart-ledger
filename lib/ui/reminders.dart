@@ -8,6 +8,8 @@ import 'perks_ui.dart';
 import '../services/plus.dart';
 import 'plus_screen.dart';
 import 'statement.dart';
+import 'links_ui.dart';
+import '../services/links.dart';
 
 /// Asks for the day (and a word) of a reminder to collect or to pay.
 Future<void> addReminderFlow(BuildContext c, Account? acc) async {
@@ -67,7 +69,9 @@ class RemindersScreen extends StatelessWidget {
                   IconButton(tooltip: tr('تنبيه جديد'), onPressed: () => addReminderFlow(context, null), icon: const Icon(Icons.alarm_add_rounded)),
                 ]),
                 const DueSendsCard(),
-                if (open.isEmpty && quiet.isEmpty)
+                const LinksAlerts(),
+                const WeekCard(),
+                if (open.isEmpty && quiet.isEmpty && Links.I.items.isEmpty)
                   Padding(
                     padding: EdgeInsets.fromLTRB(30, 50, 30, 20),
                     child: Column(children: [

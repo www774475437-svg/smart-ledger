@@ -24,8 +24,28 @@ class Plus extends ChangeNotifier {
   /// Support of one time, of the size he picks.
   static const tips = ['ledger.tip.1', 'ledger.tip.3', 'ledger.tip.5', 'ledger.tip.10'];
   /// The free limits; the developer can change them from his panel (kept in Firebase «meta/config»).
-  static int freePeople = 100;
-  static int freeLines = 350;
+  static int freePeople = 1000;
+  static int freeLines = 1000;
+  /// «عرض الإطلاق»: every new book has all the member's things for so many days (0: no offer).
+  static int launchDays = 30;
+  /// He is told once when so few free lines are left.
+  static int warnLeft = 50;
+  /// When this book began on this phone or with this account (ms).
+  int start = 0;
+  DateTime get launchEnd => DateTime.fromMillisecondsSinceEpoch(start).add(Duration(days: launchDays));
+  /// Inside the launch offer: everything is open, as for a member.
+  bool get launch => sold && !subscribed && launchDays > 0 && start > 0 && DateTime.now().isBefore(launchEnd);
+  int get launchLeft => launch ? launchEnd.difference(DateTime.now()).inHours ~/ 24 + 1 : 0;
+  /// The free lines are nearly spent (and no offer or membership covers him).
+  bool get nearEnd => sold && !subscribed && !launch && linesFree && linesLeft <= warnLeft;
+  /// About how many months his free lines last at his own pace; null until he has used the book a while.
+  int? get monthsLeft {
+    if (start <= 0 || !linesFree) return null;
+    final days = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(start)).inDays;
+    if (days < 7 || written < 10) return null;
+    final m = (linesLeft / (written / days) / 30).round();
+    return m < 1 ? 1 : m;
+  }
   /// Messages sent by themselves that a non-member has, once, for all his people together.
   static int freeAuto = 100;
   int autoUsed = 0;
@@ -87,7 +107,7 @@ class Plus extends ChangeNotifier {
   bool get inFree => peopleFree && linesFree;
   int get linesLeft => linesFree ? freeLines - written : 0;
   int get peopleLeft => peopleFree ? freePeople - people : 0;
-  bool get _open => !sold || subscribed || !storeReady || products.isEmpty;
+  bool get _open => !sold || subscribed || launch || !storeReady || products.isEmpty;
   bool granted = false; // opened for free by the developer
   bool asked = false; // he asked for a review
   bool get subscribed => granted || _best != null;
@@ -160,7 +180,7 @@ class Plus extends ChangeNotifier {
 
   /// The member's things (icons, statement looks, logo, sending by himself…): his when he subscribes;
   /// where nothing is sold (the computers, the website) they are open.
-  bool get member => !sold || subscribed;
+  bool get member => !sold || subscribed || launch;
 
   /// The plan he pays for now: [monthly], [yearly], or '' (none, or opened for free).
   String get plan => granted ? '' : '${_best?['p'] ?? ''}';
@@ -226,8 +246,18 @@ class Plus extends ChangeNotifier {
     freeAuto = p.getInt('plus_fa') ?? freeAuto;
     autoUsed = p.getInt('auto_used') ?? 0;
     if (shortcutUrl.isEmpty) shortcutUrl = kShortcut;
-    freePeople = p.getInt('plus_fp') ?? freePeople;
-    freeLines = p.getInt('plus_fl') ?? freeLines;
+    // limits kept before the launch offer (100 people, 350 lines) are not carried over
+    if (p.getInt('plus_v') == 2) {
+      freePeople = p.getInt('plus_fp') ?? freePeople;
+      freeLines = p.getInt('plus_fl') ?? freeLines;
+      launchDays = p.getInt('plus_ld') ?? launchDays;
+      warnLeft = p.getInt('plus_wl') ?? warnLeft;
+    }
+    start = p.getInt('plus_start') ?? 0;
+    if (start == 0) {
+      start = DateTime.now().millisecondsSinceEpoch;
+      await p.setInt('plus_start', start);
+    }
     final have = Ledger.I.entries.length;
     written = p.getInt('plus_written') ?? have;
     if (written < have) written = have;
@@ -258,8 +288,12 @@ class Plus extends ChangeNotifier {
       final c = await db.collection('meta').doc('config').get();
       final m = c.data();
       if (m != null) {
-        freePeople = (m['freePeople'] as num?)?.toInt() ?? freePeople;
-        freeLines = (m['freeLines'] as num?)?.toInt() ?? freeLines;
+        if ((m['v'] as num?)?.toInt() == 2) {
+          freePeople = (m['freePeople'] as num?)?.toInt() ?? freePeople;
+          freeLines = (m['freeLines'] as num?)?.toInt() ?? freeLines;
+          launchDays = (m['launchDays'] as num?)?.toInt() ?? launchDays;
+          warnLeft = (m['warnLeft'] as num?)?.toInt() ?? warnLeft;
+        }
         freeAuto = (m['freeAuto'] as num?)?.toInt() ?? freeAuto;
         final p = await SharedPreferences.getInstance();
         await p.setInt('plus_fa', freeAuto);
@@ -268,6 +302,9 @@ class Plus extends ChangeNotifier {
         await p.setString('plus_sc', shortcutUrl);
         await p.setInt('plus_fp', freePeople);
         await p.setInt('plus_fl', freeLines);
+        await p.setInt('plus_ld', launchDays);
+        await p.setInt('plus_wl', warnLeft);
+        await p.setInt('plus_v', 2);
         // a word from the developer to everyone, or to the members, or to the others
         final n = m['news'];
         if (n is Map) {
@@ -287,6 +324,16 @@ class Plus extends ChangeNotifier {
         granted = me.data()?['grant'] == true;
         final au = (me.data()?['autoUsed'] as num?)?.toInt() ?? 0;
         if (au > autoUsed) autoUsed = au;
+        // the launch offer counts from the account's first day, whichever phone he is on
+        final st = (me.data()?['start'] as num?)?.toInt() ?? 0;
+        if (st > 0 && st < start) {
+          start = st;
+          await (await SharedPreferences.getInstance()).setInt('plus_start', start);
+        } else if (st == 0 || st > start) {
+          try {
+            await db.collection('users').doc(u.uid).set({'start': start}, SetOptions(merge: true));
+          } catch (_) {}
+        }
         final keys = me.data()?['subKeys'];
         if (keys is List) _mine.addAll(keys.map((e) => '$e'));
         final p = await SharedPreferences.getInstance();
@@ -347,12 +394,21 @@ class Plus extends ChangeNotifier {
   }
 
   /// The developer changes the free limits for everyone.
-  Future<bool> setLimits(int people, int lines, [int? auto]) async {
+  Future<bool> setLimits(int people, int lines, [int? auto, int? days, int? warn]) async {
     try {
-      await FirebaseFirestore.instance.collection('meta').doc('config').set({'freePeople': people, 'freeLines': lines, if (auto != null) 'freeAuto': auto}, SetOptions(merge: true));
+      await FirebaseFirestore.instance.collection('meta').doc('config').set({
+        'v': 2,
+        'freePeople': people,
+        'freeLines': lines,
+        if (auto != null) 'freeAuto': auto,
+        if (days != null) 'launchDays': days,
+        if (warn != null) 'warnLeft': warn,
+      }, SetOptions(merge: true));
       freePeople = people;
       freeLines = lines;
       if (auto != null) freeAuto = auto;
+      if (days != null) launchDays = days;
+      if (warn != null) warnLeft = warn;
       notifyListeners();
       return true;
     } catch (_) {

@@ -80,6 +80,8 @@ class _DevPanelState extends State<DevPanel> {
   late final TextEditingController _people = TextEditingController(text: '${Plus.freePeople}');
   late final TextEditingController _lines = TextEditingController(text: '${Plus.freeLines}');
   late final TextEditingController _auto = TextEditingController(text: '${Plus.freeAuto}');
+  late final TextEditingController _days = TextEditingController(text: '${Plus.launchDays}');
+  late final TextEditingController _warn = TextEditingController(text: '${Plus.warnLeft}');
 
   @override
   void initState() {
@@ -91,6 +93,8 @@ class _DevPanelState extends State<DevPanel> {
   void dispose() {
     _people.dispose();
     _auto.dispose();
+    _days.dispose();
+    _warn.dispose();
     _lines.dispose();
     super.dispose();
   }
@@ -193,11 +197,13 @@ class _DevPanelState extends State<DevPanel> {
     final p = int.tryParse(_people.text.trim());
     final l = int.tryParse(_lines.text.trim());
     final au = int.tryParse(_auto.text.trim());
-    if (p == null || l == null || au == null || p < 1 || l < 1 || au < 0) {
+    final dy = int.tryParse(_days.text.trim());
+    final wn = int.tryParse(_warn.text.trim());
+    if (p == null || l == null || au == null || dy == null || wn == null || p < 1 || l < 1 || au < 0 || dy < 0 || wn < 0) {
       toast(context, 'اكتب أرقامًا صحيحة', bad: true);
       return;
     }
-    final ok = await Plus.I.setLimits(p, l, au);
+    final ok = await Plus.I.setLimits(p, l, au, dy, wn);
     if (mounted) toast(context, ok ? 'حُفظ: يصل الحدّ الجديد إلى الجميع حين يفتحون التطبيق' : 'تعذّر الحفظ', bad: !ok);
     if (ok) _load();
   }
@@ -372,17 +378,12 @@ class _DevPanelState extends State<DevPanel> {
               if (e.value > 0) _UseRow(kUses[e.key] ?? e.key, e.value.toInt(), _useSum.values.fold<num>(0, (a, b) => a > b ? a : b).toInt()),
           ]),
           const SizedBox(height: 8),
-          GroupCard(title: 'حدود الدفتر المجاني', children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(children: [
-                Expanded(child: TextField(controller: _people, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'عدد الأشخاص'))),
-                const SizedBox(width: 12),
-                Expanded(child: TextField(controller: _lines, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'عدد القيود'))),
-                const SizedBox(width: 12),
-                Expanded(child: TextField(controller: _auto, keyboardType: TextInputType.number, textAlign: TextAlign.center, decoration: const InputDecoration(labelText: 'رسائل تلقائية'))),
-              ]),
-            ),
+          GroupCard(title: 'أرقام الدفتر للزبائن (تعدّلها متى شئت)', children: [
+            _Num(_lines, 'القيود المجانية', 'كم قيدًا يكتب غير المشترك قبل أن يُطلب منه الاشتراك.'),
+            _Num(_people, 'الأشخاص المجانيون', 'كم حسابًا (زبونًا) يضيف غير المشترك.'),
+            _Num(_auto, 'الرسائل التلقائية المجانية', 'كم رسالة تلقائية لغير المشترك، لكل حساباته معًا.'),
+            _Num(_days, 'أيام عرض الإطلاق', 'كم يومًا تُفتح كل الميزات للتاجر الجديد. صفر يوقف العرض.'),
+            _Num(_warn, 'تنبيه قرب الانتهاء', 'يظهر التنبيه مع «راسل المطوّر» حين يبقى له هذا العدد من القيود.'),
             Padding(padding: const EdgeInsets.only(top: 6, bottom: 4), child: SoftButton(label: 'حفظ الحدود للجميع', height: 48, onTap: _saveLimits)),
           ]),
           const SizedBox(height: 8),
@@ -601,4 +602,30 @@ class _Stat extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// One number the developer sets, with a word on what it does.
+class _Num extends StatelessWidget {
+  final TextEditingController c;
+  final String title, about;
+  const _Num(this.c, this.title, this.about);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 2),
+              Text(about, style: TextStyle(color: mutedOf(context), fontSize: 12.5, height: 1.5, fontWeight: FontWeight.w600)),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 92,
+            child: TextField(controller: c, keyboardType: TextInputType.number, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+          ),
+        ]),
+      );
 }

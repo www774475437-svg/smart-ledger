@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#123A30">
+<title>دفتر الحسابات الذكي</title>
+<link rel="icon" href="favicon.png">
+<style>
+:root{--g:#123A30;--g2:#1E5546;--gold:#C9A24A;--goldl:#E3C67A;--ok:#2E8B63;--no:#D64545;--bg:#F6F2E8;--card:#fff;--ink:#1f1b14;--mut:#8C8577;--line:#ece4d2}
+@media(prefers-color-scheme:dark){:root{--bg:#12100b;--card:#1d1a13;--ink:#f1ead9;--mut:#b9ae96;--line:#2e2a20}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;line-height:1.7}
+.top{background:linear-gradient(135deg,var(--g),var(--g2));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.top img{width:36px;height:36px;border-radius:10px}
+.top b{font-size:16px;color:var(--goldl)}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px;margin-bottom:12px}
+.shop{font-size:21px;font-weight:800;margin:0}
+.tm{display:inline-flex;align-items:center;gap:4px;background:rgba(46,139,99,.12);color:var(--ok);font-weight:800;font-size:12.5px;border-radius:14px;padding:3px 10px;margin-top:4px}
+.mut{color:var(--mut);font-size:13.5px}
+.bal{font-size:19px;font-weight:800;margin-top:8px}
+.two{display:flex;gap:10px;margin-top:12px}
+button{font:inherit;border:0;border-radius:27px;height:52px;font-weight:800;font-size:16px;cursor:pointer;flex:1}
+.yes{background:var(--ok);color:#fff}.nob{background:rgba(214,69,69,.12);color:var(--no)}
+.send{background:var(--gold);color:#201702;width:100%;margin-top:6px}
+button:disabled{opacity:.5}
+.row{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.day{width:50px;flex:none;text-align:center;border-radius:14px;padding:5px 0;font-weight:800;font-size:12px;line-height:1.3}
+.day b{display:block;font-size:17px}
+.debt .day{background:rgba(214,69,69,.09);color:var(--no)}.pay .day{background:rgba(46,139,99,.10);color:var(--ok)}
+.mid{flex:1;min-width:0}.mid .t{font-weight:700;font-size:15px;word-break:break-word}
+.amt{font-weight:800;font-size:16px;white-space:nowrap}
+.debt .amt{color:var(--no)}.pay .amt{color:var(--ok)}
+.pick{display:flex;gap:6px;margin-top:8px}
+.pick button{height:36px;font-size:13.5px;background:transparent;border:1.5px solid var(--line);color:var(--mut);flex:none;padding:0 14px}
+.pick .y.on{background:var(--ok);border-color:var(--ok);color:#fff}.pick .n.on{background:var(--no);border-color:var(--no);color:#fff}
+textarea,input[type=text]{font:inherit;width:100%;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:16px;padding:10px 12px;margin-top:8px}
+.tag{display:inline-block;font-weight:800;font-size:12.5px;border-radius:12px;padding:2px 10px;margin-top:6px}
+.tag.y{background:rgba(46,139,99,.12);color:var(--ok)}.tag.n{background:rgba(214,69,69,.12);color:var(--no)}
+.ans{background:rgba(201,162,74,.14);border-radius:14px;padding:8px 12px;margin-top:6px;font-size:14px;font-weight:700}
+.note{font-size:13.5px;color:var(--no);font-weight:700;margin-top:4px}
+.done{text-align:center;font-weight:800;font-size:17px}
+.promo{background:linear-gradient(135deg,var(--g),var(--g2));color:#fff;border:0;text-align:center}
+.promo h3{margin:0 0 4px;color:var(--goldl);font-size:18px}
+.promo a{display:inline-block;background:var(--gold);color:#201702;font-weight:800;text-decoration:none;border-radius:22px;padding:9px 18px;margin:8px 4px 0;font-size:14.5px}
+.vid{position:relative;border-radius:18px;overflow:hidden;margin-top:12px;background:#0c261f;cursor:pointer}
+.vid video,.vid img{display:block;width:100%}
+.vid span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-weight:800;background:rgba(0,0,0,.28)}
+.center{text-align:center;padding:60px 20px;color:var(--mut);font-weight:700}
+.pic{max-width:100%;border-radius:16px;margin-top:10px;display:none}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<div class="top"><img src="icons/Icon-192.png" alt=""><b id="app">دفتر الحسابات الذكي</b></div>
+<div class="wrap" id="root"><div class="center" id="wait">…</div></div>
+<script>
+(function(){
+var P='smart-ledger-2635a',K='AIzaSyDPCNezAS0-lniQvxzYbSphMKDwQ1wn7aY';
+var id=(new URLSearchParams(location.search).get('i')||'').replace(/[^a-z0-9]/g,'');
+var base='https://firestore.googleapis.com/v1/projects/'+P+'/databases/(default)/documents/links/'+id;
+var root=document.getElementById('root');
+var AR={app:'دفتر الحسابات الذكي',bad:'هذا الرابط غير صحيح أو أُلغي. اطلب من المحل رابطًا جديدًا.',net:'تعذّر الاتصال، تحقق من الإنترنت ثم أعد المحاولة.',
+hi:'السلام عليكم {0}، هذا رصيدك عند «{1}»:',tm:'تاجر موثوق',all:'موافق على الكل',none:'رفض',y:'موافق',n:'رفض',why:'اكتب اعتراضك على هذا القيد',
+send:'أرسل',hint:'القيود التي لا ترفضها تُحسب موافقًا عليها. والرابط يُستعمل مرة واحدة.',sending:'يُرسل…',gnote:'ملاحظة عامة (اختياري)',
+sent:'وصل ردّك إلى المحل',sentY:'أقررتَ بالرصيد',sentN:'أرسلتَ اعتراضك',at:'بتاريخ {0}',agreed:'وافقتَ',objected:'اعترضتَ',yours:'قلتَ: {0}',
+fixed:'ردّ المحل: صحّحتُه',right:'ردّ المحل: القيد صحيح',more:'وقبلها {0} قيد أقدم لم تُعرض هنا.',debt:'عليك',pay:'سداد',nonew:'لطلب جديد، اطلب من المحل رابطًا جديدًا.',
+payhi:'السلام عليكم {0}، يطالبك «{1}» بسداد:',payamt:'المبلغ الذي سدّدتَه',pick:'اختر صورة الحوالة أو الإيصال',paysend:'أرسل صورة السداد',payhint:'تُرسل صورة واحدة فقط بهذا الرابط.',
+needpic:'اختر الصورة أولًا',paysent:'وصلت صورة السداد إلى المحل',pdy:'أكّد المحل استلام السداد',pdn:'رفض المحل الصورة',pdw:'بانتظار تأكيد المحل',
+ptitle:'هل عندك محل أو تُدين الناس؟',pbody:'سجّل حساباتك مجانًا بدفتر الحسابات الذكي: كشوف، تذكير، ورابط إقرار لزبائنك.',about:'تعرّف على دفتر الحسابات الذكي',bal:'الرصيد'};
+var EN={app:'Smart Ledger',bad:'This link is not valid or was cancelled. Ask the shop for a new one.',net:'Could not connect. Check the internet and try again.',
+hi:'Hello {0}, this is your balance at "{1}":',tm:'Trusted merchant',all:'Agree to all',none:'Reject',y:'Agree',n:'Reject',why:'Write your objection to this entry',
+send:'Send',hint:'Entries you do not reject count as agreed. The link works once.',sending:'Sending…',gnote:'General note (optional)',
+sent:'Your answer reached the shop',sentY:'You agreed the balance',sentN:'You sent your objection',at:'on {0}',agreed:'Agreed',objected:'Objected',yours:'You said: {0}',
+fixed:'Shop answer: corrected',right:'Shop answer: the entry is right',more:'{0} older entries are not shown here.',debt:'You owe',pay:'Payment',nonew:'For a new request, ask the shop for a new link.',
+payhi:'Hello {0}, "{1}" asks you to pay:',payamt:'The amount you paid',pick:'Choose the transfer or receipt picture',paysend:'Send payment picture',payhint:'Only one picture can be sent with this link.',
+needpic:'Choose the picture first',paysent:'Your payment picture reached the shop',pdy:'The shop confirmed the payment',pdn:'The shop refused the picture',pdw:'Waiting for the shop to confirm',
+ptitle:'Do you run a shop or lend to people?',pbody:'Keep your accounts free with Smart Ledger: statements, reminders, and an agreement link for your customers.',about:'About Smart Ledger',bal:'Balance'};
+var T=AR;
+function t(k,a){var s=T[k]||AR[k]||k;(a||[]).forEach(function(v,i){s=s.replace('{'+i+'}',v)});return s}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function dec(v){if(!v)return null;if('stringValue' in v)return v.stringValue;if('integerValue' in v)return Number(v.integerValue);if('doubleValue' in v)return Number(v.doubleValue);
+if('booleanValue' in v)return v.booleanValue;if('mapValue' in v){var o={},f=v.mapValue.fields||{};for(var k in f)o[k]=dec(f[k]);return o}
+if('arrayValue' in v)return (v.arrayValue.values||[]).map(dec);return null}
+function enc(x){if(typeof x==='string')return{stringValue:x};if(typeof x==='number')return{integerValue:String(Math.round(x))};
+if(typeof x==='boolean')return{booleanValue:x};var f={};for(var k in x)f[k]=enc(x[k]);return{mapValue:{fields:f}}}
+function money(n){n=Math.abs(n);return (Math.round(n*100)/100).toLocaleString('en-US')}
+function when(ms){var d=new Date(ms);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function fail(k){root.innerHTML='';root.appendChild(el('div','center',t(k)));promo()}
+function promo(){var c=el('div','card promo');c.appendChild(el('h3',null,t('ptitle')));c.appendChild(el('div',null,t('pbody')));
+var a=el('a',null,'App Store');a.href='https://apps.apple.com/app/id6844375966';c.appendChild(a);
+var b=el('a',null,'Google Play');b.href='https://play.google.com/store/apps/details?id=com.abualathari.smart_ledger';c.appendChild(b);
+// the short film is brought only when asked for, or by itself on a fast line
+var v=el('div','vid');var im=el('img');im.src='intro.jpg';im.alt='';im.onerror=function(){v.remove()};v.appendChild(im);
+var sp=el('span',null,'▶ '+t('about'));v.appendChild(sp);
+function play(m){v.innerHTML='';var f=el('video');f.src='intro.mp4';f.controls=!m;f.muted=!!m;f.loop=!!m;f.playsInline=true;f.setAttribute('playsinline','');f.autoplay=true;v.appendChild(f);
+if(m)v.onclick=function(){v.onclick=null;play(false)}}
+v.onclick=function(){v.onclick=null;play(false)};
+var n=navigator.connection;if(n&&!n.saveData&&n.effectiveType==='4g'&&(n.downlink||0)>=3)im.onload=function(){play(true)};
+c.appendChild(v);root.appendChild(c)}
+function head(d,key){var c=el('div','card');c.appendChild(el('p','shop',d.shop||''));
+if(d.tm){var m=el('div','tm','✓ '+t('tm'));c.appendChild(m)}
+c.appendChild(el('div','mut',t(key,[d.n||'',d.shop||''])));return c}
+function rowBase(r){var debt=r.a>0;var x=el('div','row '+(debt?'debt':'pay'));var dt=new Date(r.d);var day=el('div','day');day.appendChild(el('b',null,String(dt.getDate())));
+day.appendChild(document.createTextNode((dt.getMonth()+1)+'/'+String(dt.getFullYear()).slice(2)));x.appendChild(day);
+var mid=el('div','mid');mid.appendChild(el('div','t',r.t||(debt?t('debt'):t('pay'))));x.appendChild(mid);
+x.appendChild(el('div','amt',(debt?'':'−')+money(r.a)+' '+(r.c||'')));return {x:x,mid:mid}}
+
+function confirmView(d){
+var rows=d.rows||[],marks={},notes={};
+var h=head(d,'hi');h.appendChild(el('div','bal',d.b||''));
+var two=el('div','two');var ya=el('button','yes',t('all'));var na=el('button','nob',t('none'));two.appendChild(ya);two.appendChild(na);h.appendChild(two);root.appendChild(h);
+var list=el('div','card');var ui=[];
+if(d.more>0)list.appendChild(el('div','mut',t('more',[d.more])));
+rows.slice().reverse().forEach(function(r){var b=rowBase(r);var pk=el('div','pick');var y=el('button','y','✓ '+t('y'));var n=el('button','n','✗ '+t('n'));pk.appendChild(y);pk.appendChild(n);b.mid.appendChild(pk);
+var ta=el('textarea');ta.rows=2;ta.placeholder=t('why');ta.hidden=true;ta.maxLength=300;b.mid.appendChild(ta);
+function set(v){marks[r.i]=v;y.classList.toggle('on',v==='y');n.classList.toggle('on',v==='n');ta.hidden=v!=='n'}
+y.onclick=function(){set('y')};n.onclick=function(){set('n');ta.focus()};ta.oninput=function(){notes[r.i]=ta.value};
+ui.push(set);list.appendChild(b.x)});
+root.appendChild(list);
+ya.onclick=function(){ui.forEach(function(s){s('y')});send.scrollIntoView({behavior:'smooth',block:'center'})};
+na.onclick=function(){ui.forEach(function(s){s('n')})};
+var f=el('div','card');var g=el('textarea');g.rows=2;g.placeholder=t('gnote');g.maxLength=300;f.appendChild(g);
+var send=el('button','send',t('send'));f.appendChild(send);f.appendChild(el('div','mut',t('hint')));root.appendChild(f);
+send.onclick=function(){send.disabled=true;send.textContent=t('sending');var m={},x={};
+rows.forEach(function(r){m[r.i]=marks[r.i]==='n'?'n':'y';if(m[r.i]==='n'&&(notes[r.i]||'').trim())x[r.i]=notes[r.i].trim().slice(0,300)});
+var r={m:m,x:x,at:Date.now()};if(g.value.trim())r.note=g.value.trim().slice(0,300);
+put(r,function(ok){if(ok){d.r=r;d.s=1;draw(d)}else{send.disabled=false;send.textContent=t('send');alertBar(t('net'))}})};
+promo()}
+
+function confirmDone(d){var r=d.r||{},m=r.m||{},x=r.x||{},w=d.w||{};var all=true;for(var k in m)if(m[k]!=='y')all=false;
+var h=head(d,'hi');h.appendChild(el('div','bal',d.b||''));var dn=el('div','done',all?'✓ '+t('sentY'):t('sentN'));dn.style.color=all?'var(--ok)':'var(--no)';dn.style.marginTop='10px';h.appendChild(dn);
+h.appendChild(el('div','mut',t('at',[when(r.at||Date.now())])));if(r.note)h.appendChild(el('div','note',t('yours',[r.note])));root.appendChild(h);
+var list=el('div','card');(d.rows||[]).slice().reverse().forEach(function(rw){var b=rowBase(rw);var v=m[rw.i];
+if(v){b.mid.appendChild(el('span','tag '+(v==='y'?'y':'n'),v==='y'?'✓ '+t('agreed'):'✗ '+t('objected')))}
+if(x[rw.i])b.mid.appendChild(el('div','note',t('yours',[x[rw.i]])));
+var a=w[rw.i];if(a)b.mid.appendChild(el('div','ans',(a.k==='fixed'?t('fixed'):t('right'))+(a.t?'، '+a.t:'')));
+list.appendChild(b.x)});root.appendChild(list);
+// an answer about a line that is no longer there
+for(var k in w){if(!(d.rows||[]).some(function(q){return q.i===k})){var c=el('div','card');c.appendChild(el('div','ans',(w[k].k==='fixed'?t('fixed'):t('right'))+(w[k].t?'، '+w[k].t:'')));root.appendChild(c)}}
+root.appendChild(el('div','mut',t('nonew')));promo()}
+
+function payView(d){var h=head(d,'payhi');h.appendChild(el('div','bal',d.am||''));root.appendChild(h);
+var f=el('div','card');var amt=el('input');amt.type='text';amt.placeholder=t('payamt');amt.value=d.am||'';amt.maxLength=60;f.appendChild(amt);
+var pick=el('button','nob',t('pick'));pick.style.width='100%';pick.style.marginTop='10px';f.appendChild(pick);
+var inp=el('input');inp.type='file';inp.accept='image/*';inp.hidden=true;f.appendChild(inp);var pv=el('img','pic');f.appendChild(pv);
+var send=el('button','send',t('paysend'));f.appendChild(send);f.appendChild(el('div','mut',t('payhint')));root.appendChild(f);var data='';
+pick.onclick=function(){inp.click()};
+inp.onchange=function(){var file=inp.files&&inp.files[0];if(!file)return;var u=URL.createObjectURL(file);var im=new Image();
+im.onload=function(){var side=1100,q=0.62;for(var i=0;i<6;i++){var s=Math.min(1,side/Math.max(im.width,im.height));var c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+c.getContext('2d').drawImage(im,0,0,c.width,c.height);data=c.toDataURL('image/jpeg',q);if(data.length<190000)break;side*=0.8;q-=0.06}
+pv.src=data;pv.style.display='block';URL.revokeObjectURL(u)};im.src=u};
+send.onclick=function(){if(!data||data.length>260000){alertBar(t('needpic'));return}send.disabled=true;send.textContent=t('sending');
+var r={img:data,amt:(amt.value||d.am||'').trim().slice(0,60),at:Date.now()};
+put(r,function(ok){if(ok){d.r={amt:r.amt,at:r.at};d.s=1;draw(d)}else{send.disabled=false;send.textContent=t('paysend');alertBar(t('net'))}})};
+promo()}
+
+function payDone(d){var r=d.r||{};var h=head(d,'payhi');h.appendChild(el('div','bal',r.amt||d.am||''));
+var st=d.pd==='y'?'pdy':(d.pd==='n'?'pdn':'pdw');var dn=el('div','done',(d.pd==='y'?'✓ ':'')+t(d.pd?st:'paysent'));dn.style.marginTop='10px';dn.style.color=d.pd==='n'?'var(--no)':'var(--ok)';h.appendChild(dn);
+if(!d.pd)h.appendChild(el('div','mut',t('pdw')));if(d.pw)h.appendChild(el('div','note',d.pw));h.appendChild(el('div','mut',t('at',[when(r.at||Date.now())])));root.appendChild(h);
+root.appendChild(el('div','mut',t('nonew')));promo()}
+
+function alertBar(m){var a=el('div','card note',m);root.insertBefore(a,root.firstChild);setTimeout(function(){a.remove()},5000);window.scrollTo(0,0)}
+function put(r,cb){fetch(base+'?key='+K+'&updateMask.fieldPaths=r&updateMask.fieldPaths=s&currentDocument.exists=true',{method:'PATCH',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({fields:{r:enc(r),s:{integerValue:'1'}}})}).then(function(x){cb(x.ok)}).catch(function(){cb(false)})}
+function draw(d){root.innerHTML='';window.scrollTo(0,0);var answered=d.s>0||!!d.r;
+if(d.k==='p'){answered?payDone(d):payView(d)}else{answered?confirmDone(d):confirmView(d)}}
+if(!id){fail('bad');return}
+fetch(base+'?key='+K).then(function(x){if(x.status===404||x.status===403){fail('bad');return null}if(!x.ok)throw 0;return x.json()}).then(function(j){if(!j)return;
+var d={};for(var k in (j.fields||{}))d[k]=dec(j.fields[k]);
+if(d.lg&&d.lg!=='ar'&&d.lg!=='ur'){T=EN;document.documentElement.lang='en';document.documentElement.dir='ltr'}
+document.getElementById('app').textContent=t('app');draw(d)}).catch(function(){fail('net')});
+})();
+</script>
+</body></html>

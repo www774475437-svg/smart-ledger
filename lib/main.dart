@@ -5,7 +5,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/ledger.dart';
 import 'l10n/tr.dart';
+import 'services/account.dart' as me;
 import 'services/cloud.dart';
+import 'services/links.dart';
+import 'ui/links_ui.dart';
 import 'services/perks.dart';
 import 'services/plus.dart';
 import 'services/sender.dart';
@@ -24,6 +27,13 @@ import 'ui/sign_in.dart';
 import 'ui/statement.dart';
 import 'ui/welcome.dart';
 import 'services/watch.dart';
+
+bool _linksUp = false;
+void _linksOnce() {
+  if (_linksUp || !me.Account.I.ready) return;
+  _linksUp = true;
+  Links.I.load();
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,6 +60,9 @@ Future<void> main() async {
     Perks.I.load();
     Cloud.I.start();
     Sender.I.load();
+    // the agreement links: answers come back the moment the customer sends them
+    me.Account.I.addListener(_linksOnce);
+    _linksOnce();
     // the Apple Watch: the accounts go to it, the lines said on it come back
     Watch.I.start();
     loadDevShown();
@@ -98,7 +111,7 @@ class LedgerApp extends StatelessWidget {
           // the first open greets him; then the book (behind the lock when he set one)
           home: ListenableBuilder(
             listenable: Ledger.I,
-            builder: (_, __) => Ledger.I.welcomed ? (kShot != null ? const LockGate(child: RootNav()) : const AccountGate(child: LockGate(child: RootNav()))) : const WelcomeScreen(first: true),
+            builder: (_, __) => Ledger.I.welcomed ? (kShot != null ? const LockGate(child: RootNav()) : const AccountGate(child: LockGate(child: LinkSays(child: RootNav())))) : const WelcomeScreen(first: true),
           ),
         );
       },
@@ -125,6 +138,11 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
     super.initState();
     if (kShot != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openShot());
     Plus.I.addListener(_news);
+    Links.I.addListener(_tick);
+  }
+
+  void _tick() {
+    if (mounted) setState(() {});
   }
 
   bool _newsOpen = false;
@@ -191,6 +209,7 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     Plus.I.removeListener(_news);
+    Links.I.removeListener(_tick);
     _fade.dispose();
     super.dispose();
   }
@@ -223,7 +242,7 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
           child: NavBar(
             selected: _i,
             collapsed: _small,
-            badge: due,
+            badge: due + Links.I.waitingCount,
             onExpand: () => setState(() => _small = false),
             onTap: _show,
             onAdd: () => openEntry(context),

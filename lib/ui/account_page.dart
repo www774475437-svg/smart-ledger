@@ -6,6 +6,7 @@ import '../l10n/tr.dart';
 import '../services/account.dart';
 import '../services/cloud.dart';
 import '../services/plus.dart';
+import 'links_ui.dart';
 import 'kit.dart';
 import 'plus_screen.dart';
 
@@ -19,7 +20,7 @@ class AccountSummary extends StatelessWidget {
       builder: (context, _) {
         final a = Account.I;
         final on = Account.needed && a.complete;
-        final gold = Plus.I.member;
+        final gold = Plus.I.subscribed || !Plus.sold;
         final name = on ? a.name : tr('دفتر الحسابات الذكي');
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
@@ -120,7 +121,7 @@ class AccountPage extends StatelessWidget {
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Flexible(child: Text(a.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
-              if (p.member) ...[const SizedBox(width: 8), const Icon(CupertinoIcons.checkmark_seal_fill, color: kGold, size: 24)],
+              if (p.subscribed) ...[const SizedBox(width: 8), const Icon(CupertinoIcons.checkmark_seal_fill, color: kGold, size: 24)],
             ]),
             const SizedBox(height: 4),
             Text('#${a.number}', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 16, fontWeight: FontWeight.w700)),
@@ -161,13 +162,14 @@ class AccountPage extends StatelessWidget {
               GroupTile(
                 icon: CupertinoIcons.checkmark_seal_fill,
                 color: kGoldDeep,
-                title: p.member ? (p.granted ? tr('عضوية مجانية من المطوّر') : (p.plan == Plus.yearly ? tr('عضو سنوي') : tr('عضو شهري'))) : tr('غير مشترك'),
-                subtitle: p.member
+                title: p.subscribed ? (p.granted ? tr('عضوية مجانية من المطوّر') : (p.plan == Plus.yearly ? tr('عضو سنوي') : tr('عضو شهري'))) : (p.launch ? tr('عرض الإطلاق') : tr('الدفتر المجاني')),
+                subtitle: p.subscribed
                     ? (until == null ? null : tr('يتجدد في {0}', [dateText(until)]))
-                    : tr('اشترك لتفتح كل الميزات'),
+                    : (p.launch ? tr('كل الميزات مفتوحة لك، وبقي {0} يومًا', [p.launchLeft]) : tr('العضوية اختيارية لمن يحتاج أكثر')),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlusScreen())),
               ),
             ]),
+            GroupCard(children: const [TrustedBadge()]),
             GroupCard(title: tr('دفترك في حسابك'), children: [
               GroupTile(
                 icon: CupertinoIcons.checkmark_shield_fill,
