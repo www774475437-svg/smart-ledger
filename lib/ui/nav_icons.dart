@@ -51,6 +51,9 @@ class _NavGlyphState extends State<NavGlyph> with SingleTickerProviderStateMixin
             final a = math.sin(t * math.pi * 5) * 0.42 * (1 - t);
             g = Transform.rotate(alignment: const Alignment(0, -0.8), angle: a, child: Icon(CupertinoIcons.bell_fill, size: s, color: widget.color));
             break;
+          case 3:
+            g = Transform.scale(scale: 1 + 0.12 * math.sin(math.pi * t), child: Icon(CupertinoIcons.tray_full_fill, size: s, color: widget.color));
+            break;
           default:
             g = Transform.rotate(angle: Curves.easeOutBack.transform(t) * math.pi / 3, child: Icon(CupertinoIcons.gear_alt_fill, size: s, color: widget.color));
         }

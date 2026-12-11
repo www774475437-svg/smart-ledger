@@ -9,6 +9,8 @@ import 'services/account.dart' as me;
 import 'services/cloud.dart';
 import 'services/links.dart';
 import 'ui/links_ui.dart';
+import 'ui/cash_ui.dart';
+import 'ui/shop_ui.dart';
 import 'services/perks.dart';
 import 'services/plus.dart';
 import 'services/sender.dart';
@@ -129,7 +131,7 @@ class RootNav extends StatefulWidget {
 }
 
 class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
-  int _i = const {'reports': 1, 'reminders': 2, 'settings': 3}[kShot] ?? 0;
+  int _i = const {'reports': 1, 'reminders': 2, 'cash': 3, 'settings': 4}[kShot] ?? 0;
   bool _small = false;
   late final AnimationController _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: 1);
 
@@ -139,6 +141,12 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
     if (kShot != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openShot());
     Plus.I.addListener(_news);
     Links.I.addListener(_tick);
+    // asked once, a moment after the book opens: a shop's book or his own
+    if (kShot == null) {
+      Future.delayed(const Duration(milliseconds: 900), () {
+        if (mounted) askMerchantOnce(context);
+      });
+    }
   }
 
   void _tick() {
@@ -234,6 +242,7 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
               AccountsScreen(),
               ReportsScreen(),
               RemindersScreen(),
+              CashScreen(),
               SettingsScreen(),
             ]),
           ),

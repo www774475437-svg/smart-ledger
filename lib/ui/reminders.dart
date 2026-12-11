@@ -70,7 +70,7 @@ class RemindersScreen extends StatelessWidget {
                 ]),
                 const DueSendsCard(),
                 const LinksAlerts(),
-                const WeekCard(),
+                if (Ledger.I.shop) const WeekCard(),
                 if (open.isEmpty && quiet.isEmpty && Links.I.items.isEmpty)
                   Padding(
                     padding: EdgeInsets.fromLTRB(30, 50, 30, 20),

@@ -196,7 +196,7 @@ class Sender extends ChangeNotifier {
     if (!Plus.I.autoOk) return;
     await load();
     final a = Ledger.I.account(e.acc);
-    if (a == null || !a.autoEach || a.phone.trim().isEmpty) return;
+    if (a == null || !(a.autoEach || (Ledger.I.shop && Ledger.I.noticeEach)) || a.phone.trim().isEmpty) return;
     await Future.delayed(const Duration(milliseconds: 700));
     if (await sendTo(a, words(a, line: e))) await Plus.I.countAuto(1);
   }

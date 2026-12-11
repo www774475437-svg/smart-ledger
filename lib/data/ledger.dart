@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import '../l10n/tr.dart';
@@ -49,6 +50,9 @@ class Account {
   int autoEvery;
   int lastSent;
 
+  /// His bell is off: nothing of his is announced (his answers are still kept and listed).
+  bool mute;
+
   Account({
     required this.id,
     required this.name,
@@ -66,6 +70,7 @@ class Account {
     this.autoEach = false,
     this.autoEvery = 0,
     this.lastSent = 0,
+    this.mute = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -85,6 +90,7 @@ class Account {
         if (autoEach) 'ae': 1,
         if (autoEvery > 0) 'av': autoEvery,
         if (lastSent > 0) 'ls': lastSent,
+        if (mute) 'mu': 1,
       };
 
   factory Account.fromJson(Map<String, dynamic> j) => Account(
@@ -104,7 +110,40 @@ class Account {
         autoEach: j['ae'] == 1,
         autoEvery: (j['av'] as num?)?.toInt() ?? 0,
         lastSent: (j['ls'] as num?)?.toInt() ?? 0,
+        mute: j['mu'] == 1,
       );
+}
+
+/// «الصندوق»: one line of money in or out (a shop's or a house's), apart from the accounts.
+class CashLine {
+  final String id;
+  int date;
+  double amount;
+
+  /// true: money in (دخل); false: money out (مصروف).
+  bool income;
+  String cur, cat, note;
+  CashLine({required this.id, required this.date, required this.amount, required this.income, required this.cur, this.cat = '', this.note = ''});
+  Map<String, dynamic> toJson() => {'i': id, 'd': date, 'a': amount, 'k': income ? 1 : 0, 'c': cur, if (cat.isNotEmpty) 'g': cat, if (note.isNotEmpty) 'n': note};
+  factory CashLine.fromJson(Map<String, dynamic> j) => CashLine(
+      id: '${j['i']}',
+      date: (j['d'] as num?)?.toInt() ?? 0,
+      amount: (j['a'] as num?)?.toDouble() ?? 0,
+      income: j['k'] == 1,
+      cur: '${j['c'] ?? 'دولار'}',
+      cat: '${j['g'] ?? ''}',
+      note: '${j['n'] ?? ''}');
+}
+
+/// One way the shop takes money: a bank or a wallet with his number in it, or a link that pays him.
+class PayWay {
+  final String id;
+  String name, value, url, country;
+  int color;
+  PayWay({required this.id, required this.name, this.value = '', this.url = '', this.country = '', this.color = 0xFF1E5546});
+  Map<String, dynamic> toJson() => {'i': id, 'n': name, if (value.isNotEmpty) 'v': value, if (url.isNotEmpty) 'u': url, if (country.isNotEmpty) 'cc': country, 'co': color};
+  factory PayWay.fromJson(Map<String, dynamic> j) => PayWay(
+      id: '${j['i']}', name: '${j['n'] ?? ''}', value: '${j['v'] ?? ''}', url: '${j['u'] ?? ''}', country: '${j['cc'] ?? ''}', color: (j['co'] as num?)?.toInt() ?? 0xFF1E5546);
 }
 
 /// «سجل التغييرات»: what was written, changed or deleted in each account, kept on this phone,
@@ -250,6 +289,9 @@ class Ledger extends ChangeNotifier {
   final List<Account> accounts = [];
   final List<Entry> entries = [];
   final List<Reminder> reminders = [];
+  final List<CashLine> cash = [];
+  final List<String> cashCats = [];
+  final List<PayWay> pays = [];
   List<String> currencies = ['دولار', 'ريال يمني', 'ريال سعودي'];
   String defaultCur = 'دولار';
 
@@ -268,6 +310,18 @@ class Ledger extends ChangeNotifier {
   bool autoBackup = true;
   bool welcomed = false;
   String lang = 'ar';
+
+  /// «وضع التاجر»: null until he is asked once; the shop's things show only when it is on.
+  bool? merchant;
+  bool get shop => merchant == true;
+
+  /// The bells of everyone at once; and a word to the customer with every new line (the shop's).
+  bool bells = true;
+  bool noticeEach = false;
+  void setMerchant(bool v) {
+    merchant = v;
+    savePrefs();
+  }
 
   /// Changes the language of the app; the groups made by the app at first keep up with it.
   void setLang(String v) {
@@ -318,7 +372,17 @@ class Ledger extends ChangeNotifier {
         autoBackup = j['ab'] != 0;
         welcomed = j['wel'] == 1;
         lang = (j['lang'] ?? 'ar') as String;
+        merchant = j['mm'] == null ? null : j['mm'] == 1;
+        bells = j['bl'] != 0;
+        noticeEach = j['ne'] == 1;
         voiceMode = (j['vm'] ?? '') as String;
+      } catch (_) {}
+    }
+    if (p == null) {
+      // a new book opens in the phone's own language when the app has it
+      try {
+        final code = PlatformDispatcher.instance.locale.languageCode;
+        if (kLangs.any((x) => x.$1 == code)) lang = code;
       } catch (_) {}
     }
     if (groups.isEmpty) {
@@ -379,6 +443,9 @@ class Ledger extends ChangeNotifier {
       accounts.clear();
       entries.clear();
       reminders.clear();
+      cash.clear();
+      pays.clear();
+      cashCats.clear();
     }
     final gs = [for (final g in (j['groups'] ?? const []) as List) Group.fromJson(g as Map<String, dynamic>)];
     final accs = [for (final a in (j['accounts'] ?? const []) as List) Account.fromJson(a as Map<String, dynamic>)];
@@ -389,6 +456,13 @@ class Ledger extends ChangeNotifier {
     final have = {for (final e in entries) e.id};
     entries.addAll(es.where((e) => !have.contains(e.id)));
     reminders.addAll(rs.where((r) => !reminders.any((x) => x.id == r.id)));
+    final cs0 = [for (final c in (j['cash'] ?? const []) as List) CashLine.fromJson(Map<String, dynamic>.from(c as Map))];
+    cash.addAll(cs0.where((c) => !cash.any((x) => x.id == c.id)));
+    final ps0 = [for (final c in (j['pays'] ?? const []) as List) PayWay.fromJson(Map<String, dynamic>.from(c as Map))];
+    pays.addAll(ps0.where((c) => !pays.any((x) => x.id == c.id)));
+    for (final c in ((j['cashCats'] ?? const []) as List).cast<String>()) {
+      if (!cashCats.contains(c)) cashCats.add(c);
+    }
     final cs = ((j['currencies'] ?? const []) as List).cast<String>();
     for (final c in cs) {
       if (!currencies.contains(c)) currencies.add(c);
@@ -406,6 +480,9 @@ class Ledger extends ChangeNotifier {
         'accounts': [for (final a in accounts) a.toJson()],
         'entries': [for (final e in entries) e.toJson()],
         'reminders': [for (final r in reminders) r.toJson()],
+        if (cash.isNotEmpty) 'cash': [for (final c in cash) c.toJson()],
+        if (cashCats.isNotEmpty) 'cashCats': cashCats,
+        if (pays.isNotEmpty) 'pays': [for (final c in pays) c.toJson()],
         'currencies': currencies,
         'defaultCur': defaultCur,
       };
@@ -445,6 +522,9 @@ class Ledger extends ChangeNotifier {
           'ab': autoBackup ? 1 : 0,
           'wel': welcomed ? 1 : 0,
           'lang': lang,
+          if (merchant != null) 'mm': merchant! ? 1 : 0,
+          'bl': bells ? 1 : 0,
+          'ne': noticeEach ? 1 : 0,
           'vm': voiceMode,
         }));
   }

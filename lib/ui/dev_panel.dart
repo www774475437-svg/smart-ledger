@@ -395,6 +395,24 @@ class _DevPanelState extends State<DevPanel> {
             Padding(padding: const EdgeInsets.only(top: 6, bottom: 4), child: SoftButton(label: 'حفظ الحدود للجميع', height: 48, onTap: _saveLimits)),
           ]),
           const SizedBox(height: 8),
+          GroupCard(title: 'بنوك ومحافظ طرق الدفع', children: [
+            GroupTile(
+              icon: CupertinoIcons.creditcard_fill,
+              title: 'أضف بنكًا أو محفظة للجميع',
+              subtitle: Plus.extraPay.isEmpty ? 'يظهر في قائمة «طرق الدفع» عند كل التجار، بلا تحديث للتطبيق.' : 'المضاف: ${Plus.extraPay.join('، ')}',
+              onTap: () async {
+                final cc = await askText(context, 'رمز الدولة بحرفين', hint: 'مثل: YE لليمن، SA للسعودية، US لأمريكا');
+                if (cc == null || cc.trim().length != 2 || !context.mounted) return;
+                final n = await askText(context, 'اسم البنك أو المحفظة', hint: 'مثل: بنك كذا');
+                if (n == null || n.trim().isEmpty) return;
+                final ok = await Plus.I.addPay('${cc.trim().toUpperCase()}|${n.trim()}');
+                if (!context.mounted) return;
+                toast(context, ok ? 'أُضيف للجميع' : 'تعذّر الحفظ', bad: !ok);
+                setState(() {});
+              },
+            ),
+          ]),
+          const SizedBox(height: 8),
           GroupCard(title: 'اختصار الإرسال التلقائي', children: [
             GroupTile(
               icon: CupertinoIcons.link,

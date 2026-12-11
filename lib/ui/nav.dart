@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/tr.dart';
+import 'about.dart';
 import 'kit.dart';
 import 'nav_icons.dart';
 
@@ -31,6 +32,7 @@ class NavBar extends StatefulWidget {
         (CupertinoIcons.book_fill, tr('الحسابات')),
         (CupertinoIcons.chart_bar_alt_fill, tr('التقارير')),
         (CupertinoIcons.bell_fill, tr('التنبيهات')),
+        (CupertinoIcons.tray_full_fill, tr('الصندوق')),
         (CupertinoIcons.gear_alt_fill, tr('الإعدادات')),
       ];
 
@@ -90,6 +92,7 @@ class _NavBarState extends State<NavBar> {
           borderRadius: BorderRadius.circular(28),
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
+          onLongPress: () => explain(context, aboutOf(items[i].$2)),
           onTap: () {
             HapticFeedback.selectionClick();
             setState(() {

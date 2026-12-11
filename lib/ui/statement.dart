@@ -10,6 +10,7 @@ import 'kit.dart';
 import 'perks_ui.dart';
 import 'plus_screen.dart';
 import 'reminders.dart';
+import 'about.dart';
 import 'history.dart';
 import 'links_ui.dart';
 
@@ -93,7 +94,7 @@ class _StatementScreenState extends State<StatementScreen> {
       MenuItem('inst', tr('تقسيط المبلغ'), Icons.event_repeat_rounded),
       MenuItem('limit', tr('سقف الحساب'), Icons.speed_rounded),
       MenuItem('confirm', tr('مصادقة على الرصيد'), Icons.verified_rounded),
-      MenuItem('pay', tr('طالبه بالسداد'), Icons.request_quote_rounded),
+      if (Ledger.I.shop) MenuItem('pay', tr('طالبه بالسداد'), Icons.request_quote_rounded),
       MenuItem('merge', tr('دمج مع حساب آخر'), Icons.merge_type_rounded),
       MenuItem('del', tr('حذف الحساب'), Icons.delete_outline_rounded, kRed),
     ]);
@@ -306,11 +307,15 @@ class _StatementScreenState extends State<StatementScreen> {
 
   Widget _quickRow(Account a) {
     Widget b(IconData i, String t, VoidCallback f, {Color? c}) => Expanded(
-          child: Column(children: [
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: () => explain(context, aboutOf(t)),
+            child: Column(children: [
             GlassCircle(i, size: 50, onTap: f, color: c),
             const SizedBox(height: 5),
             Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: mutedOf(context))),
           ]),
+          ),
         );
     return Padding(
       padding: EdgeInsets.fromLTRB(10, 4, 10, 6),
@@ -345,7 +350,7 @@ class _StatementScreenState extends State<StatementScreen> {
             GroupCard(children: [
               GroupTile(icon: CupertinoIcons.chat_bubble_2_fill, color: const Color(0xFF25A35A), title: tr('واتساب'), subtitle: tr('رسالة التذكير جاهزة في واتساب'), onTap: () => Navigator.pop(bc, 'wa')),
               GroupTile(icon: CupertinoIcons.chat_bubble_text_fill, title: tr('رسالة نصية'), subtitle: tr('الرسالة نفسها في الرسائل العادية'), onTap: () => Navigator.pop(bc, 'sms')),
-              GroupTile(icon: Icons.request_quote_rounded, color: kGoldDeep, title: tr('طالبه بالسداد'), subtitle: tr('رابط يرسل منه صورة الحوالة مرة واحدة'), onTap: () => Navigator.pop(bc, 'pay')),
+              if (Ledger.I.shop) GroupTile(icon: Icons.request_quote_rounded, color: kGoldDeep, title: tr('طالبه بالسداد'), subtitle: tr('رابط يرسل منه صورة الحوالة مرة واحدة'), onTap: () => Navigator.pop(bc, 'pay')),
               GroupTile(icon: CupertinoIcons.phone_fill, color: kGreen, title: tr('اتصال'), subtitle: a.phone.isEmpty ? tr('لا يوجد رقم له، أضفه من «تعديل الحساب»') : a.phone, onTap: () => Navigator.pop(bc, 'call')),
             ]),
           ]),
@@ -455,6 +460,17 @@ class _Hero extends StatelessWidget {
                 Text(tr('{0} • {1} قيد{2}', [l.group(a.groupId)?.name ?? '', l.countOf(a.id), a.phone.isNotEmpty ? ' • ${a.phone}' : '']),
                     style: TextStyle(color: mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w600)),
               ]),
+            ),
+            GestureDetector(
+              onLongPress: () => explain(context, aboutOf(tr('جرس هذا الزبون'))),
+              child: IconButton(
+                onPressed: () {
+                  a.mute = !a.mute;
+                  Ledger.I.touch();
+                  toast(context, a.mute ? tr('أُطفئ جرس {0}: لا تصلك تنبيهاته', [a.name]) : tr('أُضيء جرس {0}: تصلك تنبيهاته', [a.name]));
+                },
+                icon: Icon(a.mute || !Ledger.I.bells ? CupertinoIcons.bell_slash : CupertinoIcons.bell_fill, color: a.mute || !Ledger.I.bells ? mutedOf(context) : kGoldDeep, size: 22),
+              ),
             ),
             if (a.confirmedAt != null)
               IconButton(

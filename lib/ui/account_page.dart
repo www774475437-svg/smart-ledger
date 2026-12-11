@@ -170,7 +170,7 @@ class AccountPage extends StatelessWidget {
               ),
             ]),
             GroupCard(children: [
-              const TrustedBadge(),
+              if (Ledger.I.shop) const TrustedBadge(),
               GroupTile(
                 icon: CupertinoIcons.building_2_fill,
                 title: tr('أرصدتي عند المحلات'),

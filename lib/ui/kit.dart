@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoPageTransitionsBuilder;
 
 import 'package:flutter/material.dart';
+import 'about.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/tr.dart';
@@ -448,6 +449,34 @@ class _GlassMenu<T> extends StatefulWidget {
 class _GlassMenuState<T> extends State<_GlassMenu<T>> {
   static const _rowH = 50.0;
   int? _hot;
+
+  // a finger resting on a row brings its explanation, and lifting it then chooses nothing
+  Timer? _holdT;
+  bool _held = false;
+  String? _tip;
+  void _watch(int? i) {
+    _holdT?.cancel();
+    _held = false;
+    if (_tip != null) _tip = null;
+    if (i == null) return;
+    final a = aboutOf(widget.items[i].label);
+    if (a == null) return;
+    _holdT = Timer(const Duration(milliseconds: 650), () {
+      if (!mounted || _hot != i) return;
+      HapticFeedback.mediumImpact();
+      setState(() {
+        _held = true;
+        _tip = a;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _holdT?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
@@ -468,6 +497,11 @@ class _GlassMenuState<T> extends State<_GlassMenu<T>> {
     }
 
     void pick(int? i) {
+      _holdT?.cancel();
+      if (_held) {
+        _held = false;
+        return;
+      }
       if (i == null) return;
       HapticFeedback.selectionClick();
       Navigator.of(context).pop(widget.items[i].value);
@@ -528,11 +562,16 @@ class _GlassMenuState<T> extends State<_GlassMenu<T>> {
                     ])
                   : GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onPanDown: (d) => setState(() => _hot = rowAt(d.localPosition)),
+                      onPanDown: (d) {
+                        final i = rowAt(d.localPosition);
+                        _watch(i);
+                        setState(() => _hot = i);
+                      },
                       onPanUpdate: (d) {
                         final i = rowAt(d.localPosition);
                         if (i != _hot) {
                           if (i != null) HapticFeedback.selectionClick();
+                          _watch(i);
                           setState(() => _hot = i);
                         }
                       },
@@ -544,6 +583,21 @@ class _GlassMenuState<T> extends State<_GlassMenu<T>> {
             ),
           ),
         ),
+        if (_tip != null)
+          Positioned(
+            left: left,
+            width: w,
+            top: down ? null : math.max(mq.padding.top + 4, top - 64),
+            bottom: down ? math.max(mq.padding.bottom + 4, mq.size.height - top - h - 64) : null,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(color: const Color(0xF21F1B14), borderRadius: BorderRadius.circular(18)),
+                child: Text(_tip!,
+                    style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 13, height: 1.5, fontWeight: FontWeight.w700, decoration: TextDecoration.none)),
+              ),
+            ),
+          ),
       ]),
     );
   }
@@ -623,6 +677,7 @@ class GroupTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
         onTap: onTap,
+        onLongPress: aboutOf(title) == null ? null : () => explain(context, aboutOf(title)),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(children: [
@@ -754,6 +809,7 @@ class SoftButton extends StatelessWidget {
                   ),
                   child: InkWell(
                     borderRadius: r,
+                    onLongPress: aboutOf(label) == null ? null : () => explain(context, aboutOf(label)),
                     onTap: off
                         ? null
                         : () {

@@ -48,6 +48,22 @@ class Plus extends ChangeNotifier {
   }
   /// Messages sent by themselves that a non-member has, once, for all his people together.
   static int freeAuto = 100;
+
+  /// Banks and wallets the developer added from his panel («CC|name»), beside the list in the app.
+  static List<String> extraPay = [];
+  Future<bool> addPay(String line) async {
+    try {
+      await FirebaseFirestore.instance.collection('meta').doc('config').set({
+        'pay': FieldValue.arrayUnion([line])
+      }, SetOptions(merge: true));
+      if (!extraPay.contains(line)) extraPay = [...extraPay, line];
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   int autoUsed = 0;
   int get autoLeft => (freeAuto - autoUsed).clamp(0, 1 << 30);
   bool get autoOk => member || autoLeft > 0;
@@ -253,6 +269,7 @@ class Plus extends ChangeNotifier {
       launchDays = p.getInt('plus_ld') ?? launchDays;
       warnLeft = p.getInt('plus_wl') ?? warnLeft;
     }
+    extraPay = p.getStringList('plus_pay') ?? extraPay;
     start = p.getInt('plus_start') ?? 0;
     if (start == 0) {
       start = DateTime.now().millisecondsSinceEpoch;
@@ -296,6 +313,10 @@ class Plus extends ChangeNotifier {
         }
         freeAuto = (m['freeAuto'] as num?)?.toInt() ?? freeAuto;
         final p = await SharedPreferences.getInstance();
+        if (m['pay'] is List) {
+          extraPay = [for (final x in m['pay'] as List) '$x'];
+          await p.setStringList('plus_pay', extraPay);
+        }
         await p.setInt('plus_fa', freeAuto);
         final sc = '${m['shortcut'] ?? ''}'.trim();
         shortcutUrl = sc.isEmpty ? kShortcut : sc;

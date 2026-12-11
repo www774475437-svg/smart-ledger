@@ -9,6 +9,7 @@ import '../l10n/tr.dart';
 import '../services/export.dart';
 import '../services/rates.dart';
 import 'kit.dart';
+import 'shop_ui.dart';
 import 'sign_in.dart';
 import 'plus_screen.dart';
 import 'perks_ui.dart';
@@ -349,6 +350,35 @@ class SettingsScreen extends StatelessWidget {
                         ])
                       : const SizedBox.shrink(),
                 ),
+                // the shop's things: one switch, and one tidy page when it is on
+                GroupCard(children: [
+                  GroupTile(
+                    icon: CupertinoIcons.building_2_fill,
+                    color: kGreen,
+                    title: tr('وضع التاجر'),
+                    subtitle: l.shop ? tr('مفعّل: تظهر لك أشياء المحل') : tr('فعّله إن كان الدفتر لمحلّك: طرق الدفع والمطالبات وغيرها'),
+                    trailing: Switch.adaptive(value: l.shop, onChanged: (v) => l.setMerchant(v)),
+                  ),
+                  if (l.shop)
+                    GroupTile(
+                      icon: CupertinoIcons.bag_fill,
+                      color: kGoldDeep,
+                      title: tr('محلّي'),
+                      subtitle: tr('اسم المحل وطرق الدفع وإشعارات الزبائن'),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ShopScreen())),
+                    ),
+                  GroupTile(
+                    icon: l.bells ? CupertinoIcons.bell_fill : CupertinoIcons.bell_slash,
+                    title: tr('تنبيهات الزبائن'),
+                    subtitle: l.bells ? tr('تصلك تنبيهات كل زبون جرسه مضاء') : tr('مطفأة للجميع: ردودهم تُحفظ ولا تُعلن'),
+                    trailing: Switch.adaptive(
+                        value: l.bells,
+                        onChanged: (v) {
+                          l.bells = v;
+                          l.savePrefs();
+                        }),
+                  ),
+                ]),
                 // what members get, open to see for everyone
                 ListenableBuilder(
                   listenable: Listenable.merge([Plus.I, Perks.I]),

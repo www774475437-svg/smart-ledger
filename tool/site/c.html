@@ -49,6 +49,12 @@ textarea,input[type=text]{font:inherit;width:100%;border:1.5px solid var(--line)
 .vid{position:relative;border-radius:18px;overflow:hidden;margin-top:12px;background:#0c261f;cursor:pointer}
 .vid video,.vid img{display:block;width:100%}
 .vid span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-weight:800;background:rgba(0,0,0,.28)}
+.pm{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.pm:first-of-type{border-top:0}
+.pm i{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-style:normal;font-size:14px}
+.pm .v{direction:ltr;unicode-bidi:embed;color:var(--mut);font-weight:700;font-size:14px;word-break:break-all}
+.pm button,.pm a{flex:none;height:36px;font-size:13px;padding:0 14px;border-radius:18px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center}
+.pm button{background:rgba(201,162,74,.18);color:var(--gold)}.pm a{background:var(--ok);color:#fff}
 .center{text-align:center;padding:60px 20px;color:var(--mut);font-weight:700}
 .pic{max-width:100%;border-radius:16px;margin-top:10px;display:none}
 [hidden]{display:none!important}
@@ -69,7 +75,7 @@ sent:'وصل ردّك إلى المحل',sentY:'أقررتَ بالرصيد',sen
 fixed:'ردّ المحل: صحّحتُه',right:'ردّ المحل: القيد صحيح',more:'وقبلها {0} قيد أقدم لم تُعرض هنا.',debt:'عليك',pay:'سداد',nonew:'لطلب جديد، اطلب من المحل رابطًا جديدًا.',
 payhi:'السلام عليكم {0}، يطالبك «{1}» بسداد:',payamt:'المبلغ الذي سدّدتَه',pick:'اختر صورة الحوالة أو الإيصال',paysend:'أرسل صورة السداد',payhint:'تُرسل صورة واحدة فقط بهذا الرابط.',
 needpic:'اختر الصورة أولًا',paysent:'وصلت صورة السداد إلى المحل',pdy:'أكّد المحل استلام السداد',pdn:'رفض المحل الصورة',pdw:'بانتظار تأكيد المحل',
-signin:'سجّل دخولك',signout:'خروج',mine:'طلباتك عند المحلات',minehint:'كل ما وصلك من إقرارات ومطالبات، القديم والجديد.',stw:'بانتظار ردّك',sty:'أجبتَ',stp:'مطالبة بالسداد',inerr:'تعذّر تسجيل الدخول. افتح الرابط في المتصفح (Chrome أو Safari) ثم حاول.',saved:'حُفظ هذا الطلب في حسابك',ptitle:'هل عندك محل أو تُدين الناس؟',pbody:'سجّل حساباتك مجانًا بدفتر الحسابات الذكي: كشوف، تذكير، ورابط إقرار لزبائنك.',about:'تعرّف على دفتر الحسابات الذكي',bal:'الرصيد'};
+signin:'سجّل دخولك',signout:'خروج',mine:'طلباتك عند المحلات',minehint:'كل ما وصلك من إقرارات ومطالبات، القديم والجديد.',stw:'بانتظار ردّك',sty:'أجبتَ',stp:'مطالبة بالسداد',inerr:'تعذّر تسجيل الدخول. افتح الرابط في المتصفح (Chrome أو Safari) ثم حاول.',saved:'حُفظ هذا الطلب في حسابك',pmt:'طرق الدفع إلى المحل',pmh:'انسخ الرقم وادفع من تطبيقك، ثم أرسل صورة الحوالة إن طُلبت منك.',copy:'نسخ',copied:'نُسخ',paynow:'ادفع الآن',ptitle:'هل عندك محل أو تُدين الناس؟',pbody:'سجّل حساباتك مجانًا بدفتر الحسابات الذكي: كشوف، تذكير، ورابط إقرار لزبائنك.',about:'تعرّف على دفتر الحسابات الذكي',bal:'الرصيد'};
 var EN={app:'Smart Ledger',bad:'This link is not valid or was cancelled. Ask the shop for a new one.',net:'Could not connect. Check the internet and try again.',
 hi:'Hello {0}, this is your balance at "{1}":',tm:'Trusted merchant',all:'Agree to all',none:'Reject',y:'Agree',n:'Reject',why:'Write your objection to this entry',
 send:'Send',hint:'Entries you do not reject count as agreed. The link works once.',sending:'Sending…',gnote:'General note (optional)',
@@ -77,7 +83,7 @@ sent:'Your answer reached the shop',sentY:'You agreed the balance',sentN:'You se
 fixed:'Shop answer: corrected',right:'Shop answer: the entry is right',more:'{0} older entries are not shown here.',debt:'You owe',pay:'Payment',nonew:'For a new request, ask the shop for a new link.',
 payhi:'Hello {0}, "{1}" asks you to pay:',payamt:'The amount you paid',pick:'Choose the transfer or receipt picture',paysend:'Send payment picture',payhint:'Only one picture can be sent with this link.',
 needpic:'Choose the picture first',paysent:'Your payment picture reached the shop',pdy:'The shop confirmed the payment',pdn:'The shop refused the picture',pdw:'Waiting for the shop to confirm',
-signin:'Sign in',signout:'Sign out',mine:'Your requests from shops',minehint:'Everything that reached you, old and new.',stw:'Waiting for you',sty:'Answered',stp:'Payment request',inerr:'Could not sign in. Open the link in the browser (Chrome or Safari) and try again.',saved:'This request is saved in your account',ptitle:'Do you run a shop or lend to people?',pbody:'Keep your accounts free with Smart Ledger: statements, reminders, and an agreement link for your customers.',about:'About Smart Ledger',bal:'Balance'};
+signin:'Sign in',signout:'Sign out',mine:'Your requests from shops',minehint:'Everything that reached you, old and new.',stw:'Waiting for you',sty:'Answered',stp:'Payment request',inerr:'Could not sign in. Open the link in the browser (Chrome or Safari) and try again.',saved:'This request is saved in your account',pmt:'Ways to pay the shop',pmh:'Copy the number and pay from your app, then send the transfer picture if asked.',copy:'Copy',copied:'Copied',paynow:'Pay now',ptitle:'Do you run a shop or lend to people?',pbody:'Keep your accounts free with Smart Ledger: statements, reminders, and an agreement link for your customers.',about:'About Smart Ledger',bal:'Balance'};
 var T=AR;
 function t(k,a){var s=T[k]||AR[k]||k;(a||[]).forEach(function(v,i){s=s.replace('{'+i+'}',v)});return s}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
@@ -128,7 +134,7 @@ send.onclick=function(){send.disabled=true;send.textContent=t('sending');var m={
 rows.forEach(function(r){m[r.i]=marks[r.i]==='n'?'n':'y';if(m[r.i]==='n'&&(notes[r.i]||'').trim())x[r.i]=notes[r.i].trim().slice(0,300)});
 var r={m:m,x:x,at:Date.now()};if(g.value.trim())r.note=g.value.trim().slice(0,300);
 put(r,function(ok){if(ok){d.r=r;d.s=1;draw(d)}else{send.disabled=false;send.textContent=t('send');alertBar(t('net'))}})};
-promo()}
+payways(d);promo()}
 
 function confirmDone(d){var r=d.r||{},m=r.m||{},x=r.x||{},w=d.w||{};var all=true;for(var k in m)if(m[k]!=='y')all=false;
 var h=head(d,'hi');h.appendChild(el('div','bal',d.b||''));var dn=el('div','done',all?'✓ '+t('sentY'):t('sentN'));dn.style.color=all?'var(--ok)':'var(--no)';dn.style.marginTop='10px';h.appendChild(dn);
@@ -140,7 +146,7 @@ var a=w[rw.i];if(a)b.mid.appendChild(el('div','ans',(a.k==='fixed'?t('fixed'):t(
 list.appendChild(b.x)});root.appendChild(list);
 // an answer about a line that is no longer there
 for(var k in w){if(!(d.rows||[]).some(function(q){return q.i===k})){var c=el('div','card');c.appendChild(el('div','ans',(w[k].k==='fixed'?t('fixed'):t('right'))+(w[k].t?'، '+w[k].t:'')));root.appendChild(c)}}
-root.appendChild(el('div','mut',t('nonew')));promo()}
+root.appendChild(el('div','mut',t('nonew')));payways(d);promo()}
 
 function payView(d){var h=head(d,'payhi');h.appendChild(el('div','bal',d.am||''));root.appendChild(h);
 var f=el('div','card');var amt=el('input');amt.type='text';amt.placeholder=t('payamt');amt.value=d.am||'';amt.maxLength=60;f.appendChild(amt);
@@ -155,13 +161,20 @@ pv.src=data;pv.style.display='block';URL.revokeObjectURL(u)};im.src=u};
 send.onclick=function(){if(!data||data.length>260000){alertBar(t('needpic'));return}send.disabled=true;send.textContent=t('sending');
 var r={img:data,amt:(amt.value||d.am||'').trim().slice(0,60),at:Date.now()};
 put(r,function(ok){if(ok){d.r={amt:r.amt,at:r.at};d.s=1;draw(d)}else{send.disabled=false;send.textContent=t('paysend');alertBar(t('net'))}})};
-promo()}
+payways(d);promo()}
 
 function payDone(d){var r=d.r||{};var h=head(d,'payhi');h.appendChild(el('div','bal',r.amt||d.am||''));
 var st=d.pd==='y'?'pdy':(d.pd==='n'?'pdn':'pdw');var dn=el('div','done',(d.pd==='y'?'✓ ':'')+t(d.pd?st:'paysent'));dn.style.marginTop='10px';dn.style.color=d.pd==='n'?'var(--no)':'var(--ok)';h.appendChild(dn);
 if(!d.pd)h.appendChild(el('div','mut',t('pdw')));if(d.pw)h.appendChild(el('div','note',d.pw));h.appendChild(el('div','mut',t('at',[when(r.at||Date.now())])));root.appendChild(h);
-root.appendChild(el('div','mut',t('nonew')));promo()}
+root.appendChild(el('div','mut',t('nonew')));payways(d);promo()}
 
+function payways(d){var pm=d.pm||[];if(!pm.length)return;var c=el('div','card');c.appendChild(el('p','shop',t('pmt')));c.lastChild.style.fontSize='17px';c.appendChild(el('div','mut',t('pmh')));
+pm.forEach(function(p){var r=el('div','pm');var i=el('i',null,String(p.n||'?').replace(/^(بنك|مصرف|البنك)\s+/,'').slice(0,2).toUpperCase());var co=Number(p.co||0)&0xFFFFFF;i.style.background='#'+('000000'+co.toString(16)).slice(-6);r.appendChild(i);
+var m=el('div','mid');m.appendChild(el('div','t',p.n||''));if(p.v)m.appendChild(el('div','v',p.v));r.appendChild(m);
+if(p.v){var b=el('button',null,t('copy'));b.onclick=function(){var done=function(){b.textContent=t('copied');setTimeout(function(){b.textContent=t('copy')},1600)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(p.v).then(done,function(){})}else{var ta=el('textarea');ta.value=p.v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}};r.appendChild(b)}
+if(p.u&&/^https:\/\//.test(p.u)){var a=el('a',null,t('paynow'));a.href=p.u;a.target='_blank';a.rel='noopener';r.appendChild(a)}
+c.appendChild(r)});root.appendChild(c)}
 function alertBar(m){var a=el('div','card note',m);root.insertBefore(a,root.firstChild);setTimeout(function(){a.remove()},5000);window.scrollTo(0,0)}
 function put(r,cb){fetch(base+'?key='+K+'&updateMask.fieldPaths=r&updateMask.fieldPaths=s&currentDocument.exists=true',{method:'PATCH',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({fields:{r:enc(r),s:{integerValue:'1'}}})}).then(function(x){cb(x.ok)}).catch(function(){cb(false)})}

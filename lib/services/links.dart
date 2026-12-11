@@ -195,8 +195,11 @@ class Links extends ChangeNotifier {
     ];
   }
 
-  /// How many things wait for the shop to look at.
-  int get waitingCount => objections.where((o) => o.$1.open.contains(o.$2)).length + pictures.length;
+  /// His bell is on (and the bells are not all off).
+  static bool rings(String acc) => Ledger.I.bells && !(Ledger.I.account(acc)?.mute ?? false);
+
+  /// How many things wait for the shop to look at (of those whose bell is on).
+  int get waitingCount => objections.where((o) => rings(o.$1.acc) && o.$1.open.contains(o.$2)).length + pictures.where((l) => rings(l.acc)).length;
 
   static String shop() {
     final s = Perks.I.shopName.trim();
@@ -219,6 +222,10 @@ class Links extends ChangeNotifier {
     final rows = es.length > _maxRows ? es.sublist(es.length - _maxRows) : es;
     return {
       'b': balanceForHim(a),
+      // the shop's ways of taking money, for him to copy and pay by
+      'pm': [
+        for (final p in Ledger.I.pays.take(12)) {'n': p.name, if (p.value.isNotEmpty) 'v': p.value, if (p.url.isNotEmpty) 'u': p.url, 'co': p.color}
+      ],
       'more': es.length - rows.length,
       'rows': [
         for (final e in rows)
@@ -355,7 +362,7 @@ class Links extends ChangeNotifier {
         } catch (_) {}
       }
       History.add('lpic', l.acc, text: l.amount);
-      said.value = tr('{0} أرسل صورة سداد {1}', [name, l.amount]);
+      if (rings(l.acc)) said.value = tr('{0} أرسل صورة سداد {1}', [name, l.amount]);
       // the picture stays on this phone only
       unawaited(_col.doc(id).update({'s': 2, 'r.img': FieldValue.delete(), 'r.got': true}).catchError((_) {}));
     } else {
@@ -369,11 +376,11 @@ class Links extends ChangeNotifier {
         agreed.add(a.id);
         History.add('lyes', a.id, text: a.confirmedText!);
         Ledger.I.touch();
-        said.value = tr('أقرّ {0} برصيده', [name]);
+        if (rings(l.acc)) said.value = tr('أقرّ {0} برصيده', [name]);
       } else {
         final first = l.objected.isEmpty ? null : _line(l.objected.first);
         History.add('lno', l.acc, text: [for (final x in l.objected) _lineText(_line(x))].join(tr('، ')));
-        said.value = first == null ? tr('اعترض {0} على رصيده', [name]) : tr('اعترض {0} على قيد: {1}', [name, _lineText(first)]);
+        if (rings(l.acc)) said.value = first == null ? tr('اعترض {0} على رصيده', [name]) : tr('اعترض {0} على قيد: {1}', [name, _lineText(first)]);
       }
       unawaited(_col.doc(id).update({'s': 2}).catchError((_) {}));
     }
