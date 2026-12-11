@@ -13,3 +13,5 @@ pubspec.lock
 assets/fonts/*.ttf
 *.iml
 .idea/
+store-media/
+tool/store/__pycache__/
