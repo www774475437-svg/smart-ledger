@@ -624,6 +624,15 @@ class IconSquare extends StatelessWidget {
   }
 }
 
+/// Each row's badge takes its own quiet colour, the same for the same icon wherever it shows,
+/// so a page of rows is not all one colour. Red stays for what deletes.
+Color rowTint(BuildContext context, IconData icon) {
+  const light = [0xFF1E7A5A, 0xFF2F6FB5, 0xFFB9722A, 0xFF7C56B8, 0xFF1F8E9A, 0xFFB5527A, 0xFF5B6BC0, 0xFF8A7A1F, 0xFFB65A3C, 0xFF3F8F4F, 0xFF4F7A96, 0xFF9A5BA8];
+  const dark = [0xFF5FD0A6, 0xFF7FB6F2, 0xFFF0B46A, 0xFFB79BEA, 0xFF6FD3DC, 0xFFF09ABD, 0xFF9DA9F0, 0xFFD9C766, 0xFFF09C7E, 0xFF86D694, 0xFF93BDD6, 0xFFD79BE2];
+  final h = ((icon.codePoint * 2654435761) & 0x7fffffff) >> 7;
+  return Color((isDark(context) ? dark : light)[h % light.length]);
+}
+
 /// A titled group of rows. Each row is its own rounded card, set apart from the next one.
 class GroupCard extends StatelessWidget {
   final String? title;
@@ -681,7 +690,7 @@ class GroupTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(children: [
-            IconSquare(icon, color: color),
+            IconSquare(icon, color: color == kRed ? kRed : rowTint(context, icon)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
