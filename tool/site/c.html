@@ -58,6 +58,7 @@ textarea,input[type=text]{font:inherit;width:100%;border:1.5px solid var(--line)
 .center{text-align:center;padding:60px 20px;color:var(--mut);font-weight:700}
 .pic{max-width:100%;border-radius:16px;margin-top:10px;display:none}
 [hidden]{display:none!important}
+.pq{display:block;max-width:230px;width:70%;margin:4px auto 12px;border-radius:14px;border:1px solid rgba(0,0,0,.08);background:#fff}
 </style></head>
 <body>
 <div class="top"><img src="icons/Icon-192.png" alt=""><b id="app">دفتر الحسابات الذكي</b><button id="in" class="in" hidden></button></div>
@@ -169,12 +170,13 @@ if(!d.pd)h.appendChild(el('div','mut',t('pdw')));if(d.pw)h.appendChild(el('div',
 root.appendChild(el('div','mut',t('nonew')));payways(d);promo()}
 
 function payways(d){var pm=d.pm||[];if(!pm.length)return;var c=el('div','card');c.appendChild(el('p','shop',t('pmt')));c.lastChild.style.fontSize='17px';c.appendChild(el('div','mut',t('pmh')));
-pm.forEach(function(p){var r=el('div','pm');var i=el('i',null,String(p.n||'?').replace(/^(بنك|مصرف|البنك)\s+/,'').slice(0,2).toUpperCase());var co=Number(p.co||0)&0xFFFFFF;i.style.background='#'+('000000'+co.toString(16)).slice(-6);r.appendChild(i);
+pm.forEach(function(p){var r=el('div','pm');var i=el('i',null,String(p.n||'?').replace(/^(بنك|مصرف|البنك)\s+/,'').slice(0,2).toUpperCase());var co=Number(p.co||0)&0xFFFFFF;i.style.background='#'+('000000'+co.toString(16)).slice(-6);
+var lg=p.lg||'';if(/^[A-Za-z0-9+\/=]+$/.test(lg)){i.textContent='';i.style.background='#fff url(data:image/jpeg;base64,'+lg+') center/contain no-repeat';i.style.border='1px solid rgba(0,0,0,.08)'}r.appendChild(i);
 var m=el('div','mid');m.appendChild(el('div','t',p.n||''));if(p.v)m.appendChild(el('div','v',p.v));r.appendChild(m);
 if(p.v){var b=el('button',null,t('copy'));b.onclick=function(){var done=function(){b.textContent=t('copied');setTimeout(function(){b.textContent=t('copy')},1600)};
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(p.v).then(done,function(){})}else{var ta=el('textarea');ta.value=p.v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}};r.appendChild(b)}
 if(p.u&&/^https:\/\//.test(p.u)){var a=el('a',null,t('paynow'));a.href=p.u;a.target='_blank';a.rel='noopener';r.appendChild(a)}
-c.appendChild(r)});root.appendChild(c)}
+c.appendChild(r);if(p.q&&/^[A-Za-z0-9+\/=]+$/.test(p.q)){var im=new Image();im.src='data:image/jpeg;base64,'+p.q;im.alt=p.n||'';im.className='pq';c.appendChild(im)}});root.appendChild(c)}
 function alertBar(m){var a=el('div','card note',m);root.insertBefore(a,root.firstChild);setTimeout(function(){a.remove()},5000);window.scrollTo(0,0)}
 function put(r,cb){fetch(base+'?key='+K+'&updateMask.fieldPaths=r&updateMask.fieldPaths=s&currentDocument.exists=true',{method:'PATCH',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({fields:{r:enc(r),s:{integerValue:'1'}}})}).then(function(x){cb(x.ok)}).catch(function(){cb(false)})}

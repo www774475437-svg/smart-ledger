@@ -140,10 +140,20 @@ class PayWay {
   final String id;
   String name, value, url, country;
   int color;
-  PayWay({required this.id, required this.name, this.value = '', this.url = '', this.country = '', this.color = 0xFF1E5546});
-  Map<String, dynamic> toJson() => {'i': id, 'n': name, if (value.isNotEmpty) 'v': value, if (url.isNotEmpty) 'u': url, if (country.isNotEmpty) 'cc': country, 'co': color};
+
+  /// His own picture for this way (his bank's mark, or the code to scan), small, as text.
+  String img;
+  PayWay({required this.id, required this.name, this.value = '', this.url = '', this.country = '', this.color = 0xFF1E5546, this.img = ''});
+  Map<String, dynamic> toJson() =>
+      {'i': id, 'n': name, if (value.isNotEmpty) 'v': value, if (url.isNotEmpty) 'u': url, if (country.isNotEmpty) 'cc': country, 'co': color, if (img.isNotEmpty) 'im': img};
   factory PayWay.fromJson(Map<String, dynamic> j) => PayWay(
-      id: '${j['i']}', name: '${j['n'] ?? ''}', value: '${j['v'] ?? ''}', url: '${j['u'] ?? ''}', country: '${j['cc'] ?? ''}', color: (j['co'] as num?)?.toInt() ?? 0xFF1E5546);
+      id: '${j['i']}',
+      name: '${j['n'] ?? ''}',
+      value: '${j['v'] ?? ''}',
+      url: '${j['u'] ?? ''}',
+      country: '${j['cc'] ?? ''}',
+      color: (j['co'] as num?)?.toInt() ?? 0xFF1E5546,
+      img: '${j['im'] ?? ''}');
 }
 
 /// «سجل التغييرات»: what was written, changed or deleted in each account, kept on this phone,

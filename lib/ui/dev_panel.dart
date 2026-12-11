@@ -2,12 +2,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/ledger.dart' show dateText, money;
 import '../services/account.dart' as acc;
+import '../services/logos.dart';
 import '../services/plus.dart';
+import 'shop_ui.dart' show PickWay;
 import 'kit.dart';
 
 /// Fifteen taps in a row on the version line open «خانة المطوّر», for the developer's own account alone.
@@ -411,6 +414,48 @@ class _DevPanelState extends State<DevPanel> {
                 final ok = await Plus.I.addPay('${cc.trim().toUpperCase()}|${n.trim()}');
                 if (!context.mounted) return;
                 toast(context, ok ? 'أُضيف للجميع' : 'تعذّر الحفظ', bad: !ok);
+                setState(() {});
+              },
+            ),
+            GroupTile(
+              icon: CupertinoIcons.photo_fill,
+              title: 'صورة بنك أو محفظة للجميع',
+              subtitle: 'اختر البنك ثم صورته من معرضك: تظهر عند كل التجار والزبائن بدل الحرف، بلا تحديث. ما لم تضع له صورة يبقى بحرفه. الموضوع الآن: ${Logos.I.count}',
+              onTap: () async {
+                final picked = await Navigator.of(context).push<(String, String)>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const PickWay(title: 'اختر البنك أو المحفظة')));
+                if (picked == null || picked.$1.isEmpty || !context.mounted) return;
+                final name = picked.$1;
+                var act = 'put';
+                if (Logos.I.has(name)) {
+                  final a = await showModalBottomSheet<String>(
+                    context: context,
+                    showDragHandle: true,
+                    builder: (bc) => SafeArea(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        ListTile(leading: const Icon(CupertinoIcons.photo), title: const Text('غيّر الصورة'), onTap: () => Navigator.pop(bc, 'put')),
+                        ListTile(leading: const Icon(CupertinoIcons.delete, color: Colors.red), title: const Text('احذف الصورة (يرجع الحرف)'), onTap: () => Navigator.pop(bc, 'del')),
+                        const SizedBox(height: 8),
+                      ]),
+                    ),
+                  );
+                  if (a == null || !context.mounted) return;
+                  act = a;
+                }
+                String? b64;
+                if (act == 'put') {
+                  try {
+                    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1000);
+                    if (f == null) return;
+                    b64 = Logos.shrink(await f.readAsBytes());
+                  } catch (_) {}
+                  if (b64 == null) {
+                    if (context.mounted) toast(context, 'تعذّر فتح الصورة', bad: true);
+                    return;
+                  }
+                }
+                final ok = await Logos.I.put(name, b64);
+                if (!context.mounted) return;
+                toast(context, ok ? (b64 == null ? 'حُذفت الصورة عند الجميع' : 'وُضعت الصورة: تصل للجميع عند فتحهم التطبيق') : 'تعذّر الحفظ', bad: !ok);
                 setState(() {});
               },
             ),

@@ -1,3 +1,4 @@
+import 'logos.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -225,7 +226,16 @@ class Links extends ChangeNotifier {
       'b': balanceForHim(a),
       // the shop's ways of taking money, for him to copy and pay by
       'pm': [
-        for (final p in Ledger.I.pays.take(12)) {'n': p.name, if (p.value.isNotEmpty) 'v': p.value, if (p.url.isNotEmpty) 'u': p.url, 'co': p.color}
+        for (final (i, p) in Ledger.I.pays.take(12).indexed)
+          {
+            'n': p.name,
+            if (p.value.isNotEmpty) 'v': p.value,
+            if (p.url.isNotEmpty) 'u': p.url,
+            'co': p.color,
+            // the bank's picture if the developer put one; and the shop's own picture (few, to keep the link light)
+            if (Logos.I.b64Of(p.name) != null) 'lg': Logos.I.b64Of(p.name),
+            if (p.img.isNotEmpty && p.img.length < 90000 && i < 5) 'q': p.img,
+          }
       ],
       'more': es.length - rows.length,
       'rows': [

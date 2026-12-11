@@ -1,11 +1,16 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../data/ledger.dart';
 import '../data/pay_data.dart';
 import '../l10n/tr.dart';
 import '../services/links.dart';
+import '../services/logos.dart';
 import '../services/perks.dart';
 import '../services/plus.dart';
 import 'kit.dart';
@@ -14,22 +19,44 @@ import 'perks_ui.dart';
 
 bool get _arNames => Ledger.I.lang == 'ar' || Ledger.I.lang == 'ur';
 
-/// The round mark of a bank or wallet: its colour and first letters.
+/// The mark of a bank or wallet: the picture the developer put for it (or the shop's own), and
+/// when there is none, its colour and first letters.
 class PayMark extends StatelessWidget {
   final String name;
   final int color;
   final double size;
-  const PayMark(this.name, this.color, {super.key, this.size = 42});
+  final String own;
+  const PayMark(this.name, this.color, {super.key, this.size = 42, this.own = ''});
   @override
   Widget build(BuildContext context) {
-    final words = name.replaceAll(RegExp(r'^(بنك|مصرف|البنك)\s+'), '').trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    final t = words.isEmpty ? '?' : (words.length == 1 ? words.first.characters.take(2).toString() : '${words[0].characters.first}${words[1].characters.first}');
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: Color(color), borderRadius: BorderRadius.circular(size * 0.3)),
-      child: Text(t.toUpperCase(), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.36, height: 1.1)),
+    return ListenableBuilder(
+      listenable: Logos.I,
+      builder: (context, _) {
+        Uint8List? pic = Logos.I.of(name);
+        if (pic == null && own.isNotEmpty) {
+          try {
+            pic = base64Decode(own);
+          } catch (_) {}
+        }
+        if (pic != null) {
+          return Container(
+            width: size,
+            height: size,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(size * 0.3), border: Border.all(color: Colors.black.withValues(alpha: 0.08))),
+            child: Image.memory(pic, fit: BoxFit.contain, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox()),
+          );
+        }
+        final words = name.replaceAll(RegExp(r'^(بنك|مصرف|البنك)\s+'), '').trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+        final t = words.isEmpty ? '?' : (words.length == 1 ? words.first.characters.take(2).toString() : '${words[0].characters.first}${words[1].characters.first}');
+        return Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: Color(color), borderRadius: BorderRadius.circular(size * 0.3)),
+          child: Text(t.toUpperCase(), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.36, height: 1.1)),
+        );
+      },
     );
   }
 }
@@ -196,7 +223,7 @@ class PayWaysScreen extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     child: Row(children: [
-                      PayMark(p.name, p.color),
+                      PayMark(p.name, p.color, own: p.img),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -220,7 +247,7 @@ class PayWaysScreen extends StatelessWidget {
   }
 
   static Future<void> _add(BuildContext context) async {
-    final picked = await Navigator.of(context).push<(String, String)>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const _PickWay()));
+    final picked = await Navigator.of(context).push<(String, String)>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const PickWay()));
     if (picked == null || !context.mounted) return;
     var name = picked.$1;
     if (name.isEmpty) {
@@ -233,40 +260,85 @@ class PayWaysScreen extends StatelessWidget {
 
   static Future<void> _edit(BuildContext context, PayWay p, {bool isNew = false}) async {
     final value = TextEditingController(text: p.value), url = TextEditingController(text: p.url);
+    var img = p.img;
     final v = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (bc) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(bc).viewInsets.bottom),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [PayMark(p.name, p.color), const SizedBox(width: 12), Expanded(child: Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)))]),
-              const SizedBox(height: 14),
-              TextField(
-                controller: value,
-                autofocus: isNew,
-                textDirection: TextDirection.ltr,
-                decoration: InputDecoration(labelText: tr('رقم حسابك أو جوالك أو اسمك فيه'), hintText: '123456789'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: url,
-                keyboardType: TextInputType.url,
-                textDirection: TextDirection.ltr,
-                decoration: InputDecoration(labelText: tr('رابط دفع (اختياري)'), hintText: 'https://', helperText: tr('مثل رابط PayPal أو Cash App أو رابط دفع Stripe: يظهر للزبون زر «ادفع الآن»'), helperMaxLines: 2),
-              ),
-              const SizedBox(height: 14),
-              Row(children: [
-                if (!isNew) ...[
-                  Expanded(child: SoftButton(label: tr('حذف'), color: kRed, onTap: () => Navigator.pop(bc, 'del'))),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(flex: 2, child: SoftButton(label: tr('حفظ'), onTap: () => Navigator.pop(bc, 'save'))),
+      builder: (bc) => StatefulBuilder(
+        builder: (bc, set) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(bc).viewInsets.bottom),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [PayMark(p.name, p.color, own: img), const SizedBox(width: 12), Expanded(child: Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)))]),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: value,
+                  autofocus: isNew,
+                  textDirection: TextDirection.ltr,
+                  decoration: InputDecoration(labelText: tr('رقم حسابك أو جوالك أو اسمك فيه'), hintText: '123456789'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: url,
+                  keyboardType: TextInputType.url,
+                  textDirection: TextDirection.ltr,
+                  decoration: InputDecoration(labelText: tr('رابط دفع (اختياري)'), hintText: 'https://', helperText: tr('مثل رابط PayPal أو Cash App أو رابط دفع Stripe: يظهر للزبون زر «ادفع الآن»'), helperMaxLines: 2),
+                ),
+                const SizedBox(height: 12),
+                // his own picture: what the customer scans or knows the bank by
+                if (img.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Center(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.memory(base64Decode(img), height: 150, fit: BoxFit.contain, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox()),
+                      ),
+                    ),
+                  ),
+                Row(children: [
+                  Expanded(
+                    child: SoftButton(
+                      label: img.isEmpty ? tr('أضف صورة (رمز QR أو صورة حسابك)') : tr('غيّر الصورة'),
+                      icon: CupertinoIcons.photo,
+                      height: 46,
+                      soft: true,
+                      onTap: () async {
+                        try {
+                          final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200);
+                          if (f == null) return;
+                          final s = Logos.shrinkOwn(await f.readAsBytes());
+                          if (s == null) {
+                            if (bc.mounted) toast(bc, tr('تعذّر فتح الصورة'), bad: true);
+                            return;
+                          }
+                          set(() => img = s);
+                        } catch (_) {}
+                      },
+                    ),
+                  ),
+                  if (img.isNotEmpty) ...[
+                    const SizedBox(width: 10),
+                    SoftButton(label: tr('أزل الصورة'), color: kRed, height: 46, soft: true, onTap: () => set(() => img = '')),
+                  ],
+                ]),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+                  child: Text(tr('يراها زبونك مع رقم حسابك في الرابط.'), style: TextStyle(color: mutedOf(bc), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(height: 14),
+                Row(children: [
+                  if (!isNew) ...[
+                    Expanded(child: SoftButton(label: tr('حذف'), color: kRed, onTap: () => Navigator.pop(bc, 'del'))),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(flex: 2, child: SoftButton(label: tr('حفظ'), onTap: () => Navigator.pop(bc, 'save'))),
+                ]),
               ]),
-            ]),
+            ),
           ),
         ),
       ),
@@ -280,26 +352,29 @@ class PayWaysScreen extends StatelessWidget {
     }
     var u = url.text.trim();
     if (u.isNotEmpty && !u.startsWith('http')) u = 'https://$u';
-    if (value.text.trim().isEmpty && u.isEmpty) {
+    if (value.text.trim().isEmpty && u.isEmpty && img.isEmpty) {
       toast(context, tr('اكتب رقم حسابك أو رابط الدفع'), bad: true);
       return;
     }
     p
       ..value = value.text.trim()
-      ..url = u;
+      ..url = u
+      ..img = img;
     if (!l.pays.any((x) => x.id == p.id)) l.pays.add(p);
     l.touch();
   }
 }
 
 /// Choosing a bank or wallet: he writes his country (or the bank's name) and sees what it has.
-class _PickWay extends StatefulWidget {
-  const _PickWay();
+class PickWay extends StatefulWidget {
+  /// For the developer's panel: the title to show, and no «طريقة أخرى».
+  final String? title;
+  const PickWay({super.key, this.title});
   @override
-  State<_PickWay> createState() => _PickWayState();
+  State<PickWay> createState() => _PickWayState();
 }
 
-class _PickWayState extends State<_PickWay> {
+class _PickWayState extends State<PickWay> {
   final _q = TextEditingController();
   String? _open;
 
@@ -352,7 +427,7 @@ class _PickWayState extends State<_PickWay> {
       ]));
     }
     return Scaffold(
-      appBar: AppBar(title: Text(tr('أضف طريقة دفع'))),
+      appBar: AppBar(title: Text(widget.title ?? tr('أضف طريقة دفع'))),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
@@ -365,7 +440,7 @@ class _PickWayState extends State<_PickWay> {
         Expanded(
           child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
             ...rows,
-            GroupCard(children: [
+            if (widget.title == null) GroupCard(children: [
               GroupTile(
                 icon: Icons.add_rounded,
                 title: tr('طريقة أخرى'),

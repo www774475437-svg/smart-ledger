@@ -9,6 +9,7 @@ import 'services/account.dart' as me;
 import 'services/cloud.dart';
 import 'services/links.dart';
 import 'services/push.dart';
+import 'services/logos.dart';
 import 'ui/links_ui.dart';
 import 'ui/cash_ui.dart';
 import 'ui/shop_ui.dart';
@@ -43,6 +44,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Ledger.I.load();
   await History.load();
+  await Logos.I.load();
   if (!Ledger.I.welcomed && Ledger.I.entries.isNotEmpty) Ledger.I.welcomed = true;
   // the website opened with «?shot=accounts&lang=en»: a made-up book, opened on one screen, to take
   // the pictures shown on the welcome pages

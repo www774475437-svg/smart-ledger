@@ -1,3 +1,4 @@
+import 'logos.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -318,6 +319,8 @@ class Plus extends ChangeNotifier {
           await p.setStringList('plus_pay', extraPay);
         }
         await p.setInt('plus_fa', freeAuto);
+        // the banks' pictures: read again only when their number moved
+        Logos.I.sync((m['lv'] as num?)?.toInt() ?? 0);
         final sc = '${m['shortcut'] ?? ''}'.trim();
         shortcutUrl = sc.isEmpty ? kShortcut : sc;
         await p.setString('plus_sc', shortcutUrl);

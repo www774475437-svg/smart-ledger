@@ -250,10 +250,58 @@ const kPayCountries = <PayCountry>[
 ];
 
 /// A steady colour for a name, for the round mark beside it.
+/// The known colour of the well-known ones (by their other name); the rest take a quiet colour from the name.
+const _kPayColors = <String, int>{
+  'paypal': 0xFF003087,
+  'cash app': 0xFF00B42A,
+  'venmo': 0xFF008CFF,
+  'zelle': 0xFF6D1ED4,
+  'chase': 0xFF117ACA,
+  'bank of america': 0xFFE31837,
+  'wells fargo': 0xFFD71E28,
+  'wise': 0xFF163300,
+  'revolut': 0xFF191C1F,
+  'western union': 0xFF1A1A1A,
+  'moneygram': 0xFFDA291C,
+  'stc pay': 0xFF4F008C,
+  'vodafone cash': 0xFFE60000,
+  'orange money': 0xFFFF7900,
+  'orange cash': 0xFFFF7900,
+  'mtn cash': 0xFFE0A800,
+  'alipay 支付宝': 0xFF1677FF,
+  'wechat pay 微信支付': 0xFF07C160,
+  'paytm': 0xFF00A8E0,
+  'phonepe': 0xFF5F259F,
+  'bkash': 0xFFE2136E,
+  'gopay': 0xFF00AED6,
+  'ovo': 0xFF4C3494,
+  'dana': 0xFF118EEA,
+  'hsbc': 0xFFDB0011,
+  'barclays': 0xFF00AEEF,
+  'monzo': 0xFFFF4F40,
+  'n26': 0xFF36A18B,
+  'td': 0xFF008A00,
+  'rbc': 0xFF005DAA,
+  'apple cash': 0xFF1A1A1A,
+  'google pay': 0xFF4285F4,
+  'bnp paribas': 0xFF00915A,
+  'deutsche bank': 0xFF0018A8,
+  'société générale': 0xFFE9041E,
+};
+
 int payColor(String name) {
+  final n = name.trim();
+  var key = n.toLowerCase();
+  for (final c in kPayCountries) {
+    for (final w in c.ways) {
+      if (w.$1 == n || w.$2 == n) key = w.$2.toLowerCase();
+    }
+  }
+  final known = _kPayColors[key];
+  if (known != null) return known;
   const cs = [0xFF1E5546, 0xFF2E6FA7, 0xFF8A4FB3, 0xFFB5532A, 0xFF2E8B63, 0xFF9C7A2C, 0xFFB03A5B, 0xFF3D5A80, 0xFF4E7D3A, 0xFF6B4E16];
   var h = 0;
-  for (final c in name.codeUnits) {
+  for (final c in key.codeUnits) {
     h = (h * 31 + c) & 0x7fffffff;
   }
   return cs[h % cs.length];
