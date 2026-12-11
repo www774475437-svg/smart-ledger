@@ -144,7 +144,7 @@ def frame(lang, raw_png, title, sub, w, h):
     """One store picture: the title, its line, and the screen in a phone, on the app's warm page."""
     rtl = lang in RTL
     fam = "T, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans CJK SC', sans-serif"
-    phone_h = h * 0.70
+    phone_h = h * 0.78
     phone_w = phone_h * 1170 / 2532
     big = round(w * (0.088 if w < 400 else 0.09))
     return f'''<!doctype html><html dir="{'rtl' if rtl else 'ltr'}" lang="{lang}"><head><meta charset="utf-8"><style>
@@ -154,7 +154,7 @@ html,body{{margin:0;width:{w}px;height:{h}px;overflow:hidden}}
 body{{font-family:{fam};background:radial-gradient(120% 70% at 50% 0%,#FFF9EC 0%,#F4E8CC 55%,#E9D7AE 100%);display:flex;flex-direction:column;align-items:center}}
 h1{{margin:{round(h*0.055)}px {round(w*0.06)}px 0;font-size:{big}px;font-weight:800;color:#2A2117;text-align:center;line-height:1.25}}
 p{{margin:{round(h*0.012)}px {round(w*0.08)}px 0;font-size:{round(big*0.47)}px;font-weight:500;color:#7A6545;text-align:center;line-height:1.55}}
-.phone{{position:absolute;bottom:-{round(h*0.035)}px;width:{phone_w:.0f}px;height:{phone_h:.0f}px;border-radius:{round(phone_w*0.15)}px;background:#1F1B16;padding:{round(phone_w*0.03)}px;box-shadow:0 30px 60px rgba(90,60,10,.28),0 0 0 1.5px #C9A24A}}
+.phone{{flex:none;margin-top:{round(h*0.035)}px;width:{phone_w:.0f}px;height:{phone_h:.0f}px;border-radius:{round(phone_w*0.15)}px;background:#1F1B16;padding:{round(phone_w*0.03)}px;box-shadow:0 30px 60px rgba(90,60,10,.28),0 0 0 1.5px #C9A24A}}
 .phone img{{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:{round(phone_w*0.125)}px;display:block}}
 </style></head><body><h1>{title}</h1><p>{sub}</p><div class="phone"><img src="data:image/png;base64,{base64.b64encode(raw_png).decode()}"></div></body></html>'''
 
