@@ -328,6 +328,13 @@ class Ledger extends ChangeNotifier {
   /// The bells of everyone at once; and a word to the customer with every new line (the shop's).
   bool bells = true;
   bool noticeEach = false;
+
+  /// His own ready words for the details of a line, in his order; and words from past lines he hid.
+  List<String> myNotes = [];
+  Set<String> hiddenNotes = {};
+
+  /// The words shown under «التفاصيل»: his own first, then the ones he wrote most, less what he hid.
+  List<String> noteChips(String? acc) => [...myNotes, ...recentNotes(acc, max: 14).where((n) => !myNotes.contains(n) && !hiddenNotes.contains(n)).take(8)];
   void setMerchant(bool v) {
     merchant = v;
     savePrefs();
@@ -385,6 +392,8 @@ class Ledger extends ChangeNotifier {
         merchant = j['mm'] == null ? null : j['mm'] == 1;
         bells = j['bl'] != 0;
         noticeEach = j['ne'] == 1;
+        myNotes = ((j['mn'] ?? const []) as List).map((x) => '$x').toList();
+        hiddenNotes = ((j['hn'] ?? const []) as List).map((x) => '$x').toSet();
         voiceMode = (j['vm'] ?? '') as String;
       } catch (_) {}
     }
@@ -535,6 +544,8 @@ class Ledger extends ChangeNotifier {
           if (merchant != null) 'mm': merchant! ? 1 : 0,
           'bl': bells ? 1 : 0,
           'ne': noticeEach ? 1 : 0,
+          if (myNotes.isNotEmpty) 'mn': myNotes,
+          if (hiddenNotes.isNotEmpty) 'hn': hiddenNotes.toList(),
           'vm': voiceMode,
         }));
   }

@@ -310,7 +310,7 @@ class _EntryScreenState extends State<EntryScreen> {
         : <Account>[];
     final v = _value;
     final showCalc = hasOperator(_amount.text);
-    final notes = l.recentNotes(acc?.id);
+    final notes = l.noteChips(acc?.id);
     final bal = acc == null ? 0.0 : (l.balances(acc.id)[_cur] ?? 0);
     final after = (v ?? 0) * _dir + bal - (_editing && widget.edit!.cur == _cur ? widget.edit!.signed : 0);
 
@@ -483,25 +483,37 @@ class _EntryScreenState extends State<EntryScreen> {
             textInputAction: TextInputAction.done,
             decoration: InputDecoration(hintText: tr('التفاصيل (اختياري)'), prefixIcon: const Icon(CupertinoIcons.text_alignright)),
           ),
-          if (notes.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: SizedBox(
-                height: 44,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: notes.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 6),
-                  itemBuilder: (_, i) => ActionChip(
-                    label: Text(notes[i], maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 13, height: 1.2)),
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: const StadiumBorder(),
-                    onPressed: () => setState(() => _note.text = notes[i]),
-                  ),
-                ),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SizedBox(
+              height: 44,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: notes.length + 1,
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (_, i) => i == notes.length
+                    // his own words: add, change, order, or hide
+                    ? ActionChip(
+                        avatar: Icon(CupertinoIcons.line_horizontal_3, size: 17, color: toneOf(context)),
+                        label: Text(tr('عباراتي'), style: TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w800, color: toneOf(context))),
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: StadiumBorder(side: BorderSide(color: kGold.withValues(alpha: 0.6))),
+                        onPressed: () async {
+                          await editMyNotes(context, acc?.id);
+                          if (mounted) setState(() {});
+                        },
+                      )
+                    : ActionChip(
+                        label: Text(notes[i], maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 13, height: 1.2)),
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: const StadiumBorder(),
+                        onPressed: () => setState(() => _note.text = notes[i]),
+                      ),
               ),
             ),
+          ),
           SizedBox(height: 14),
 
           // when, and the picture of the receipt
@@ -1004,6 +1016,150 @@ class _TransferScreenState extends State<TransferScreen> {
               : null,
         ),
       ]),
+    );
+  }
+}
+
+
+/// «عباراتي»: the ready words for the details of a line. He adds his own, changes them, puts
+/// them in his order by holding the three lines, and hides words that came from past lines.
+Future<void> editMyNotes(BuildContext context, String? acc) => showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _MyNotesSheet(acc),
+    );
+
+class _MyNotesSheet extends StatefulWidget {
+  final String? acc;
+  const _MyNotesSheet(this.acc);
+  @override
+  State<_MyNotesSheet> createState() => _MyNotesSheetState();
+}
+
+class _MyNotesSheetState extends State<_MyNotesSheet> {
+  final _add = TextEditingController();
+  Ledger get l => Ledger.I;
+
+  @override
+  void dispose() {
+    _add.dispose();
+    super.dispose();
+  }
+
+  void _keep() {
+    l.savePrefs();
+    setState(() {});
+  }
+
+  void _put() {
+    final t = _add.text.trim();
+    if (t.isEmpty) return;
+    if (!l.myNotes.contains(t)) l.myNotes.add(t);
+    l.hiddenNotes.remove(t);
+    _add.clear();
+    _keep();
+  }
+
+  Future<void> _change(int i) async {
+    final t = await askText(context, tr('تعديل العبارة'), initial: l.myNotes[i]);
+    if (t == null || t.trim().isEmpty) return;
+    l.myNotes[i] = t.trim();
+    _keep();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = mutedOf(context);
+    final past = l.recentNotes(widget.acc, max: 14).where((n) => !l.myNotes.contains(n)).toList();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.78,
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
+          Text(tr('عباراتي'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(tr('كلمات جاهزة تضغطها فتُكتب في التفاصيل. رتّبها بسحب الخطوط الثلاثة.'), textAlign: TextAlign.center, style: TextStyle(color: muted, height: 1.6, fontWeight: FontWeight.w600, fontSize: 13)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _add,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _put(),
+                decoration: InputDecoration(hintText: tr('مثل: رصيد هاتف'), prefixIcon: const Icon(CupertinoIcons.text_badge_plus)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(width: 96, child: SoftButton(label: tr('أضف'), height: 50, onTap: _put)),
+          ]),
+          const SizedBox(height: 10),
+          if (l.myNotes.isNotEmpty)
+            GroupCard(children: [
+              ReorderableListView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+                onReorder: (a, b) {
+                  if (b > a) b--;
+                  final x = l.myNotes.removeAt(a);
+                  l.myNotes.insert(b, x);
+                  _keep();
+                },
+                children: [
+                  for (final (i, n) in l.myNotes.indexed)
+                    ListTile(
+                      key: ValueKey('mn$n'),
+                      leading: ReorderableDragStartListener(index: i, child: Icon(CupertinoIcons.line_horizontal_3, color: toneOf(context))),
+                      title: Text(n, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      onTap: () => _change(i),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(icon: Icon(CupertinoIcons.pencil, size: 19, color: toneOf(context)), onPressed: () => _change(i)),
+                        IconButton(
+                          icon: const Icon(CupertinoIcons.delete, size: 19, color: kRed),
+                          onPressed: () {
+                            l.myNotes.removeAt(i);
+                            _keep();
+                          },
+                        ),
+                      ]),
+                    ),
+                ],
+              ),
+            ]),
+          if (past.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 14, 6, 6),
+              child: Text(tr('من قيودك السابقة'), style: TextStyle(color: muted, fontWeight: FontWeight.w800)),
+            ),
+            GroupCard(children: [
+              for (final n in past)
+                ListTile(
+                  title: Text(n, style: TextStyle(fontWeight: FontWeight.w700, color: l.hiddenNotes.contains(n) ? muted : null, decoration: l.hiddenNotes.contains(n) ? TextDecoration.lineThrough : null)),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      tooltip: tr('أضفها إلى عباراتي'),
+                      icon: Icon(CupertinoIcons.plus_circle, size: 20, color: toneOf(context)),
+                      onPressed: () {
+                        l.myNotes.add(n);
+                        l.hiddenNotes.remove(n);
+                        _keep();
+                      },
+                    ),
+                    IconButton(
+                      tooltip: l.hiddenNotes.contains(n) ? tr('أظهرها') : tr('أخفها'),
+                      icon: Icon(l.hiddenNotes.contains(n) ? CupertinoIcons.eye : CupertinoIcons.eye_slash, size: 20, color: muted),
+                      onPressed: () {
+                        if (!l.hiddenNotes.remove(n)) l.hiddenNotes.add(n);
+                        _keep();
+                      },
+                    ),
+                  ]),
+                ),
+            ]),
+          ],
+        ]),
+      ),
     );
   }
 }

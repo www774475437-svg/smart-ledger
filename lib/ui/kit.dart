@@ -633,6 +633,40 @@ Color rowTint(BuildContext context, IconData icon) {
   return Color((isDark(context) ? dark : light)[h % light.length]);
 }
 
+/// A small rounded button with a word, for the tops of pages, all of one look.
+class TopPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color? color;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  const TopPill({super.key, required this.icon, required this.label, required this.onTap, this.color, this.onLongPress});
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? toneOf(context);
+    return Material(
+      color: c.withValues(alpha: isDark(context) ? 0.16 : 0.09),
+      shape: StadiumBorder(side: BorderSide(color: c.withValues(alpha: 0.3))),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        onLongPress: onLongPress ?? (aboutOf(label) == null ? null : () => explain(context, aboutOf(label))),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 16, color: c),
+            const SizedBox(width: 5),
+            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: c)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 /// A titled group of rows. Each row is its own rounded card, set apart from the next one.
 class GroupCard extends StatelessWidget {
   final String? title;

@@ -62,6 +62,61 @@ class _CashScreenState extends State<CashScreen> {
     await editCash(context, c, isNew: true);
   }
 
+  Future<void> _pickMonth() async {
+    final now = DateTime.now();
+    var y = _month.year;
+    final v = await showModalBottomSheet<DateTime>(
+      context: context,
+      showDragHandle: true,
+      builder: (bc) => StatefulBuilder(
+        builder: (bc, set) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                IconButton(onPressed: () => set(() => y--), icon: Icon(uiRtl ? CupertinoIcons.chevron_right : CupertinoIcons.chevron_left)),
+                Text('$y', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                IconButton(onPressed: y >= now.year ? null : () => set(() => y++), icon: Icon(uiRtl ? CupertinoIcons.chevron_left : CupertinoIcons.chevron_right)),
+              ]),
+              const SizedBox(height: 8),
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 2.3,
+                children: [
+                  for (var m = 1; m <= 12; m++)
+                    Builder(builder: (_) {
+                      final on = y == _month.year && m == _month.month;
+                      final later = y == now.year && m > now.month;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: later ? null : () => Navigator.pop(bc, DateTime(y, m)),
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            color: on ? kGold.withValues(alpha: 0.25) : kGold.withValues(alpha: 0.06),
+                            border: Border.all(color: on ? kGold : kGold.withValues(alpha: 0.2), width: on ? 1.6 : 1),
+                          ),
+                          child: Text(tr(_months[m - 1]), style: TextStyle(fontWeight: FontWeight.w800, color: later ? mutedOf(bc).withValues(alpha: 0.5) : null)),
+                        ),
+                      );
+                    }),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextButton(onPressed: () => Navigator.pop(bc, DateTime(now.year, now.month)), child: Text(tr('هذا الشهر'), style: const TextStyle(fontWeight: FontWeight.w800))),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (v != null && mounted) setState(() => _month = v);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -114,7 +169,22 @@ class _CashScreenState extends State<CashScreen> {
                     IconButton(
                         onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
                         icon: Icon(uiRtl ? CupertinoIcons.chevron_right : CupertinoIcons.chevron_left, size: 20)),
-                    Text('${tr(_months[_month.month - 1])} ${_month.year}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    // pressing the month opens every month and year to go to
+                    InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: _pickMonth,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: kGold.withValues(alpha: 0.12), border: Border.all(color: kGold.withValues(alpha: 0.35))),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(CupertinoIcons.calendar, size: 18, color: toneOf(context)),
+                          const SizedBox(width: 8),
+                          Text('${tr(_months[_month.month - 1])} ${_month.year}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                          const SizedBox(width: 4),
+                          Icon(CupertinoIcons.chevron_down, size: 13, color: mutedOf(context)),
+                        ]),
+                      ),
+                    ),
                     IconButton(
                         onPressed: isNow ? null : () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
                         icon: Icon(uiRtl ? CupertinoIcons.chevron_left : CupertinoIcons.chevron_right, size: 20)),

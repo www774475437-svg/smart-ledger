@@ -444,40 +444,28 @@ class _Hero extends StatelessWidget {
                 Row(children: [
                   Flexible(child: Text(a.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
                   const SizedBox(width: 6),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => editAccount(context, a),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.edit_rounded, size: 15, color: toneOf(context)),
-                        const SizedBox(width: 3),
-                        Text(tr('تعديل الحساب'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: toneOf(context))),
-                      ]),
-                    ),
-                  ),
                 ]),
                 Text(tr('{0} • {1} قيد{2}', [l.group(a.groupId)?.name ?? '', l.countOf(a.id), a.phone.isNotEmpty ? ' • ${a.phone}' : '']),
                     style: TextStyle(color: mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                // the buttons of the top, one look: edit, the bell, the confirmed balance
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  TopPill(icon: CupertinoIcons.pencil, label: tr('تعديل'), onTap: () => editAccount(context, a)),
+                  TopPill(
+                    icon: a.mute || !Ledger.I.bells ? CupertinoIcons.bell_slash : CupertinoIcons.bell_fill,
+                    label: a.mute || !Ledger.I.bells ? tr('الجرس مطفأ') : tr('الجرس'),
+                    color: a.mute || !Ledger.I.bells ? mutedOf(context) : kGoldDeep,
+                    onLongPress: () => explain(context, aboutOf(tr('جرس هذا الزبون'))),
+                    onTap: () {
+                      a.mute = !a.mute;
+                      Ledger.I.touch();
+                      toast(context, a.mute ? tr('أُطفئ جرس {0}: لا تصلك تنبيهاته', [a.name]) : tr('أُضيء جرس {0}: تصلك تنبيهاته', [a.name]));
+                    },
+                  ),
+                  if (a.confirmedAt != null) TopPill(icon: Icons.verified_rounded, label: tr('صادق'), color: kGreen, onTap: () => showConfirmation(context, a)),
+                ]),
               ]),
             ),
-            GestureDetector(
-              onLongPress: () => explain(context, aboutOf(tr('جرس هذا الزبون'))),
-              child: IconButton(
-                onPressed: () {
-                  a.mute = !a.mute;
-                  Ledger.I.touch();
-                  toast(context, a.mute ? tr('أُطفئ جرس {0}: لا تصلك تنبيهاته', [a.name]) : tr('أُضيء جرس {0}: تصلك تنبيهاته', [a.name]));
-                },
-                icon: Icon(a.mute || !Ledger.I.bells ? CupertinoIcons.bell_slash : CupertinoIcons.bell_fill, color: a.mute || !Ledger.I.bells ? mutedOf(context) : kGoldDeep, size: 22),
-              ),
-            ),
-            if (a.confirmedAt != null)
-              IconButton(
-                tooltip: tr('صادق على الرصيد {0}', [dateText(DateTime.fromMillisecondsSinceEpoch(a.confirmedAt!))]),
-                onPressed: () => showConfirmation(context, a),
-                icon: const Icon(Icons.verified_rounded, color: kGreen),
-              ),
           ]),
           SizedBox(height: 14),
           if (b.isEmpty)

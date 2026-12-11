@@ -14,6 +14,7 @@ import '../services/plus.dart';
 import '../services/sender.dart';
 import 'kit.dart';
 import 'plus_screen.dart';
+import 'auto_setup.dart';
 
 /// Before a member's thing is used: true when he is a member; else the membership page opens.
 Future<bool> needMember(BuildContext c) async {
@@ -815,6 +816,8 @@ class AutoSendScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: Listenable.merge([s, Plus.I, Ledger.I]),
         builder: (context, _) {
+          // on the iPhone, the steps come first and cannot be skipped
+          if (Sender.iPhone && !s.shortcutReady) return const AutoSetupSteps();
           final on = [for (final a in Ledger.I.accounts) if (a.autoEach || a.autoEvery > 0) a];
           return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
             // what it is, in one card: and for a non-member, how many free messages remain
@@ -864,104 +867,21 @@ class AutoSendScreen extends StatelessWidget {
               ]),
             ),
             if (Sender.iPhone)
-              GroupCard(children: [
-                GuideVideo(asset: 'assets/videos/auto_send.mp4', title: tr('شاهد كيف يعمل'), subtitle: tr('تسجيل حقيقي: رقم الزبون، ثم القيد، ثم تصله الرسالة وحدها')),
-              ]),
-            if (Sender.iPhone)
-              GroupCard(title: tr('١. اختصار الآيفون (مرة واحدة)'), children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-                  child: Text(
-                      tr('بالاختصار تُرسل الرسائل النصية وحدها بلا ضغطة. أما واتساب فيفتح الرسالة جاهزة وتضغط «إرسال»، لأن واتساب لا يسمح لتطبيق أن يرسل عنك.'),
-                      style: const TextStyle(height: 1.7, fontWeight: FontWeight.w600, fontSize: 13.5)),
-                ),
-                // ready made: one press adds it to «الاختصارات»
-                if (Plus.shortcutUrl.isNotEmpty)
-                  GroupTile(
-                    icon: CupertinoIcons.plus_app_fill,
-                    color: kGreen,
-                    title: tr('أضف الاختصار'),
-                    subtitle: tr('اضغط «إضافة اختصار» في الصفحة التي تفتح، ثم ارجع واضغط «جرّب»'),
-                    onTap: () async {
-                      if (!await needAuto(context)) return;
-                      await launchUrl(Uri.parse(Plus.shortcutUrl), mode: LaunchMode.externalApplication);
-                    },
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: kGreen.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(22), border: Border.all(color: kGreen.withValues(alpha: 0.35))),
+                child: Row(children: [
+                  const Icon(CupertinoIcons.checkmark_seal_fill, color: kGreen, size: 28),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(tr('الإرسال التلقائي يعمل'), style: const TextStyle(color: kGreen, fontWeight: FontWeight.w800, fontSize: 16)),
+                      if (s.testPhone.isNotEmpty) Text(tr('رقمك للتجربة: {0}', [s.testPhone]), style: TextStyle(color: muted, fontWeight: FontWeight.w600, fontSize: 12.5)),
+                    ]),
                   ),
-                Theme(
-                  data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                  child: ExpansionTile(
-                    initiallyExpanded: Plus.shortcutUrl.isEmpty,
-                    title: Text(Plus.shortcutUrl.isEmpty ? tr('خطوات صنع الاختصار') : tr('إضافة يدوية'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                    children: [
-                      for (final (i, t) in [
-                        tr('افتح تطبيق «الاختصارات» واضغط ＋، وسمِّ الاختصار «{0}» بالضبط.', [Sender.shortcutName]),
-                        tr('أضف إجراء «الحصول على قيمة القاموس»، واجعل المفتاح m، والقاموس «مُدخل الاختصار».'),
-                        tr('أضف «تكرار مع كل عنصر» على «قيمة القاموس».'),
-                        tr('داخل التكرار: «الحصول على قيمة القاموس» بالمفتاح p من «عنصر التكرار»، ثم مرة ثانية بالمفتاح t من «عنصر التكرار».'),
-                        tr('أضف «إرسال رسالة»: الرسالة قيمة t، والمستلم قيمة p، وأطفئ «إظهار عند التشغيل».'),
-                        tr('ارجع إلى هنا واضغط «جرّب» لتصلك رسالة تجربة.'),
-                      ].indexed)
-                              ListTile(
-                          dense: true,
-                          leading: CircleAvatar(radius: 13, backgroundColor: kGold.withValues(alpha: 0.18), child: Text('${i + 1}', style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w800, fontSize: 12.5))),
-                          title: Text(t, style: const TextStyle(fontSize: 13.5, height: 1.6, fontWeight: FontWeight.w600)),
-                        ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-                  child: Row(children: [
-                    Expanded(
-                      child: SoftButton(
-                        label: tr('جرّب'),
-                        icon: CupertinoIcons.paperplane,
-                        height: 48,
-                        onTap: () async {
-                          if (!await needAuto(context) || !context.mounted) return;
-                          // his number is asked the first time only
-                          var n = s.testPhone;
-                          if (n.isEmpty) {
-                            final got = await askText(context, tr('رقم جوالك'), hint: tr('مثل: 0123456789+'), type: TextInputType.phone);
-                            if (got == null || got.trim().isEmpty) return;
-                            n = got.trim();
-                            await s.keepTestPhone(n);
-                          }
-                          final ok = await s.viaShortcut([(n, tr('تجربة من دفتر الحسابات: وصلت الرسالة.'))]);
-                          if (!ok && context.mounted) toast(context, tr('تعذّر فتح الاختصارات'), bad: true);
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: SoftButton(
-                        label: s.shortcutReady ? tr('مفعّل') : tr('وصلتني الرسالة'),
-                        icon: s.shortcutReady ? CupertinoIcons.checkmark_seal_fill : CupertinoIcons.checkmark_alt,
-                        height: 48,
-                        color: kGreen,
-                        onTap: () async {
-                          if (!await needAuto(context)) return;
-                          s.shortcutReady = !s.shortcutReady;
-                          s.save();
-                        },
-                      ),
-                    ),
-                  ]),
-                ),
-                if (s.testPhone.isNotEmpty)
-                  GroupTile(
-                    icon: CupertinoIcons.phone,
-                    title: tr('رقمك للتجربة'),
-                    subtitle: s.testPhone,
-                    onTap: () async {
-                      final n = await askText(context, tr('رقم جوالك'), hint: tr('مثل: 0123456789+'), type: TextInputType.phone, initial: s.testPhone);
-                      if (n != null && n.trim().isNotEmpty) {
-                        await s.keepTestPhone(n);
-                        s.save();
-                      }
-                    },
-                  ),
-              ]),
+                ]),
+              ),
             // shown once the shortcut works
             if (Sender.iPhone && s.shortcutReady)
               GroupCard(title: tr('٢. الإرسال كل يوم والدفتر مغلق (اختياري)'), children: [
@@ -1041,6 +961,23 @@ class AutoSendScreen extends StatelessWidget {
                   onTap: () => showAutoSheet(context, a),
                 ),
             ]),
+            // the steps again: only after the shortcut was deleted, or on another phone
+            if (Sender.iPhone)
+              Center(
+                child: TextButton(
+                  onPressed: () async {
+                    final ok = await confirm(
+                      context,
+                      tr('إعادة الخطوات'),
+                      tr('أعدها فقط إن حذفت الاختصار، أو إن كنت على جوال آخر. أما إن أعدت تثبيت الدفتر على الجوال نفسه فالاختصار باقٍ ولا تحتاجها. وإعادتها والاختصار موجود قد تضيف اختصارًا ثانيًا فيتوقف الإرسال.'),
+                      yes: tr('أعد الخطوات'),
+                      danger: true,
+                    );
+                    if (ok) await resetAutoSetup();
+                  },
+                  child: Text(tr('أعد خطوات الإعداد'), style: const TextStyle(color: kRed, fontSize: 12.5, fontWeight: FontWeight.w700, decoration: TextDecoration.underline, decorationColor: kRed)),
+                ),
+              ),
           ]);
         },
       ),

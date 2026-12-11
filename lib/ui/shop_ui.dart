@@ -139,7 +139,22 @@ class ShopScreen extends StatelessWidget {
                       ]),
                     ]),
                   ),
-                  IconButton(onPressed: () => _name(context), icon: const Icon(CupertinoIcons.pencil_circle_fill, color: Colors.white70, size: 28)),
+                  Material(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.25))),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => _name(context),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(CupertinoIcons.pencil, color: Colors.white, size: 17),
+                          const SizedBox(width: 5),
+                          Text(tr('تعديل'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                        ]),
+                      ),
+                    ),
+                  ),
                 ]),
               ),
             ),
