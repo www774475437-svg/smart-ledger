@@ -30,6 +30,8 @@ d['CFBundleURLTypes'] = [{'CFBundleTypeRole': 'Editor', 'CFBundleURLSchemes': ['
                          {'CFBundleTypeRole': 'Viewer', 'CFBundleURLName': 'smartledger', 'CFBundleURLSchemes': ['smartledger']}]
 # coming back from the shortcut must leave the open page as it is
 d['FlutterDeepLinkingEnabled'] = False
+# notices that come while the book is closed
+d['UIBackgroundModes'] = sorted(set(d.get('UIBackgroundModes', []) + ['remote-notification']))
 p.write_bytes(plistlib.dumps(d))
 
 # Sign in with Apple
@@ -37,6 +39,7 @@ p.write_bytes(plistlib.dumps(d))
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>com.apple.developer.applesignin</key><array><string>Default</string></array>
+<key>aps-environment</key><string>production</string>
 </dict></plist>
 ''')
 

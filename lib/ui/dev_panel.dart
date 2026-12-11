@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/ledger.dart' show dateText, money;
 import '../services/account.dart' as acc;
@@ -293,6 +294,8 @@ class _DevPanelState extends State<DevPanel> {
             child: LensTabs(items: const ['الأرقام', 'التحكّم', 'الناس'], selected: _tab, onChanged: (i) => setState(() => _tab = i)),
           ),
           if (_tab == 0) ...[
+          const _Usage(),
+          const SizedBox(height: 8),
           Row(children: [
             _Stat('المسجّلون', n('all'), CupertinoIcons.person_3_fill),
             const SizedBox(width: 10),
@@ -656,5 +659,41 @@ class _Num extends StatelessWidget {
             child: TextField(controller: c, keyboardType: TextInputType.number, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
           ),
         ]),
+      );
+}
+
+
+/// What the server's part counted (customers' answers and notices sent), day by day; and the way to
+/// Firebase's own page of reads and writes, which only Google can count.
+class _Usage extends StatelessWidget {
+  const _Usage();
+  @override
+  Widget build(BuildContext context) => FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        future: FirebaseFirestore.instance.collection('meta').doc('usage').get(),
+        builder: (context, snap) {
+          final m = snap.data?.data() ?? const {};
+          final day = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+          int sum(String k, bool today) {
+            var n = 0;
+            m.forEach((d, v) {
+              if (v is Map && (!today || d == day) && d.startsWith(day.substring(0, 7))) n += ((v[k] as num?) ?? 0).toInt();
+            });
+            return n;
+          }
+
+          return GroupCard(title: 'استهلاك Firebase', children: [
+            GroupTile(
+              icon: CupertinoIcons.bell_fill,
+              title: 'الإشعارات المرسلة: اليوم ${sum('pushes', true)}، هذا الشهر ${sum('pushes', false)}',
+              subtitle: m.isEmpty ? 'تبدأ الأرقام بعد تفعيل خطة Blaze ورفع جزء الخادم. الإشعارات نفسها مجانية بلا حد.' : 'ردود الزبائن هذا الشهر: ${sum('answers', false)}. المجاني للخادم: مليونا تشغيل في الشهر.',
+            ),
+            GroupTile(
+              icon: CupertinoIcons.chart_bar_alt_fill,
+              title: 'القراءات والكتابات',
+              subtitle: 'يعدّها جوجل وحده: المجاني 50 ألف قراءة و20 ألف كتابة في اليوم. اضغط لتفتح صفحة الاستهلاك.',
+              onTap: () => launchUrl(Uri.parse('https://console.firebase.google.com/project/smart-ledger-2635a/firestore/usage'), mode: LaunchMode.externalApplication),
+            ),
+          ]);
+        },
       );
 }

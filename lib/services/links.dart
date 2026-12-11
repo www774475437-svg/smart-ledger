@@ -12,6 +12,7 @@ import '../data/ledger.dart';
 import '../l10n/tr.dart';
 import 'account.dart' as me;
 import 'perks.dart';
+import 'push.dart';
 
 /// One link sent to a customer: to agree the balance ('c') or to send the picture of a payment ('p').
 class Link {
@@ -256,6 +257,8 @@ class Links extends ChangeNotifier {
         'n': a.name,
         'lg': Ledger.I.lang,
         if (trusted) 'tm': true,
+        // his bell is off: the server tells nobody when he answers
+        if (!rings(a.id)) 'nb': true,
         if (amount.isNotEmpty) 'am': amount,
         ..._snapshot(a),
       }).timeout(const Duration(seconds: 15));
@@ -268,6 +271,7 @@ class Links extends ChangeNotifier {
     await _save();
     notifyListeners();
     watch();
+    unawaited(Push.I.start(ask: true));
     return '$page?i=$id';
   }
 
@@ -352,7 +356,18 @@ class Links extends ChangeNotifier {
     l.repliedAt = (r['at'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch;
     l.note = '${r['note'] ?? ''}';
     final name = a?.name ?? '';
-    if (l.kind == 'p') {
+    if (l.kind == 'p' && r['paid'] == true) {
+      // paid straight to the shop through the pay-now link: written by itself, no picture to look at
+      l.amount = '${r['amt'] ?? l.amount}';
+      final v = (r['n'] as num?)?.toDouble() ?? double.tryParse(RegExp(r'[0-9]+(\.[0-9]+)?').firstMatch(westDigits(l.amount).replaceAll(',', ''))?.group(0) ?? '');
+      if (a != null && v != null && v > 0) {
+        Ledger.I.addEntry(acc: a.id, amount: v, dir: kIOwe, cur: a.cur, note: tr('سداد مباشر من الرابط'));
+        l.decided = 'y';
+        History.add('lpaid', l.acc, text: l.amount);
+        if (rings(l.acc)) said.value = tr('سدّد {0} {1}', [name, l.amount]);
+      }
+      unawaited(_col.doc(id).update({'s': 2, 'pd': 'y'}).catchError((_) {}));
+    } else if (l.kind == 'p') {
       final img = '${r['img'] ?? ''}';
       l.amount = '${r['amt'] ?? l.amount}';
       if (img.isNotEmpty) {

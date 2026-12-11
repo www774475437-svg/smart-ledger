@@ -8,6 +8,7 @@ import 'l10n/tr.dart';
 import 'services/account.dart' as me;
 import 'services/cloud.dart';
 import 'services/links.dart';
+import 'services/push.dart';
 import 'ui/links_ui.dart';
 import 'ui/cash_ui.dart';
 import 'ui/shop_ui.dart';
@@ -35,6 +36,7 @@ void _linksOnce() {
   if (_linksUp || !me.Account.I.ready) return;
   _linksUp = true;
   Links.I.load();
+  Push.I.start();
 }
 
 Future<void> main() async {

@@ -836,6 +836,8 @@ const Map<String, List<String>> _t = {
   'مبيعات': ['Sales', 'فروخت', 'बिक्री', 'বিক্রি', '销售', 'Satışlar', 'Ventes', 'Penjualan'],
   'راتب': ['Salary', 'تنخواہ', 'वेतन', 'বেতন', '工资', 'Maaş', 'Salaire', 'Gaji'],
   'سداد دين': ['Debt repaid', 'قرض کی واپسی', 'कर्ज़ की वापसी', 'দেনা পরিশোধ', '收回欠款', 'Borç tahsili', 'Remboursement de dette', 'Pelunasan utang'],
+  'سداد مباشر من الرابط': ['Direct payment through the link', 'لنک سے براہِ راست ادائیگی', 'लिंक से सीधा भुगतान', 'লিংক থেকে সরাসরি পরিশোধ', '通过链接直接付款', 'Bağlantıdan doğrudan ödeme', 'Paiement direct par le lien', 'Pembayaran langsung lewat tautan'],
+  'سدّد {0} {1}': ['{0} paid {1}', '{0} نے {1} ادا کیے', '{0} ने {1} चुकाए', '{0} {1} পরিশোধ করেছে', '{0} 已支付 {1}', '{0}, {1} ödedi', '{0} a payé {1}', '{0} membayar {1}'],
   'سلفة': ['Loan', 'قرض', 'उधार', 'ধার', '借款', 'Borç', 'Prêt', 'Pinjaman'],
   'خالد المعزبي': ['Khaled Al-Muazibi', 'خالد المعزبی', 'ख़ालिद अल-मुअज़्ज़िबी', 'খালেদ আল-মুআজ্জিবি', '哈立德·穆阿兹比', 'Halid el-Muazzibi', 'Khaled Al-Muazibi', 'Khalid Al-Muazibi'],
   'حق الشرايح': ['SIM cards', 'سم کارڈ', 'सिम कार्ड', 'সিম কার্ড', '电话卡', 'SIM kartlar', 'Cartes SIM', 'Kartu SIM'],
