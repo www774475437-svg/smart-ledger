@@ -194,6 +194,12 @@ def main():
     serve()
     with sync_playwright() as p:
         b = p.chromium.launch()
+        if len(sys.argv) > 2 and sys.argv[2] == 'features':
+            for lang in LANGS:
+                feature(b, lang, OUT / lang)
+                print(lang, 'feature', flush=True)
+            b.close()
+            return
         for lang in LANGS:
             d = OUT / lang
             for k in ('raw', 'apple', 'play'):

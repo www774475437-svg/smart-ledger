@@ -8,9 +8,9 @@ on:
       langs:
         description: 'languages'
         default: 'ar,en,ur,hi,bn,zh,tr,fr,id'
-      films:
-        description: 'films (yes/no)'
-        default: 'yes'
+      step:
+        description: 'all, pictures, films or features'
+        default: 'all'
 
 permissions:
   contents: write
@@ -34,10 +34,16 @@ jobs:
           pip install playwright pillow
           python -m playwright install --with-deps chromium
           sudo apt-get install -y fonts-noto-core fonts-noto-cjk >/dev/null || true
+      - name: What was made before
+        run: git clone -q --depth 1 -b store-media "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" store-media && rm -rf store-media/.git || mkdir -p store-media
       - name: Take and frame the pictures
+        if: inputs.step == 'all' || inputs.step == 'pictures'
         run: python tool/store/media.py "${{ inputs.langs }}"
+      - name: The wide pictures only
+        if: inputs.step == 'features'
+        run: python tool/store/media.py "${{ inputs.langs }}" features
       - name: Make the films
-        if: inputs.films != 'no'
+        if: inputs.step == 'all' || inputs.step == 'films'
         run: |
           sudo apt-get install -y ffmpeg >/dev/null
           python tool/store/video.py "${{ inputs.langs }}"
