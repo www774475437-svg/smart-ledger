@@ -124,6 +124,37 @@ T = {
 }
 RTL = {'ar', 'ur'}
 
+# the app's name and one line, for the wide picture at the top of the Google Play page
+FEAT = {
+    'ar': ('دفتر الحسابات الذكي', 'ديونك ومحلّك في دفتر واحد'), 'en': ('Smart Ledger', 'Your debts and your shop in one book'),
+    'ur': ('سمارٹ کھاتہ بک', 'ادھار اور دکان ایک کھاتے میں'), 'hi': ('स्मार्ट खाता', 'उधार और दुकान एक खाते में'),
+    'bn': ('স্মার্ট খাতা', 'বাকি আর দোকান এক খাতায়'), 'zh': ('智能账本', '借贷和店铺，一本账'),
+    'tr': ('Akıllı Defter', 'Veresiye ve dükkân tek defterde'), 'fr': ('Registre intelligent', 'Vos dettes et votre boutique, un seul carnet'),
+    'id': ('Buku Kas Pintar', 'Utang dan toko di satu buku'),
+}
+
+
+def feature(b, lang, d):
+    name, line = FEAT[lang]
+    rtl = lang in RTL
+    shot = d / 'raw' / 'shop.png'
+    html = f'''<!doctype html><html dir="{'rtl' if rtl else 'ltr'}"><head><meta charset="utf-8"><style>
+@font-face{{font-family:T;src:url(data:font/ttf;base64,{b64(ROOT / 'assets/fonts/Tajawal-Bold.ttf')});font-weight:800}}
+html,body{{margin:0;width:1024px;height:500px;overflow:hidden}}
+body{{font-family:T,'Noto Sans','Noto Sans Devanagari','Noto Sans Bengali','Noto Sans CJK SC',sans-serif;background:radial-gradient(90% 120% at 30% 20%,#24563F,#0B1F17);color:#fff;display:flex;align-items:center;gap:40px;padding:0 60px;box-sizing:border-box}}
+.ic{{width:150px;height:150px;border-radius:34px;background:url(data:image/png;base64,{b64(ROOT / 'assets/images/icon.png')}) center/cover;box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 0 3px #C9A24A;flex:none}}
+.tx{{flex:1}}h1{{margin:0;font-size:54px;font-weight:800;line-height:1.2}}p{{margin:14px 0 0;font-size:28px;color:#F0CF78;font-weight:800}}
+.ph{{width:210px;height:455px;border-radius:34px;background:#111;padding:7px;box-shadow:0 0 0 2px #C9A24A;margin-top:150px;transform:rotate({'-' if rtl else ''}8deg);flex:none}}
+.ph img{{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:28px}}
+</style></head><body><div class="ic"></div><div class="tx"><h1>{name}</h1><p>{line}</p></div>
+<div class="ph"><img src="data:image/png;base64,{b64(shot)}"></div></body></html>'''
+    c = b.new_context(viewport={'width': 1024, 'height': 500}, device_scale_factor=1)
+    pg = c.new_page()
+    pg.set_content(html, wait_until='load')
+    pg.wait_for_timeout(400)
+    pg.screenshot(path=str(d / 'feature.png'))
+    c.close()
+
 
 def serve():
     class Q(http.server.SimpleHTTPRequestHandler):
@@ -190,6 +221,7 @@ def main():
                     c2.close()
                     Image.open(io.BytesIO(png)).convert('RGB').save(d / kind / f'{n:02d}-{shot}.png', optimize=True)
                 print(lang, n, shot, flush=True)
+            feature(b, lang, d)
         b.close()
 
 
