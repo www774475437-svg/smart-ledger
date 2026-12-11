@@ -4,6 +4,7 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import '../l10n/tr.dart';
+import 'pay_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// He is owed (عنده لي) is +1; he owes (عندي له) is -1.
@@ -830,11 +831,13 @@ class Ledger extends ChangeNotifier {
     reminders.clear();
     final now = DateTime.now();
     int ago(int days, [int h = 10]) => DateTime(now.year, now.month, now.day - days, h, 15).millisecondsSinceEpoch;
-    final mo = addAccount(tr('محمد أخي'), groupId: 'g2', cur: 'دولار');
-    final sa = addAccount(tr('صالح أخي'), groupId: 'g2', cur: 'دولار');
-    final na = addAccount(tr('ناصر'), groupId: 'g0', cur: 'دولار');
-    final ab = addAccount(tr('أبو جمعة'), groupId: 'g1', cur: 'ريال سعودي');
-    final kh = addAccount(tr('خالد المعزبي'), groupId: 'g0', cur: 'ريال يمني');
+    // names of the people of each language, for the store's pictures
+    final nm = kDemoNames[language] ?? kDemoNames['ar']!;
+    final mo = addAccount(nm[0], groupId: 'g2', cur: 'دولار');
+    final sa = addAccount(nm[1], groupId: 'g2', cur: 'دولار');
+    final na = addAccount(nm[2], groupId: 'g0', cur: 'دولار');
+    final ab = addAccount(nm[3], groupId: 'g1', cur: 'ريال سعودي');
+    final kh = addAccount(nm[4], groupId: 'g0', cur: 'ريال يمني');
     addEntry(acc: mo.id, amount: 1500, dir: kOwedToMe, cur: 'دولار', note: tr('سلفة'), date: ago(40));
     addEntry(acc: mo.id, amount: 300, dir: kIOwe, cur: 'دولار', note: tr('سداد قسط'), date: ago(1));
     addEntry(acc: sa.id, amount: 200, dir: kIOwe, cur: 'ريال سعودي', note: tr('حق باقة شهر'), date: ago(0, 9));
@@ -852,6 +855,25 @@ class Ledger extends ChangeNotifier {
       r.done = true;
     }
     addReminder(ab.id, DateTime(now.year, now.month, now.day + 4, 9), tr('حق الباقة'));
+    // the shop's side: merchant mode, its ways of payment, and this month's cashbox
+    merchant = true;
+    pays
+      ..clear()
+      ..addAll([
+        for (final (i, w) in (kDemoPays[language] ?? kDemoPays['ar']!).indexed) PayWay(id: 'p$i', name: w.$1, value: w.$2, color: payColor(w.$1)),
+      ]);
+    cash.clear();
+    var ci = 0;
+    void c(int d, double a, bool inc, String cat, String note) =>
+        cash.add(CashLine(id: 'c${ci++}', date: DateTime(now.year, now.month, (now.day - d).clamp(1, 28), 11).millisecondsSinceEpoch, amount: a, income: inc, cur: 'دولار', cat: cat, note: note));
+    c(0, 1250, true, 'مبيعات', tr('مبيعات اليوم'));
+    c(1, 530, false, 'إيجار', tr('إيجار المحل'));
+    c(2, 180, false, 'كهرباء', '');
+    c(3, 940, true, 'مبيعات', tr('مبيعات اليوم'));
+    c(5, 400, false, 'بضاعة', '');
+    c(6, 75, false, 'إنترنت وهاتف', '');
+    c(8, 1600, true, 'مبيعات', tr('مبيعات اليوم'));
+    c(9, 300, false, 'رواتب', '');
     _changed();
   }
 
@@ -962,3 +984,30 @@ void resetLedgerForTests() {
   Ledger.I.entries.clear();
   Ledger.I.reminders.clear();
 }
+
+
+/// The made-up people of the store's pictures, by language: two brothers, a customer, a supplier, another customer.
+const kDemoNames = <String, List<String>>{
+  'ar': ['محمد أخي', 'صالح أخي', 'ناصر', 'أبو جمعة', 'خالد المعزبي'],
+  'en': ['Mike (brother)', 'Steve (brother)', 'John Carter', 'Smith Supplies', 'David Miller'],
+  'ur': ['عمران بھائی', 'بلال بھائی', 'احمد رضا', 'حاجی صاحب', 'عثمان خان'],
+  'hi': ['राहुल भाई', 'अमित भाई', 'सुरेश कुमार', 'गुप्ता ट्रेडर्स', 'विजय शर्मा'],
+  'bn': ['রাকিব ভাই', 'সুমন ভাই', 'করিম উদ্দিন', 'রহমান স্টোর', 'জসিম মিয়া'],
+  'zh': ['王伟（哥哥）', '李强（弟弟）', '张明', '刘记批发', '陈刚'],
+  'tr': ['Mehmet abi', 'Ahmet abi', 'Mustafa Yılmaz', 'Kaya Toptan', 'Emre Demir'],
+  'fr': ['Pierre (frère)', 'Luc (frère)', 'Jean Martin', 'Dupont Grossiste', 'Thomas Bernard'],
+  'id': ['Budi (kakak)', 'Andi (adik)', 'Agus Santoso', 'Toko Sejahtera', 'Rudi Hartono'],
+};
+
+/// The shop's ways of payment in the pictures, by language: (name, made-up number).
+const kDemoPays = <String, List<(String, String)>>{
+  'ar': [('بنك الكريمي', '3012 4455 7781'), ('جيب', '777 123 456'), ('PayPal', 'shop@example.com')],
+  'en': [('Zelle', '(313) 555-0142'), ('Cash App', '\$JohnsStore'), ('PayPal', 'shop@example.com')],
+  'ur': [('JazzCash', '0300 1234567'), ('Easypaisa', '0345 7654321'), ('Meezan Bank', 'PK36 MEZN 0001 2345')],
+  'hi': [('UPI', 'shop@upi'), ('PhonePe', '98765 43210'), ('State Bank of India', '3012 4455 778')],
+  'bn': [('bKash', '01712-345678'), ('Nagad', '01812-345678'), ('Rocket', '01912-345678')],
+  'zh': [('Alipay 支付宝', '138 0013 8000'), ('WeChat Pay 微信支付', 'shop_8888'), ('Bank of China 中国银行', '6217 0000 1234')],
+  'tr': [('Papara', '1234567890'), ('Ziraat Bankası', 'TR12 0001 0012 3456'), ('İş Bankası', 'TR34 0006 4000 0011')],
+  'fr': [('Lydia', '06 12 34 56 78'), ('PayPal', 'boutique@example.com'), ('BNP Paribas', 'FR76 3000 4000 0312')],
+  'id': [('DANA', '0812 3456 7890'), ('GoPay', '0813 2222 3333'), ('BCA', '123 456 7890')],
+};

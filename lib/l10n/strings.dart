@@ -886,6 +886,8 @@ const Map<String, List<String>> _t = {
   'رقمك للتجربة: {0}': ['Your test number: {0}', 'ٹیسٹ کے لیے آپ کا نمبر: {0}', 'परीक्षण के लिए आपका नंबर: {0}', 'পরীক্ষার জন্য আপনার নম্বর: {0}', '您的测试号码：{0}', 'Deneme numaranız: {0}', 'Votre numéro de test : {0}', 'Nomor uji Anda: {0}'],
   'إن وصلتك الرسالة فاضغط «وصلتني الرسالة». وإن لم تصلك فاضغط «لم تصلني».': ['If the message arrived, press «I got the message». If not, press «Didn\'t get it».', 'اگر پیغام ملا تو «پیغام مل گیا» دبائیں، ورنہ «نہیں ملا»۔', 'संदेश मिला तो «संदेश मिल गया» दबाएँ, नहीं तो «नहीं मिला»।', 'বার্তা পেলে «বার্তা পেয়েছি» চাপুন, না পেলে «পাইনি»।', '收到信息请按“我收到了”，没收到请按“没收到”。', 'Mesaj geldiyse «Mesaj geldi»ye, gelmediyse «Gelmedi»ye basın.', 'Si le message est arrivé, appuyez sur «J\'ai reçu le message», sinon sur «Pas reçu».', 'Jika pesan sampai, tekan «Pesan sudah sampai». Jika tidak, tekan «Tidak sampai».'],
   'أضف': ['Add', 'شامل کریں', 'जोड़ें', 'যোগ করুন', '添加', 'Ekle', 'Ajouter', 'Tambah'],
+  'إيجار المحل': ['Shop rent', 'دکان کا کرایہ', 'दुकान का किराया', 'দোকান ভাড়া', '店铺租金', 'Dükkân kirası', 'Loyer de la boutique', 'Sewa toko'],
+  'مبيعات اليوم': ['Today\'s sales', 'آج کی فروخت', 'आज की बिक्री', 'আজকের বিক্রি', '今日销售', 'Bugünün satışları', 'Ventes du jour', 'Penjualan hari ini'],
   'سلفة': ['Loan', 'قرض', 'उधार', 'ধার', '借款', 'Borç', 'Prêt', 'Pinjaman'],
   'خالد المعزبي': ['Khaled Al-Muazibi', 'خالد المعزبی', 'ख़ालिद अल-मुअज़्ज़िबी', 'খালেদ আল-মুআজ্জিবি', '哈立德·穆阿兹比', 'Halid el-Muazzibi', 'Khaled Al-Muazibi', 'Khalid Al-Muazibi'],
   'حق الشرايح': ['SIM cards', 'سم کارڈ', 'सिम कार्ड', 'সিম কার্ড', '电话卡', 'SIM kartlar', 'Cartes SIM', 'Kartu SIM'],

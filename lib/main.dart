@@ -57,6 +57,11 @@ Future<void> main() async {
     Rates.I.setManual('ريال سعودي', 3.75);
     Rates.I.setManual('ريال يمني', 530);
     Ledger.I.showIn = 'دولار';
+    Perks.I.shopName = const {
+          'ar': 'بقالة الأمانة', 'en': "John's Market", 'ur': 'امانت جنرل اسٹور', 'hi': 'शर्मा किराना', 'bn': 'আমানত স্টোর',
+          'zh': '诚信杂货店', 'tr': 'Güven Market', 'fr': 'Épicerie Martin', 'id': 'Toko Amanah'
+        }[q['lang'] ?? 'ar'] ??
+        '';
   }
   if (kShot == null) {
     // the free people and lines, and the subscription
@@ -182,7 +187,7 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
   /// For the pictures: opens the screen asked for over the book.
   void _openShot() {
     final l = Ledger.I;
-    final na = l.accounts.firstWhere((a) => a.name == tr('ناصر'), orElse: () => l.accounts.first);
+    final na = l.accounts.length > 2 ? l.accounts[2] : l.accounts.first;
     final nav = Navigator.of(context);
     switch (kShot) {
       case 'statement':
@@ -190,7 +195,11 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
       case 'entry':
         nav.push(MaterialPageRoute(builder: (_) => EntryScreen(acc: na, dir: kOwedToMe)));
       case 'quick':
-        openQuick(context, text: tr('عند ناصر 50 دولار حق الباقة'));
+        openQuick(context, text: tr('عند ناصر 50 دولار حق الباقة').replaceAll(tr('ناصر'), na.name));
+      case 'shop':
+        nav.push(MaterialPageRoute(builder: (_) => const ShopScreen()));
+      case 'pays':
+        nav.push(MaterialPageRoute(builder: (_) => const PayWaysScreen()));
       case 'rates':
         nav.push(MaterialPageRoute(builder: (_) => const RatesScreen()));
     }
