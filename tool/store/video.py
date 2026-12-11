@@ -160,8 +160,11 @@ body{font-family:T,'Noto Sans','Noto Sans Devanagari','Noto Sans Bengali','Noto 
 .stage{position:absolute;left:50%;top:58%;perspective:1800px}
 .phone{position:absolute;width:__PW__px;height:__PH__px;left:calc(__PW__px/-2);top:calc(__PH__px/-2);border-radius:__PR__px;background:#111;padding:__PP__px;
  box-shadow:0 60px 120px rgba(0,0,0,.55),0 0 0 3px #C9A24A,inset 0 0 0 2px #333;transform-style:preserve-3d}
-.phone .scr{width:100%;height:100%;border-radius:__SR__px;overflow:hidden;position:relative;background:#fff}
-.phone img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.phone .scr{width:100%;height:100%;border-radius:__SR__px;overflow:hidden;position:relative;background:#F4F3F7}
+.phone img{width:100%;height:calc(100% - __SB__px);margin-top:__SB__px;object-fit:cover;object-position:top;display:block}
+.sbar{position:absolute;top:0;left:0;right:0;height:__SB__px;display:flex;align-items:center;justify-content:space-between;padding:0 11%;direction:ltr;
+ font:800 __SBF__px -apple-system,'Noto Sans',sans-serif;color:#111;z-index:2}
+.sbar .bt{width:1.9em;height:.95em;border:2px solid #111;border-radius:.3em;position:relative}.sbar .bt::after{content:'';position:absolute;inset:2px;right:25%;background:#111;border-radius:.15em}
 .notch{position:absolute;top:__NT__px;left:50%;width:32%;height:__NH__px;margin-left:-16%;background:#000;border-radius:999px;z-index:3}
 .notice{position:absolute;left:4%;right:4%;top:__NB__px;z-index:4;background:rgba(245,245,245,.92);backdrop-filter:blur(20px);border-radius:__NR__px;padding:__NP__px;
  display:flex;gap:__NG__px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:__NF__px;color:#111}
@@ -189,7 +192,7 @@ let starts=[],tot=0;for(const s of S){starts.push(tot);tot+=s.dur}
 window.TOTAL=tot;
 function cap(s,p){const a=out(p/0.12), b=1-ease((p-0.9)/0.1);const o=Math.min(a,b);
  return `<div class="cap" style="opacity:${o};transform:translateY(${(1-a)*40}px)"><h1>${s.title}</h1><p>${s.sub||''}</p></div>`}
-function phone(src,style,extra){return `<div class="phone" style="${style}"><div class="scr"><div class="notch"></div><img src="${src}">${extra||''}</div></div>`}
+function phone(src,style,extra){return `<div class="phone" style="${style}"><div class="scr"><div class="sbar"><span>9:41</span><span class="bt"></span></div><div class="notch"></div><img src="${src}">${extra||''}</div></div>`}
 function draw(t){
  let i=0;while(i<S.length-1&&t>=starts[i+1])i++;
  const s=S[i],lt=t-starts[i],p=lt/s.dur;let h='';
@@ -257,6 +260,7 @@ def build(b, lang, kind, w, h, out):
         '__FB__': b64(ROOT / 'assets/fonts/Tajawal-Bold.ttf'), '__FM__': b64(ROOT / 'assets/fonts/Tajawal-Medium.ttf'),
         '__F1__': f'{f1:.0f}', '__F2__': f'{f1 * 0.5:.0f}', '__PW__': f'{pw:.0f}', '__PH__': f'{ph:.0f}', '__PR__': f'{pw * 0.14:.0f}',
         '__PP__': f'{pw * 0.03:.0f}', '__SR__': f'{pw * 0.115:.0f}', '__NT__': f'{pw * 0.03:.0f}', '__NH__': f'{pw * 0.075:.0f}',
+        '__SB__': f'{pw * 0.12:.0f}', '__SBF__': f'{pw * 0.045:.0f}',
         '__NB__': f'{pw * 0.13:.0f}', '__NR__': f'{pw * 0.06:.0f}', '__NP__': f'{pw * 0.035:.0f}', '__NG__': f'{pw * 0.03:.0f}',
         '__NF__': f'{pw * 0.042:.0f}', '__NI__': f'{pw * 0.1:.0f}', '__CR__': f'{w * 0.05:.0f}', '__CP__': f'{w * 0.045:.0f}',
         '__CG__': f'{w * 0.035:.0f}', '__CI__': f'{w * 0.12:.0f}', '__CIF__': f'{w * 0.06:.0f}', '__CF__': f'{w * 0.05:.0f}',

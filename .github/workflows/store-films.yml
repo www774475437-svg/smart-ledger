@@ -1,0 +1,65 @@
+name: Store films
+
+# The films of every language at once (one machine per language), added to the «store-media» branch.
+on:
+  workflow_dispatch:
+    inputs:
+      langs:
+        description: 'languages, as a JSON list'
+        default: '["ar","en","ur","hi","bn","zh","tr","fr","id"]'
+
+permissions:
+  contents: write
+
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: ${{ fromJSON(inputs.langs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site/smart-ledger
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash tool/get_fonts.sh
+      - name: Tools
+        run: |
+          pip install playwright pillow
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-core fonts-noto-cjk ffmpeg >/dev/null || true
+      - name: The pictures of this language
+        run: |
+          git clone -q --depth 1 -b store-media "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" /tmp/sm
+          mkdir -p store-media && cp -r /tmp/sm/${{ matrix.lang }} store-media/ && rm -rf store-media/${{ matrix.lang }}/video
+      - name: Make the films
+        run: python tool/store/video.py "${{ matrix.lang }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: film-${{ matrix.lang }}
+          path: store-media/${{ matrix.lang }}/video
+          retention-days: 3
+
+  keep:
+    needs: film
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: films
+      - name: Add them to the store-media branch
+        run: |
+          git clone -q --depth 1 -b store-media "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" sm
+          for d in films/film-*; do l=${d#films/film-}; mkdir -p sm/$l/video && cp $d/*.mp4 sm/$l/video/; done
+          cd sm && rm -rf .git && git init -q -b store-media
+          git config user.name www774475437-svg
+          git config user.email 338496743+www774475437-svg@users.noreply.github.com
+          git add -A && git commit -qm "Store media"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" store-media
