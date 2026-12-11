@@ -1,0 +1,42 @@
+name: Store media
+
+# The store pictures in every language (App Store 1320×2868 and Google Play 1080×1920), taken from the
+# website over a made-up book, kept on the «store-media» branch.
+on:
+  workflow_dispatch:
+    inputs:
+      langs:
+        description: 'languages'
+        default: 'ar,en,ur,hi,bn,zh,tr,fr,id'
+
+permissions:
+  contents: write
+
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site/smart-ledger
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash tool/get_fonts.sh
+      - name: Tools
+        run: |
+          pip install playwright pillow
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-core fonts-noto-cjk >/dev/null || true
+      - name: Take and frame the pictures
+        run: python tool/store/media.py "${{ inputs.langs }}"
+      - name: Keep them on the store-media branch
+        run: |
+          cd store-media
+          git init -q -b store-media
+          git config user.name www774475437-svg
+          git config user.email 338496743+www774475437-svg@users.noreply.github.com
+          git add -A && git commit -qm "Store media"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" store-media
