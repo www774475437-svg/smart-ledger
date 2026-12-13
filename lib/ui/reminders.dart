@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../data/ledger.dart';
@@ -8,6 +9,7 @@ import 'perks_ui.dart';
 import '../services/plus.dart';
 import 'plus_screen.dart';
 import 'statement.dart';
+import 'extras.dart';
 import 'links_ui.dart';
 import '../services/links.dart';
 
@@ -65,6 +67,10 @@ class RemindersScreen extends StatelessWidget {
               padding: EdgeInsets.only(bottom: barRoom(context)),
               children: [
                 PageHead(title: tr('التنبيهات'), actions: [
+                  IconButton(
+                      tooltip: tr('تقويم المواعيد'),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DuesCalendarScreen())),
+                      icon: const Icon(CupertinoIcons.calendar)),
                   IconButton(tooltip: tr('تقسيط'), onPressed: () => addInstalmentsFlow(context, null), icon: const Icon(Icons.event_repeat_rounded)),
                   IconButton(tooltip: tr('تنبيه جديد'), onPressed: () => addReminderFlow(context, null), icon: const Icon(Icons.alarm_add_rounded)),
                 ]),

@@ -8,6 +8,8 @@ import 'entry.dart';
 import '../l10n/tr.dart';
 import 'kit.dart';
 import 'statement.dart';
+import 'extras.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 
 /// «التقارير»: the totals, month by month, by group, and every movement of the book.
 class ReportsScreen extends StatefulWidget {
@@ -201,6 +203,29 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ),
       if (me.isNotEmpty) GroupCard(title: tr('أكبر المبالغ التي لك'), children: [for (final x in me.take(5)) row(x)]),
       if (i.isNotEmpty) GroupCard(title: tr('أكبر المبالغ التي عليك'), children: [for (final x in i.take(5)) row(x)]),
+      GroupCard(children: [
+        Builder(builder: (_) {
+          final y = DateTime.now().year;
+          final f = <String, double>{};
+          for (final e in l.entries.where((e) => e.forgiven && DateTime.fromMillisecondsSinceEpoch(e.date).year == y)) {
+            f[e.cur] = (f[e.cur] ?? 0) + e.amount;
+          }
+          return GroupTile(
+            icon: CupertinoIcons.heart_fill,
+            color: const Color(0xFFAF52DE),
+            title: tr('المسامحات'),
+            subtitle: f.isEmpty ? tr('ما سامحتَ فيه، شهرًا بشهر وسنة بسنة') : tr('هذه السنة: {0}', [f.entries.map((e) => '${money(e.value)} ${curName(e.key)}').join(tr(' و'))]),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ForgivenScreen())),
+          );
+        }),
+        GroupTile(
+          icon: CupertinoIcons.calendar,
+          color: const Color(0xFFFF3B30),
+          title: tr('تقويم المواعيد'),
+          subtitle: tr('مواعيد السداد والأقساط على أيام الشهر'),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DuesCalendarScreen())),
+        ),
+      ]),
       Padding(
         padding: EdgeInsets.fromLTRB(16, 6, 16, 0),
         child: SoftButton(label: tr('تقرير إجمالي المبالغ PDF'), icon: Icons.picture_as_pdf_rounded, soft: true, onTap: () => _pdf(() => summaryPdf(), tr('تقرير إجمالي المبالغ'))),

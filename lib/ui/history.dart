@@ -14,8 +14,9 @@ import 'kit.dart';
 /// «سجل التغييرات»: every line written, changed or deleted in this account, newest first.
 /// A deleted line can be brought back from here.
 class HistoryScreen extends StatelessWidget {
-  final String accId;
-  const HistoryScreen({super.key, required this.accId});
+  /// One account, or the whole book when null (who wrote, changed or deleted what, and when).
+  final String? accId;
+  const HistoryScreen({super.key, this.accId});
 
   String _line(Map j) {
     final e = Entry.fromJson(Map<String, dynamic>.from(j));
@@ -28,9 +29,9 @@ class HistoryScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: Ledger.I,
       builder: (context, _) {
-        final items = History.of(accId);
+        final items = accId == null ? History.items.reversed.toList() : History.of(accId!);
         return Scaffold(
-          appBar: AppBar(title: Text(tr('سجل التغييرات'))),
+          appBar: AppBar(title: Text(accId == null ? tr('سجل الدفتر كله') : tr('سجل التغييرات'))),
           body: items.isEmpty
               ? Center(
                   child: Padding(
@@ -44,7 +45,7 @@ class HistoryScreen extends StatelessWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
-                      child: Text(tr('يُحفظ السجل في هذا الجوال، وفيه آخر ما جرى في الحساب.'), style: TextStyle(color: mutedOf(context), fontSize: 12.5)),
+                      child: Text(accId == null ? tr('كل ما كُتب أو عُدّل أو حُذف في الدفتر، ولا يُمحى منه شيء. والمحذوف يبقى هنا ويمكن إرجاعه.') : tr('يُحفظ السجل في هذا الجوال، وفيه آخر ما جرى في الحساب.'), style: TextStyle(color: mutedOf(context), fontSize: 12.5)),
                     ),
                     GroupCard(children: [for (final m in items) _row(context, m)]),
                   ],
@@ -144,7 +145,8 @@ class HistoryScreen extends StatelessWidget {
         }
         break;
     }
-    return GroupTile(icon: icon, color: color, title: title, subtitle: '$sub\n$at', trailing: trailing);
+    final who = accId == null ? Ledger.I.account('${m['a']}')?.name : null;
+    return GroupTile(icon: icon, color: color, title: who == null ? title : '$title • $who', subtitle: '$sub\n$at', trailing: trailing);
   }
 }
 

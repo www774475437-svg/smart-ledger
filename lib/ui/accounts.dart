@@ -41,6 +41,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
       MenuItem('s0', tr('الترتيب: الأحدث حركة{0}', [l.sortMode == 0 ? '  ✓' : '']), Icons.history_rounded),
       MenuItem('s1', tr('الترتيب: الأكبر مبلغًا{0}', [l.sortMode == 1 ? '  ✓' : '']), Icons.trending_up_rounded),
       MenuItem('s2', tr('الترتيب: حسب الاسم{0}', [l.sortMode == 2 ? '  ✓' : '']), Icons.sort_by_alpha_rounded),
+      MenuItem('s3', tr('الترتيب: الأكثر تأخرًا{0}', [l.sortMode == 3 ? '  ✓' : '']), Icons.hourglass_bottom_rounded),
+      MenuItem('s4', tr('الترتيب: الأحسن سدادًا{0}', [l.sortMode == 4 ? '  ✓' : '']), Icons.thumb_up_alt_rounded),
+      MenuItem('xls', tr('جدول إكسل للحسابات'), Icons.grid_on_rounded),
       MenuItem('zero', l.hideZero ? tr('إظهار الحسابات الخالصة') : tr('إخفاء الحسابات الخالصة'), Icons.filter_alt_rounded),
       MenuItem('arch', _archived ? tr('الحسابات المفتوحة') : tr('الحسابات المغلقة'), Icons.inventory_2_rounded),
     ]);
@@ -58,8 +61,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
       case 's0':
       case 's1':
       case 's2':
+      case 's3':
+      case 's4':
         l.sortMode = int.parse(v.substring(1));
         l.savePrefs();
+        break;
+      case 'xls':
+        await shareBookCsv();
         break;
       case 'zero':
         l.hideZero = !l.hideZero;

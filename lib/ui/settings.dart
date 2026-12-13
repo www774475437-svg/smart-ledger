@@ -19,6 +19,7 @@ import 'dev_panel.dart';
 import 'lock.dart';
 import 'rates_screen.dart';
 import 'statement.dart';
+import 'history.dart';
 import 'voice_setup.dart';
 import 'welcome.dart';
 import '../services/whisper.dart';
@@ -305,6 +306,12 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => shareBackup(),
                   ),
                   GroupTile(icon: CupertinoIcons.arrow_counterclockwise, title: tr('استرجاع نسخة'), subtitle: tr('من ملف نسخة حفظته من قبل'), onTap: () => _restore(context)),
+                  GroupTile(
+                    icon: CupertinoIcons.doc_text_search,
+                    title: tr('سجل الدفتر كله'),
+                    subtitle: tr('من كتب ومن عدّل ومن حذف، ولا يُمحى منه شيء'),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
+                  ),
                   GroupTile(
                     icon: CupertinoIcons.clock,
                     title: tr('النسخ التلقائية'),

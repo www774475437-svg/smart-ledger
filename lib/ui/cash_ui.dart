@@ -10,6 +10,7 @@ import 'kit.dart';
 import 'plus_screen.dart' show mayWrite;
 import 'statement.dart' show openStatement;
 import 'welcome.dart' show DonutPainter, kSpendColors;
+import 'extras.dart';
 
 // The kinds, for a person and for a shop. Old lines keep whatever kind they were written with.
 const kCashOut = ['طعام وشراب', 'فواتير', 'تسوّق', 'صحة', 'مواصلات', 'بيت', 'عائلة', 'تعليم', 'ترفيه', 'إيجار', 'أخرى'];
@@ -149,6 +150,34 @@ class _CashScreenState extends State<CashScreen> {
   bool _searching = false;
   Ledger get l => Ledger.I;
 
+  @override
+  void initState() {
+    super.initState();
+    kindIconOf = kindIcon;
+    kindColorOf = kindColor;
+    l.runRepeats();
+  }
+
+  Future<void> _tools(BuildContext bc) async {
+    final v = await showGlassMenuFrom<String>(bc, [
+      MenuItem('budget', tr('الميزانية الشهرية'), Icons.donut_large_rounded),
+      MenuItem('repeat', tr('الصرف المتكرر'), Icons.event_repeat_rounded),
+      MenuItem('xls', tr('جدول إكسل للصندوق'), Icons.grid_on_rounded),
+      MenuItem('boxes', tr('خزنة جديدة'), Icons.account_balance_wallet_rounded),
+    ]);
+    if (v == null || !mounted) return;
+    switch (v) {
+      case 'budget':
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => BudgetsScreen(kinds: cashKinds(false))));
+      case 'repeat':
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RepeatsScreen(edit: editRepeat)));
+      case 'xls':
+        await shareCashCsv(boxName);
+      case 'boxes':
+        await editBox(context, null);
+    }
+  }
+
   static const _months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
   (int, int) get _range {
@@ -257,9 +286,37 @@ class _CashScreenState extends State<CashScreen> {
             bool hit(CashLine c) =>
                 k.isEmpty || normName(c.note).contains(k) || normName(c.who).contains(k) || normName(tr(c.cat)).contains(k) || normName(c.cat).contains(k) || money(c.amount).replaceAll(',', '').contains(k);
             final mine = l.cash.where((c) => c.cur == cur && c.date >= from && c.date < to && inBox(c) && hit(c)).toList()..sort((a, b) => b.date.compareTo(a.date));
+            final now0 = DateTime.now();
             final real = mine.where((c) => c.xfer.isEmpty);
             double sum(Iterable<CashLine> x, bool inc) => x.where((c) => c.income == inc).fold(0.0, (s, c) => s + c.amount);
             final inn = sum(real, true), out = sum(real, false);
+            // the same length of time just before, to compare the spending
+            final len = to - from;
+            final prevFrom = _span == 3 ? DateTime(_month.year, _month.month - 1).millisecondsSinceEpoch : from - len;
+            final prevOut = l.cash
+                .where((c) => c.cur == cur && !c.income && c.xfer.isEmpty && c.date >= prevFrom && c.date < from && inBox(c))
+                .fold(0.0, (s, c) => s + c.amount);
+            final change = prevOut <= 0 ? null : ((out - prevOut) * 100 / prevOut).round();
+            // what was left in each box after each line, worked out over all the lines
+            final after = <String, double>{};
+            {
+              final run = <String, double>{};
+              for (final c in (List.of(l.cash)..sort((a, b) => a.date != b.date ? a.date.compareTo(b.date) : a.id.compareTo(b.id)))) {
+                final k = '${c.box}|${c.cur}';
+                run[k] = (run[k] ?? 0) + (c.income ? c.amount : -c.amount);
+                after[c.id] = run[k]!;
+              }
+            }
+            // the budgets of this month, in the default currency
+            final mStart = DateTime(now0.year, now0.month).millisecondsSinceEpoch;
+            final budgetRows = [
+              for (final e in l.budgets.entries)
+                (
+                  e.key,
+                  e.value,
+                  l.cash.where((c) => !c.income && c.xfer.isEmpty && c.cat == e.key && c.cur == l.defaultCur && c.date >= mStart).fold(0.0, (s, c) => s + c.amount)
+                )
+            ]..sort((a, b) => (b.$3 / b.$2).compareTo(a.$3 / a.$2));
 
             // what all his boxes hold now (or the chosen box)
             final all = <String, double>{};
@@ -304,6 +361,7 @@ class _CashScreenState extends State<CashScreen> {
                             if (!_searching) _q.clear();
                           })),
                   IconButton(tooltip: tr('اكتب كما تتكلم'), icon: const Icon(Icons.lightbulb_outline_rounded), onPressed: _quick),
+                  Builder(builder: (bc) => IconButton(tooltip: tr('المزيد'), icon: const Icon(CupertinoIcons.ellipsis_circle), onPressed: () => _tools(bc))),
                 ]),
                 AnimatedSize(
                   duration: const Duration(milliseconds: 220),
@@ -347,6 +405,10 @@ class _CashScreenState extends State<CashScreen> {
                       Wrap(spacing: 8, runSpacing: 8, children: [
                         _HeroChip(icon: CupertinoIcons.arrow_up_right, text: '${tr('صرف')} ${money(out)}'),
                         _HeroChip(icon: CupertinoIcons.arrow_down_left, text: '${tr('دخل')} ${money(inn)}'),
+                        if (change != null && change != 0)
+                          _HeroChip(
+                              icon: change > 0 ? CupertinoIcons.arrow_up : CupertinoIcons.arrow_down,
+                              text: change > 0 ? tr('صرف أكثر من قبله {0}%', [change]) : tr('صرف أقل من قبله {0}%', [-change])),
                         for (final e in others.take(3))
                           _HeroChip(icon: CupertinoIcons.money_dollar_circle, text: '${money(e.value)} ${curName(e.key)}', onTap: () => setState(() => _cur = e.key)),
                       ]),
@@ -462,6 +524,45 @@ class _CashScreenState extends State<CashScreen> {
                     ]),
                   ]),
 
+                // this month's budgets
+                if (budgetRows.isNotEmpty)
+                  GroupCard(
+                    title: tr('الميزانية الشهرية'),
+                    action: GestureDetector(
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BudgetsScreen(kinds: cashKinds(false)))),
+                      child: Text(tr('تعديل'), style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w600)),
+                    ),
+                    children: [
+                      for (final b in budgetRows)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                          child: Row(children: [
+                            IconSquare(kindIcon(b.$1), size: 32, color: kindColor(b.$1)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Row(children: [
+                                  Expanded(child: Text(tr(b.$1), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15))),
+                                  Text('${money(b.$3)} / ${money(b.$2)}',
+                                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: b.$3 > b.$2 ? const Color(0xFFFF3B30) : mutedOf(context))),
+                                ]),
+                                const SizedBox(height: 6),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(5),
+                                  child: LinearProgressIndicator(
+                                    value: (b.$3 / b.$2).clamp(0.0, 1.0),
+                                    minHeight: 7,
+                                    backgroundColor: kindColor(b.$1).withValues(alpha: 0.14),
+                                    color: b.$3 > b.$2 ? const Color(0xFFFF3B30) : (b.$3 > b.$2 * 0.8 ? const Color(0xFFFF9500) : kindColor(b.$1)),
+                                  ),
+                                ),
+                              ]),
+                            ),
+                          ]),
+                        ),
+                    ],
+                  ),
+
                 // what is due soon, nearest first
                 if (dues.isNotEmpty)
                   GroupCard(title: tr('المستحقات القادمة'), children: [
@@ -497,7 +598,7 @@ class _CashScreenState extends State<CashScreen> {
                   for (final d in days.entries)
                     GroupCard(title: d.key, children: [
                       _rows([
-                        for (final c in d.value) _LineRow(c: c, dark: dark, onTap: () => c.xfer.isEmpty ? editCash(context, c) : _dropMove(c)),
+                        for (final c in d.value) _LineRow(c: c, dark: dark, left: after[c.id], onTap: () => c.xfer.isEmpty ? editCash(context, c) : _dropMove(c)),
                       ]),
                     ]),
               ],
@@ -646,7 +747,8 @@ class _LineRow extends StatelessWidget {
   final CashLine c;
   final bool dark;
   final VoidCallback onTap;
-  const _LineRow({required this.c, required this.dark, required this.onTap});
+  final double? left;
+  const _LineRow({required this.c, required this.dark, required this.onTap, this.left});
   @override
   Widget build(BuildContext context) {
     final move = c.xfer.isNotEmpty;
@@ -664,12 +766,7 @@ class _LineRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
         child: Row(children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(color: col.withValues(alpha: dark ? 0.22 : 0.12), shape: BoxShape.circle),
-            child: Icon(move ? CupertinoIcons.arrow_right_arrow_left : kindIcon(c.cat), color: col, size: 19),
-          ),
+          IconSquare(move ? CupertinoIcons.arrow_right_arrow_left : (c.rec.isNotEmpty ? CupertinoIcons.repeat : kindIcon(c.cat)), size: 36, color: col),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -677,8 +774,12 @@ class _LineRow extends StatelessWidget {
               Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w500, fontSize: 12)),
             ]),
           ),
-          Text('${c.income ? '+' : '−'}${money(c.amount)}',
-              style: TextStyle(color: move ? mutedOf(context) : (c.income ? kGreen : kRed), fontWeight: FontWeight.w700, fontSize: 15.5)),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('${c.income ? '+' : '−'}${money(c.amount)}',
+                style: TextStyle(color: move ? mutedOf(context) : (c.income ? kGreen : kRed), fontWeight: FontWeight.w700, fontSize: 15.5)),
+            if (left != null)
+              Text(tr('الباقي {0}', [money(left!)]), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w500, fontSize: 11.5)),
+          ]),
         ]),
       ),
     );
@@ -891,7 +992,12 @@ Future<void> editCash(BuildContext context, CashLine c, {bool isNew = false}) as
     ..date = date.millisecondsSinceEpoch;
   if (!l.cash.any((x) => x.id == c.id)) l.cash.add(c);
   l.touch();
-  if (isNew) toast(context, income ? tr('سُجّل الدخل') : tr('سُجّل المصروف'));
+  final warn = income ? null : budgetWord(cat);
+  if (warn != null) {
+    toast(context, warn, bad: true);
+  } else if (isNew) {
+    toast(context, income ? tr('سُجّل الدخل') : tr('سُجّل المصروف'));
+  }
 }
 
 const _kBoxColors = [0xFFFF6B5E, 0xFF30B0C7, 0xFF007AFF, 0xFF34C759, 0xFFAF52DE, 0xFFFF9500, 0xFF5856D6, 0xFF8E8E93];
@@ -1197,4 +1303,108 @@ Future<void> splitBill(BuildContext context, String cur0) async {
   }
   l.touch();
   toast(context, tr('سُجّلت الحسبة: نصيبك {0}، و{1} ديون لك', [money(mine), count]));
+}
+
+
+/// Adds or changes a line that comes back every month.
+Future<void> editRepeat(BuildContext context, Repeat? r) async {
+  final l = Ledger.I;
+  final isNew = r == null;
+  final amount = TextEditingController(text: r == null ? '' : money(r.amount).replaceAll(',', ''));
+  final note = TextEditingController(text: r?.note ?? '');
+  final who = TextEditingController(text: r?.who ?? '');
+  var income = r?.income ?? false, cur = r?.cur ?? l.defaultCur, cat = r?.cat ?? (Ledger.I.shop ? 'إيجار' : 'فواتير'), box = r?.box ?? '', day = r?.day ?? DateTime.now().day.clamp(1, 28);
+  final v = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (bc) => StatefulBuilder(builder: (bc, set) {
+      final kinds = cashKinds(income);
+      if (!kinds.contains(cat)) cat = kinds.first;
+      final col = income ? kGreen : kRed;
+      return Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(bc).viewInsets.bottom),
+        child: SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(bc).size.height * 0.88),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(isNew ? tr('صرف متكرر جديد') : tr('تعديل الصرف المتكرر'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                LensTabs(items: [tr('صرف'), tr('دخل')], selected: income ? 1 : 0, onChanged: (i) => set(() => income = i == 1)),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: amount,
+                  autofocus: isNew,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: col),
+                  decoration: InputDecoration(hintText: '0', suffixText: curName(cur)),
+                ),
+                if (l.currencies.length > 1) ...[
+                  _label(bc, tr('العملة')),
+                  _Choices(values: l.currencies, selected: cur, label: curName, onPick: (x) => set(() => cur = x)),
+                ],
+                _label(bc, tr('التصنيف')),
+                _Choices(values: kinds, selected: cat, label: tr, icon: kindIcon, color: (k) => income ? kGreen : kindColor(k), onPick: (x) => set(() => cat = x)),
+                _label(bc, tr('في أي يوم من الشهر')),
+                SizedBox(
+                  height: 44,
+                  child: ListView(scrollDirection: Axis.horizontal, children: [
+                    for (var dd = 1; dd <= 28; dd++)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: ChoiceChip(label: Text('$dd'), selected: day == dd, onSelected: (_) => set(() => day = dd)),
+                      ),
+                  ]),
+                ),
+                _label(bc, income ? tr('إلى أي خزنة') : tr('من أي خزنة')),
+                _Choices(values: [for (final b in allBoxes()) b.id], selected: box, label: boxName, onPick: (x) => set(() => box = x)),
+                _label(bc, income ? tr('ممن؟') : tr('لمن دفعت؟')),
+                TextField(controller: who, decoration: InputDecoration(hintText: tr('مثل: اسم الشركة أو الشخص'))),
+                _label(bc, tr('وصف')),
+                TextField(controller: note, decoration: InputDecoration(hintText: tr('مثل: إيجار المحل'))),
+                const SizedBox(height: 16),
+                Row(children: [
+                  if (!isNew) ...[
+                    Expanded(child: SoftButton(label: tr('حذف'), color: kRed, onTap: () => Navigator.pop(bc, 'del'))),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(flex: 2, child: SoftButton(label: tr('حفظ'), height: 54, onTap: () => Navigator.pop(bc, 'save'))),
+                ]),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }),
+  );
+  if (v == null || !context.mounted) return;
+  if (v == 'del') {
+    l.repeats.removeWhere((x) => x.id == r!.id);
+    l.touch();
+    return;
+  }
+  final a = double.tryParse(westDigits(amount.text.trim()).replaceAll(',', ''));
+  if (a == null || a <= 0) {
+    toast(context, tr('اكتب المبلغ بالأرقام'), bad: true);
+    return;
+  }
+  if (isNew) {
+    l.repeats.add(Repeat(id: newId(), amount: a, income: income, cur: cur, cat: cat, note: note.text.trim(), box: box, who: who.text.trim(), day: day));
+  } else {
+    r
+      ..amount = a
+      ..income = income
+      ..cur = cur
+      ..cat = cat
+      ..note = note.text.trim()
+      ..box = box
+      ..who = who.text.trim()
+      ..day = day;
+  }
+  l.runRepeats();
+  l.touch();
+  toast(context, tr('يُكتب وحده كل شهر يوم {0}', [day]));
 }

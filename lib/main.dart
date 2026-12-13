@@ -44,6 +44,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Ledger.I.load();
   await History.load();
+  Ledger.I.runRepeats();
   await Logos.I.load();
   if (!Ledger.I.welcomed && Ledger.I.entries.isNotEmpty) Ledger.I.welcomed = true;
   // the website opened with «?shot=accounts&lang=en»: a made-up book, opened on one screen, to take

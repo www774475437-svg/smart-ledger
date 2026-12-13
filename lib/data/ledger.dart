@@ -133,6 +133,9 @@ class CashLine {
 
   /// A move between two of his own boxes: the same mark on both halves, kept out of in and out.
   String xfer;
+
+  /// Written by itself from a repeating line (إيجار كل شهر): that line's mark.
+  String rec;
   CashLine(
       {required this.id,
       required this.date,
@@ -143,7 +146,8 @@ class CashLine {
       this.note = '',
       this.box = '',
       this.who = '',
-      this.xfer = ''});
+      this.xfer = '',
+      this.rec = ''});
   Map<String, dynamic> toJson() => {
         'i': id,
         'd': date,
@@ -155,6 +159,7 @@ class CashLine {
         if (box.isNotEmpty) 'b': box,
         if (who.isNotEmpty) 'w': who,
         if (xfer.isNotEmpty) 'x': xfer,
+        if (rec.isNotEmpty) 'r': rec,
       };
   factory CashLine.fromJson(Map<String, dynamic> j) => CashLine(
       id: '${j['i']}',
@@ -166,7 +171,54 @@ class CashLine {
       note: '${j['n'] ?? ''}',
       box: '${j['b'] ?? ''}',
       who: '${j['w'] ?? ''}',
-      xfer: '${j['x'] ?? ''}');
+      xfer: '${j['x'] ?? ''}',
+      rec: '${j['r'] ?? ''}');
+}
+
+/// A line of the box that comes back every month by itself (rent, a subscription, a salary).
+class Repeat {
+  final String id;
+  double amount;
+  bool income;
+  String cur, cat, note, box, who;
+
+  /// The day of the month it falls on (1 to 28), and the last month written (year*100+month).
+  int day;
+  int last;
+  Repeat(
+      {required this.id,
+      required this.amount,
+      required this.income,
+      required this.cur,
+      this.cat = '',
+      this.note = '',
+      this.box = '',
+      this.who = '',
+      this.day = 1,
+      this.last = 0});
+  Map<String, dynamic> toJson() => {
+        'i': id,
+        'a': amount,
+        'k': income ? 1 : 0,
+        'c': cur,
+        if (cat.isNotEmpty) 'g': cat,
+        if (note.isNotEmpty) 'n': note,
+        if (box.isNotEmpty) 'b': box,
+        if (who.isNotEmpty) 'w': who,
+        'dy': day,
+        'ls': last,
+      };
+  factory Repeat.fromJson(Map<String, dynamic> j) => Repeat(
+      id: '${j['i']}',
+      amount: (j['a'] as num?)?.toDouble() ?? 0,
+      income: j['k'] == 1,
+      cur: '${j['c'] ?? 'دولار'}',
+      cat: '${j['g'] ?? ''}',
+      note: '${j['n'] ?? ''}',
+      box: '${j['b'] ?? ''}',
+      who: '${j['w'] ?? ''}',
+      day: (j['dy'] as num?)?.toInt() ?? 1,
+      last: (j['ls'] as num?)?.toInt() ?? 0);
 }
 
 /// One of his boxes of money: cash in hand, a bank account or a wallet.
@@ -248,6 +300,9 @@ class Entry {
   String? link;
   int created;
 
+  /// What kind of line it is: '' an ordinary one, 'f' what was left of a debt and he let go (مسامحة).
+  String kind;
+
   Entry({
     required this.id,
     required this.acc,
@@ -259,7 +314,10 @@ class Entry {
     this.photo,
     this.link,
     required this.created,
+    this.kind = '',
   });
+
+  bool get forgiven => kind == 'f';
 
   double get signed => amount * dir;
 
@@ -274,6 +332,7 @@ class Entry {
         if (photo != null) 'p': photo,
         if (link != null) 'l': link,
         'k': created,
+        if (kind.isNotEmpty) 'f': kind,
       };
 
   factory Entry.fromJson(Map<String, dynamic> j) => Entry(
@@ -287,6 +346,7 @@ class Entry {
         photo: j['p'] as String?,
         link: j['l'] as String?,
         created: (j['k'] as num?)?.toInt() ?? (j['t'] as num).toInt(),
+        kind: (j['f'] ?? '') as String,
       );
 }
 
@@ -352,6 +412,12 @@ class Ledger extends ChangeNotifier {
 
   /// His boxes besides the first, «نقد» (id '').
   final List<CashBox> boxes = [];
+
+  /// The lines of the box that come back every month.
+  final List<Repeat> repeats = [];
+
+  /// The most he wants to spend in a month on each kind, in [defaultCur].
+  final Map<String, double> budgets = {};
   final List<PayWay> pays = [];
   List<String> currencies = ['دولار', 'ريال يمني', 'ريال سعودي'];
   String defaultCur = 'دولار';
@@ -359,7 +425,7 @@ class Ledger extends ChangeNotifier {
   // settings
   int themeMode = 0; // 0 as the phone, 1 light, 2 night
   String ownerName = '';
-  int sortMode = 0; // 0 latest move, 1 biggest, 2 name
+  int sortMode = 0; // 0 latest move, 1 biggest, 2 name, 3 latest to pay, 4 best payers
   bool showInsights = true;
   bool hideZero = false;
   final Set<String> hints = {};
@@ -517,6 +583,8 @@ class Ledger extends ChangeNotifier {
       pays.clear();
       cashCats.clear();
       boxes.clear();
+      repeats.clear();
+      budgets.clear();
     }
     final gs = [for (final g in (j['groups'] ?? const []) as List) Group.fromJson(g as Map<String, dynamic>)];
     final accs = [for (final a in (j['accounts'] ?? const []) as List) Account.fromJson(a as Map<String, dynamic>)];
@@ -533,6 +601,12 @@ class Ledger extends ChangeNotifier {
     pays.addAll(ps0.where((c) => !pays.any((x) => x.id == c.id)));
     final bx0 = [for (final c in (j['boxes'] ?? const []) as List) CashBox.fromJson(Map<String, dynamic>.from(c as Map))];
     boxes.addAll(bx0.where((c) => !boxes.any((x) => x.id == c.id)));
+    final rp0 = [for (final c in (j['repeats'] ?? const []) as List) Repeat.fromJson(Map<String, dynamic>.from(c as Map))];
+    repeats.addAll(rp0.where((c) => !repeats.any((x) => x.id == c.id)));
+    for (final e in ((j['budgets'] ?? const {}) as Map).entries) {
+      final v = (e.value as num?)?.toDouble();
+      if (v != null && v > 0) budgets['${e.key}'] = v;
+    }
     for (final c in ((j['cashCats'] ?? const []) as List).cast<String>()) {
       if (!cashCats.contains(c)) cashCats.add(c);
     }
@@ -556,6 +630,8 @@ class Ledger extends ChangeNotifier {
         if (cash.isNotEmpty) 'cash': [for (final c in cash) c.toJson()],
         if (cashCats.isNotEmpty) 'cashCats': cashCats,
         if (boxes.isNotEmpty) 'boxes': [for (final b in boxes) b.toJson()],
+        if (repeats.isNotEmpty) 'repeats': [for (final r in repeats) r.toJson()],
+        if (budgets.isNotEmpty) 'budgets': budgets,
         if (pays.isNotEmpty) 'pays': [for (final c in pays) c.toJson()],
         'currencies': currencies,
         'defaultCur': defaultCur,
@@ -675,6 +751,19 @@ class Ledger extends ChangeNotifier {
           return mainBalance(b).$2.abs().compareTo(mainBalance(a).$2.abs());
         case 2:
           return a.name.compareTo(b.name);
+        case 3:
+          // the longest without a move, among those who owe him
+          final da = mainBalance(a).$2 > 0, db = mainBalance(b).$2 > 0;
+          if (da != db) return da ? -1 : 1;
+          return lastMove(a.id).compareTo(lastMove(b.id));
+        case 4:
+          // those who paid back the most of what they took
+          double r(Account x) {
+            final (lent, paid) = lentAndPaid(x.id, mainBalance(x).$1);
+            if (lent <= 0) return isSettled(x.id) ? 1.0 : 0.0;
+            return paid / lent;
+          }
+          return r(b).compareTo(r(a));
         default:
           return lastMove(b.id).compareTo(lastMove(a.id));
       }
@@ -776,9 +865,9 @@ class Ledger extends ChangeNotifier {
   /// Told of every new line written by his hand (sending it to the person by itself listens here).
   static void Function(Entry e)? onNewLine;
 
-  Entry addEntry({required String acc, required double amount, required int dir, required String cur, String note = '', int? date, String? photo, String? link}) {
+  Entry addEntry({required String acc, required double amount, required int dir, required String cur, String note = '', int? date, String? photo, String? link, String kind = ''}) {
     final now = DateTime.now().millisecondsSinceEpoch;
-    final e = Entry(id: newId(), acc: acc, amount: amount, dir: dir, cur: cur, note: note.trim(), date: date ?? now, photo: photo, link: link, created: now);
+    final e = Entry(id: newId(), acc: acc, amount: amount, dir: dir, cur: cur, note: note.trim(), date: date ?? now, photo: photo, link: link, created: now, kind: kind);
     entries.add(e);
     if (!currencies.contains(cur)) currencies.add(cur);
     History.add('add', acc, e: e.toJson());
@@ -817,6 +906,69 @@ class Ledger extends ChangeNotifier {
       if (e.value == 0) continue;
       addEntry(acc: acc, amount: e.value.abs(), dir: e.value > 0 ? kIOwe : kOwedToMe, cur: e.key, note: note);
     }
+  }
+
+  /// He lets go of what is left of the debt: a line of the kind «مسامحة» in each currency closes it.
+  /// It is kept apart, so it is never counted as if he was paid.
+  void forgive(String acc, {String? note}) {
+    note ??= tr('مسامحة في الباقي');
+    for (final e in Map.of(balances(acc)).entries) {
+      if (e.value <= 0) continue;
+      addEntry(acc: acc, amount: e.value, dir: kIOwe, cur: e.key, note: note, kind: 'f');
+    }
+  }
+
+  /// What was lent and what came back of it in one currency, for the payment bar: the lines that
+  /// grew the debt, and those that paid it (a forgiving is not a payment).
+  (double, double) lentAndPaid(String acc, String cur) {
+    var bal = 0.0, lent = 0.0, paid = 0.0;
+    for (final e in entriesOf(acc).where((e) => e.cur == cur)) {
+      final before = bal;
+      bal += e.signed;
+      if (bal.abs() < 0.005) bal = 0;
+      // a fresh start when the debt was nothing before, or turned to the other side
+      if (before == 0 || bal == 0 || (before > 0) != (bal > 0)) {
+        lent = bal.abs();
+        paid = 0;
+        continue;
+      }
+      if (bal.abs() > before.abs()) {
+        lent += bal.abs() - before.abs();
+      } else if (!e.forgiven) {
+        paid += before.abs() - bal.abs();
+      }
+    }
+    if (bal == 0) return (0, 0);
+    return (lent, paid);
+  }
+
+  /// Writes the repeating lines of the box whose day has come, once a month each.
+  bool runRepeats() {
+    final now = DateTime.now();
+    var wrote = false;
+    for (final r in repeats) {
+      // from the month after the last written, up to this month, each month whose day has come
+      var y = r.last == 0 ? now.year : r.last ~/ 100, m = r.last == 0 ? now.month : r.last % 100 + 1;
+      if (r.last == 0 && now.day < r.day) {
+        r.last = now.month == 1 ? (now.year - 1) * 100 + 12 : now.year * 100 + now.month - 1;
+        continue;
+      }
+      while (true) {
+        if (m > 12) {
+          y++;
+          m = 1;
+        }
+        final at = DateTime(y, m, r.day, 9);
+        if (at.isAfter(now)) break;
+        cash.add(CashLine(
+            id: newId(), date: at.millisecondsSinceEpoch, amount: r.amount, income: r.income, cur: r.cur, cat: r.cat, note: r.note, box: r.box, who: r.who, rec: r.id));
+        r.last = y * 100 + m;
+        wrote = true;
+        m++;
+      }
+    }
+    if (wrote) _changed();
+    return wrote;
   }
 
   /// The same entry already written a moment ago (same account, amount, direction): probably a double tap.

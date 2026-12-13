@@ -12,6 +12,7 @@ import 'plus_screen.dart';
 import 'reminders.dart';
 import 'about.dart';
 import 'history.dart';
+import 'extras.dart';
 import 'links_ui.dart';
 
 /// Opens WhatsApp with a gentle reminder of what he is owed, ready to send.
@@ -91,6 +92,7 @@ class _StatementScreenState extends State<StatementScreen> {
       MenuItem('share', tr('مشاركة نصًّا'), Icons.ios_share_rounded),
       MenuItem('sms', tr('رسالة نصية'), Icons.sms_rounded),
       MenuItem('settle', tr('إغلاق الرصيد (تصفير)'), Icons.done_all_rounded),
+      MenuItem('forgive', tr('سامح في الباقي'), CupertinoIcons.heart),
       MenuItem('inst', tr('تقسيط المبلغ'), Icons.event_repeat_rounded),
       MenuItem('limit', tr('سقف الحساب'), Icons.speed_rounded),
       MenuItem('confirm', tr('مصادقة على الرصيد'), Icons.verified_rounded),
@@ -130,6 +132,9 @@ class _StatementScreenState extends State<StatementScreen> {
           l.settle(a.id);
           if (mounted) toast(context, tr('صار الحساب خالصًا'));
         }
+        break;
+      case 'forgive':
+        await forgiveFlow(context, a);
         break;
       case 'inst':
         await addInstalmentsFlow(context, a);
@@ -328,6 +333,14 @@ class _StatementScreenState extends State<StatementScreen> {
         b(CupertinoIcons.bell_circle_fill, tr('ذكّره'), () => _remindSheet(a), c: kGoldDeep),
         b(CupertinoIcons.alarm, tr('تنبيه'), () => addReminderFlow(context, a)),
         b(CupertinoIcons.arrow_right_arrow_left, tr('تحويل'), () => openTransfer(context, from: a)),
+        b(CupertinoIcons.doc_richtext, tr('إيصال'), () async {
+          final es = l.entriesOf(a.id);
+          if (es.isEmpty) {
+            toast(context, tr('لا حركات بعد.\nاكتب أول قيد من الزرين في الأسفل.'), bad: true);
+            return;
+          }
+          await shareReceipt(context, es.last);
+        }, c: const Color(0xFF007AFF)),
         b(Icons.send_and_archive_rounded, tr('تلقائي'), () async {
           if (!await needAuto(context) || !mounted) return;
           await showAutoSheet(context, a);
@@ -484,6 +497,34 @@ class _Hero extends StatelessWidget {
                   Text(' ${curName(e.key)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: mutedOf(context))),
                 ]),
               ),
+          ...(() {
+            final main = b.isEmpty ? null : b.first;
+            if (main == null) return const <Widget>[];
+            final (lent, paid) = l.lentAndPaid(a.id, main.key);
+            if (lent <= 0 || paid <= 0) return const <Widget>[];
+            final f = (paid / lent).clamp(0.0, 1.0);
+            final tone = main.value > 0 ? const Color(0xFF34C759) : const Color(0xFF007AFF);
+            return <Widget>[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: f),
+                  duration: const Duration(milliseconds: 700),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 8, backgroundColor: tone.withValues(alpha: 0.14), color: tone),
+                ),
+              ),
+              const SizedBox(height: 5),
+              Row(children: [
+                Expanded(
+                  child: Text(tr('سُدّد {0} من {1}', [money(paid), money(lent)]),
+                      style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
+                ),
+                Text('${(f * 100).round()}%', style: TextStyle(fontSize: 12.5, color: tone, fontWeight: FontWeight.w700)),
+              ]),
+            ];
+          })(),
           if (lim != null && lim > 0) ...[
             SizedBox(height: 10),
             ClipRRect(
@@ -515,6 +556,7 @@ class _EntryRow extends StatelessWidget {
     final v = await showGlassMenuFrom<String>(context, [
       MenuItem('edit', tr('تعديل'), Icons.edit_rounded),
       MenuItem('copy', tr('تكرار القيد اليوم'), Icons.copy_all_rounded),
+      MenuItem('receipt', tr('أرسل إيصالًا صورة'), CupertinoIcons.doc_richtext),
       if (e.photo != null) MenuItem('photo', tr('صورة الإيصال'), Icons.image_rounded),
       MenuItem('text', tr('نسخ النص'), Icons.content_copy_rounded),
       MenuItem('del', tr('حذف'), Icons.delete_outline_rounded, kRed),
@@ -527,6 +569,9 @@ class _EntryRow extends StatelessWidget {
       case 'copy':
         l.addEntry(acc: e.acc, amount: e.amount, dir: e.dir, cur: e.cur, note: e.note);
         toast(context, tr('كُرّر القيد بتاريخ اليوم'));
+        break;
+      case 'receipt':
+        await shareReceipt(context, e);
         break;
       case 'photo':
         final b = await Photos.get(e.id);
@@ -578,6 +623,7 @@ class _EntryRow extends StatelessWidget {
               SizedBox(height: 2),
               Row(children: [
                 Text(timeText(d), style: TextStyle(fontSize: 12, color: mutedOf(context), fontWeight: FontWeight.w500)),
+                if (e.forgiven) ...[const SizedBox(width: 6), const Icon(CupertinoIcons.heart_fill, size: 13, color: Color(0xFFAF52DE))],
                 if (e.link != null) ...[const SizedBox(width: 6), Icon(Icons.swap_horiz_rounded, size: 15, color: mutedOf(context))],
                 if (e.photo != null) ...[const SizedBox(width: 6), Icon(Icons.image_rounded, size: 15, color: mutedOf(context))],
                 LinkMark(e),
