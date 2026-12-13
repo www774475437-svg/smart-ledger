@@ -155,7 +155,7 @@ class _StatementScreenState extends State<StatementScreen> {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(tr('مصادقة على الرصيد'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                Text(tr('مصادقة على الرصيد'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 GroupCard(children: [
                   GroupTile(
@@ -313,7 +313,7 @@ class _StatementScreenState extends State<StatementScreen> {
             child: Column(children: [
             GlassCircle(i, size: 50, onTap: f, color: c),
             const SizedBox(height: 5),
-            Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: mutedOf(context))),
+            Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: mutedOf(context))),
           ]),
           ),
         );
@@ -345,7 +345,7 @@ class _StatementScreenState extends State<StatementScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(0, 0, 0, 10),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(tr('ذكّر {0}', [a.name]), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Text(tr('ذكّر {0}', [a.name]), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             GroupCard(children: [
               GroupTile(icon: CupertinoIcons.chat_bubble_2_fill, color: const Color(0xFF25A35A), title: tr('واتساب'), subtitle: tr('رسالة التذكير جاهزة في واتساب'), onTap: () => Navigator.pop(bc, 'wa')),
@@ -407,7 +407,7 @@ class _StatementScreenState extends State<StatementScreen> {
       out.add(GroupCard(
         title: monthText(d),
         action: Text('${toMe > 0 ? '+${money(toMe)}' : ''}${toMe > 0 && iOwe > 0 ? '  ' : ''}${iOwe > 0 ? '−${money(iOwe)}' : ''}',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: mutedOf(context))),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: mutedOf(context))),
         children: [for (final r in group) _EntryRow(e: r.$1, run: r.$2)],
       ));
     }
@@ -442,11 +442,11 @@ class _Hero extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Flexible(child: Text(a.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
+                  Flexible(child: Text(a.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
                   const SizedBox(width: 6),
                 ]),
                 Text(tr('{0} • {1} قيد{2}', [l.group(a.groupId)?.name ?? '', l.countOf(a.id), a.phone.isNotEmpty ? ' • ${a.phone}' : '']),
-                    style: TextStyle(color: mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    style: TextStyle(color: mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 8),
                 // the buttons of the top, one look: edit, the bell, the confirmed balance
                 Wrap(spacing: 6, runSpacing: 6, children: [
@@ -472,16 +472,16 @@ class _Hero extends StatelessWidget {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.check_circle_rounded, color: kGreen),
               SizedBox(width: 6),
-              Text(tr('الحساب خالص'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: inkOf(context))),
+              Text(tr('الحساب خالص'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: inkOf(context))),
             ])
           else
             for (final e in b)
               Padding(
                 padding: EdgeInsets.symmetric(vertical: 2),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  Text(e.value > 0 ? tr('عنده لي ') : tr('عندي له '), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: e.value > 0 ? kGreen : kRed)),
-                  Text(money(e.value.abs()), style: TextStyle(fontSize: e.key == b.first.key ? 30 : 20, fontWeight: FontWeight.w800, color: e.value > 0 ? kGreen : kRed)),
-                  Text(' ${curName(e.key)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: mutedOf(context))),
+                  Text(e.value > 0 ? tr('عنده لي ') : tr('عندي له '), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: e.value > 0 ? kGreen : kRed)),
+                  Text(money(e.value.abs()), style: TextStyle(fontSize: e.key == b.first.key ? 30 : 20, fontWeight: FontWeight.w700, color: e.value > 0 ? kGreen : kRed)),
+                  Text(' ${curName(e.key)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: mutedOf(context))),
                 ]),
               ),
           if (lim != null && lim > 0) ...[
@@ -497,7 +497,7 @@ class _Hero extends StatelessWidget {
             ),
             SizedBox(height: 4),
             Text(tr('السقف {0} {1}{2}', [money(lim), a.cur, owed > lim ? tr(' • تجاوزه') : '']),
-                style: TextStyle(fontSize: 12, color: owed > lim ? kRed : mutedOf(context), fontWeight: FontWeight.w700)),
+                style: TextStyle(fontSize: 12, color: owed > lim ? kRed : mutedOf(context), fontWeight: FontWeight.w600)),
           ],
         ]),
       ),
@@ -566,33 +566,33 @@ class _EntryRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(color: c.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(14)),
             child: Column(children: [
-              Text('${d.day}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c, height: 1.1)),
-              Text(kMonths[d.month - 1], style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c)),
+              Text('${d.day}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c, height: 1.1)),
+              Text(kMonths[d.month - 1], style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: c)),
             ]),
           ),
           SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(e.note.isEmpty ? (e.dir > 0 ? tr('عنده لي') : tr('عندي له')) : e.note,
-                  maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.45)),
+                  maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.45)),
               SizedBox(height: 2),
               Row(children: [
-                Text(timeText(d), style: TextStyle(fontSize: 12, color: mutedOf(context), fontWeight: FontWeight.w600)),
+                Text(timeText(d), style: TextStyle(fontSize: 12, color: mutedOf(context), fontWeight: FontWeight.w500)),
                 if (e.link != null) ...[const SizedBox(width: 6), Icon(Icons.swap_horiz_rounded, size: 15, color: mutedOf(context))],
                 if (e.photo != null) ...[const SizedBox(width: 6), Icon(Icons.image_rounded, size: 15, color: mutedOf(context))],
                 LinkMark(e),
                 SizedBox(width: 8),
                 Flexible(
                   child: Text(tr('الرصيد {0}', [run == 0 ? tr('خالص') : '${money(run.abs())} ${run > 0 ? tr('لك') : tr('عليك')}']),
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: mutedOf(context), fontWeight: FontWeight.w600)),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: mutedOf(context), fontWeight: FontWeight.w500)),
                 ),
               ]),
             ]),
           ),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('${e.dir > 0 ? '+' : '−'}${money(e.amount)}', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c)),
-            Text(curName(e.cur), style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
+            Text('${e.dir > 0 ? '+' : '−'}${money(e.amount)}', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c)),
+            Text(curName(e.cur), style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w500)),
           ]),
         ]),
       ),
@@ -692,12 +692,12 @@ class _AccountSheetState extends State<_AccountSheet> {
               child: Container(
                   width: 40, height: 5, decoration: BoxDecoration(color: mutedOf(context).withValues(alpha: 0.4), borderRadius: BorderRadius.circular(3)))),
           SizedBox(height: 14),
-          Text(widget.acc == null ? tr('حساب جديد') : tr('تعديل الحساب'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          Text(widget.acc == null ? tr('حساب جديد') : tr('تعديل الحساب'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
           SizedBox(height: 14),
           TextField(
             controller: _name,
             autofocus: widget.acc == null,
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16.5),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.5),
             decoration: InputDecoration(hintText: tr('الاسم'), prefixIcon: Icon(Icons.person_rounded)),
           ),
           SizedBox(height: 10),
@@ -709,11 +709,11 @@ class _AccountSheetState extends State<_AccountSheet> {
           SizedBox(height: 10),
           TextField(controller: _note, decoration: InputDecoration(hintText: tr('ملاحظة (اختياري)'), prefixIcon: Icon(Icons.sticky_note_2_rounded))),
           SizedBox(height: 16),
-          Text(tr('المجموعة'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+          Text(tr('المجموعة'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
           SizedBox(height: 8),
           Pills<String>(values: [for (final g in l.groups) g.id], selected: _group, label: (id) => l.group(id)?.name ?? '', onChanged: (v) => setState(() => _group = v)),
           SizedBox(height: 16),
-          Text(tr('العملة الأساسية للحساب'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+          Text(tr('العملة الأساسية للحساب'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
           SizedBox(height: 8),
           Pills<String>(values: l.currencies, selected: _cur, label: curName, onChanged: (v) => setState(() => _cur = v)),
           SizedBox(height: 22),
@@ -764,7 +764,7 @@ class GroupsScreen extends StatelessWidget {
                     ListTile(
                       key: ValueKey(g.id),
                       leading: IconSquare(Icons.folder_rounded),
-                      title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(tr('{0} حساب', [l.accounts.where((a) => a.groupId == g.id).length]), style: TextStyle(color: mutedOf(context))),
                       trailing: Builder(
                         builder: (bc) => IconButton(

@@ -174,7 +174,7 @@ Future<void> addConfirmPhoto(BuildContext c, Account a) async {
       child: Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(tr('أضف صورة للمصادقة'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          Text(tr('أضف صورة للمصادقة'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 6, 24, 4),
             child: Text(tr('مثل صورة رسالته أو توقيعه. تُحفظ في هذا الجوال فقط، فإن غيّرت الجوال أو حذفت التطبيق ذهبت الصورة وبقيت المصادقة وتاريخها.'),
@@ -220,7 +220,7 @@ Future<void> showConfirmation(BuildContext c, Account a) async {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.verified_rounded, color: kGreen, size: 40),
           const SizedBox(height: 6),
-          Text(tr('صادق على الرصيد {0}', [dateText(DateTime.fromMillisecondsSinceEpoch(a.confirmedAt!))]), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(tr('صادق على الرصيد {0}', [dateText(DateTime.fromMillisecondsSinceEpoch(a.confirmedAt!))]), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           if ((a.confirmedText ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(a.confirmedText!, textAlign: TextAlign.center, style: TextStyle(color: mutedOf(bc)))),
           const SizedBox(height: 12),
           if (pic != null) ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.memory(pic, fit: BoxFit.contain)),

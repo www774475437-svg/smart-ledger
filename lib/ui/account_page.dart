@@ -41,10 +41,10 @@ class AccountSummary extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 3),
                       Text(on ? tr('رقمك: {0}', [a.number]) : tr('{0} حساب • {1} قيد', [Ledger.I.accounts.length, Ledger.I.entries.length]),
-                          style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
+                          style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w500)),
                     ]),
                   ),
                   if (gold) const MemberBadge(),
@@ -72,7 +72,7 @@ class MemberBadge extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(CupertinoIcons.checkmark_seal_fill, size: 14, color: Colors.white),
           const SizedBox(width: 4),
-          Text(tr('عضو'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
+          Text(tr('عضو'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
         ]),
       );
 }
@@ -93,7 +93,7 @@ class _Face extends StatelessWidget {
         border: Border.all(color: kGold, width: size > 70 ? 4 : 2),
       ),
       alignment: Alignment.center,
-      child: Text(t.isEmpty ? '؟' : t.characters.first, style: TextStyle(color: const Color(0xFFE9C46A), fontSize: size * 0.42, fontWeight: FontWeight.w800)),
+      child: Text(t.isEmpty ? '؟' : t.characters.first, style: TextStyle(color: const Color(0xFFE9C46A), fontSize: size * 0.42, fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -120,11 +120,11 @@ class AccountPage extends StatelessWidget {
             Center(child: _Face(name: a.name)),
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Flexible(child: Text(a.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
+              Flexible(child: Text(a.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700))),
               if (p.subscribed) ...[const SizedBox(width: 8), const Icon(CupertinoIcons.checkmark_seal_fill, color: kGold, size: 24)],
             ]),
             const SizedBox(height: 4),
-            Text('#${a.number}', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 16, fontWeight: FontWeight.w700)),
+            Text('#${a.number}', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 16, fontWeight: FontWeight.w600)),
             Text(a.email, textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 13)),
             const SizedBox(height: 14),
             Center(
@@ -200,7 +200,7 @@ class AccountPage extends StatelessWidget {
                   foregroundColor: toneOf(context),
                 ),
                 icon: const Icon(CupertinoIcons.square_arrow_right),
-                label: Text(tr('تسجيل الخروج'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                label: Text(tr('تسجيل الخروج'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                 onPressed: () async {
                   if (await confirm(context, tr('تسجيل الخروج'), tr('تبقى قيودك في جوالك، وتدخل بعدها بحسابك من جديد.'), yes: tr('خروج'), danger: true)) {
                     await a.signOut();
@@ -247,7 +247,7 @@ class AccountPage extends StatelessWidget {
 
   Widget _stat(BuildContext c, String v, String label, {Color? color}) => Expanded(
         child: Column(children: [
-          FittedBox(child: Text(v, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: color))),
+          FittedBox(child: Text(v, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: color))),
           const SizedBox(height: 4),
           Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: mutedOf(c))),
         ]),

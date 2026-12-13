@@ -59,13 +59,13 @@ class PreviewBanner extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(tr('من ميزات العضوية: تراها الآن معاينة، وتستعملها حين تشترك.'),
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.5)),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.5)),
                     ),
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(color: kGold, borderRadius: BorderRadius.circular(14)),
-                      child: Text(tr('اشترك'), style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w800, fontSize: 13)),
+                      child: Text(tr('اشترك'), style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w700, fontSize: 13)),
                     ),
                   ]),
                 ),
@@ -95,7 +95,7 @@ class IconsScreen extends StatelessWidget {
           const PreviewBanner(),
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 8, 22, 6),
-            child: Text(tr('اختر لون أيقونة الدفتر على شاشة جوالك.'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600, height: 1.6)),
+            child: Text(tr('اختر لون أيقونة الدفتر على شاشة جوالك.'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w500, height: 1.6)),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -161,7 +161,7 @@ class _IconChoice extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(Perks.iconName(k), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? toneOf(context) : null)),
+            style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? toneOf(context) : null)),
       ]),
     );
   }
@@ -185,7 +185,7 @@ class StylePreview extends StatelessWidget {
     final line = p.shopLine.trim();
     double f(double v) => v * scale;
     TextStyle ts(double size, {bool bold = false, Color? color}) =>
-        TextStyle(fontSize: f(size), fontWeight: bold ? FontWeight.w800 : FontWeight.w600, color: color ?? const Color(0xFF222222), height: 1.35);
+        TextStyle(fontSize: f(size), fontWeight: bold ? FontWeight.w700 : FontWeight.w500, color: color ?? const Color(0xFF222222), height: 1.35);
     final band = s.head == 1;
     Widget brand() {
       final hasText = shop.isNotEmpty || line.isNotEmpty;
@@ -351,7 +351,7 @@ class StylesScreen extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-          child: Text(title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: mutedOf(context))),
+          child: Text(title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: mutedOf(context))),
         ),
         GridView.count(
           crossAxisCount: 2,
@@ -418,7 +418,7 @@ class _PrintedPreview extends StatelessWidget {
     final fs = f(k == 2 ? 7.4 : 8.4);
     final shop = Perks.I.shopName.trim().isNotEmpty ? Perks.I.shopName.trim() : Ledger.I.ownerName.trim();
     const grey = Color(0xFFE6E6E6);
-    TextStyle st({bool b = false}) => TextStyle(color: Colors.black, fontSize: fs, fontWeight: b ? FontWeight.w800 : FontWeight.w500, height: 1.2);
+    TextStyle st({bool b = false}) => TextStyle(color: Colors.black, fontSize: fs, fontWeight: b ? FontWeight.w700 : FontWeight.w500, height: 1.2);
     Widget cell(String t, {bool b = false, Color? bg}) => Container(
           color: bg,
           padding: EdgeInsets.symmetric(horizontal: f(3), vertical: f(k == 2 ? 2 : 3.5)),
@@ -530,7 +530,7 @@ class _StyleCard extends StatelessWidget {
               else
                 Container(width: 12, height: 12, decoration: BoxDecoration(color: Color(s.color), shape: BoxShape.circle)),
               const SizedBox(width: 6),
-              Expanded(child: Text(tr(s.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5))),
+              Expanded(child: Text(tr(s.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
               if (on) Icon(CupertinoIcons.checkmark_circle_fill, size: 18, color: toneOf(context)) else if (s.id != 'classic') lockMark(context),
             ]),
           ]),
@@ -582,7 +582,7 @@ class _StyleEditorState extends State<StyleEditor> {
   @override
   Widget build(BuildContext context) {
     final muted = mutedOf(context);
-    Widget label(String t) => Padding(padding: const EdgeInsets.fromLTRB(4, 14, 4, 8), child: Text(t, style: TextStyle(color: muted, fontWeight: FontWeight.w700)));
+    Widget label(String t) => Padding(padding: const EdgeInsets.fromLTRB(4, 14, 4, 8), child: Text(t, style: TextStyle(color: muted, fontWeight: FontWeight.w600)));
     return Scaffold(
       appBar: AppBar(title: Text(tr('تصميم النموذج'))),
       body: Column(children: [
@@ -728,7 +728,7 @@ class _BrandScreenState extends State<BrandScreen> {
                       ? Column(mainAxisSize: MainAxisSize.min, children: [
                           Icon(CupertinoIcons.photo_on_rectangle, size: 40, color: muted),
                           const SizedBox(height: 8),
-                          Text(tr('لا شعار بعد'), style: TextStyle(color: muted, fontWeight: FontWeight.w700)),
+                          Text(tr('لا شعار بعد'), style: TextStyle(color: muted, fontWeight: FontWeight.w600)),
                         ])
                       : Padding(padding: const EdgeInsets.all(18), child: Image.memory(p.logo!, fit: BoxFit.contain)),
             ),
@@ -736,7 +736,7 @@ class _BrandScreenState extends State<BrandScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 10, 22, 4),
             child: Text(tr('ارفع صورة شعارك على خلفية بيضاء أو سوداء أو خضراء، فيُزيل التطبيق الخلفية وحده، ويظهر الشعار في الكشف كأنه مطبوع فيه.'),
-                style: TextStyle(color: muted, fontSize: 13, height: 1.7, fontWeight: FontWeight.w600)),
+                style: TextStyle(color: muted, fontSize: 13, height: 1.7, fontWeight: FontWeight.w500)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -749,7 +749,7 @@ class _BrandScreenState extends State<BrandScreen> {
             ]),
           ),
           if (p.logo != null) ...[
-            Padding(padding: const EdgeInsets.fromLTRB(22, 16, 22, 8), child: Text(tr('لون الشعار'), style: TextStyle(color: muted, fontWeight: FontWeight.w700))),
+            Padding(padding: const EdgeInsets.fromLTRB(22, 16, 22, 8), child: Text(tr('لون الشعار'), style: TextStyle(color: muted, fontWeight: FontWeight.w600))),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Pills<int>(
@@ -838,12 +838,12 @@ class AutoSendScreen extends StatelessWidget {
                     child: const Icon(Icons.send_and_archive_rounded, color: Color(0xFFF0CF78)),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(tr('رسالة لزبونك وحدها'), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800))),
+                  Expanded(child: Text(tr('رسالة لزبونك وحدها'), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700))),
                 ]),
                 const SizedBox(height: 10),
                 Text(
                   tr('عند كل قيد جديد، أو تذكيرًا إذا تأخر، من جوالك نفسه فلا تدفع شيئًا. تختار لكل زبون من صفحته: رقمه، وواتساب أو رسالة نصية، ومتى يُرسل.'),
-                  style: const TextStyle(color: Color(0xFFE8E2D2), height: 1.7, fontSize: 13.5, fontWeight: FontWeight.w600),
+                  style: const TextStyle(color: Color(0xFFE8E2D2), height: 1.7, fontSize: 13.5, fontWeight: FontWeight.w500),
                 ),
                 if (!Plus.I.member) ...[
                   const SizedBox(height: 12),
@@ -861,7 +861,7 @@ class AutoSendScreen extends StatelessWidget {
                     Plus.I.autoLeft == 0
                         ? tr('انتهت رسائلك التلقائية المجانية، اشترك ليستمر الإرسال')
                         : tr('بقي لك {0} رسالة تلقائية مجانية من {1}', [Plus.I.autoLeft, Plus.freeAuto]),
-                    style: TextStyle(color: Plus.I.autoLeft == 0 ? const Color(0xFFFF9B8F) : const Color(0xFFF0CF78), fontWeight: FontWeight.w800, fontSize: 13),
+                    style: TextStyle(color: Plus.I.autoLeft == 0 ? const Color(0xFFFF9B8F) : const Color(0xFFF0CF78), fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                 ],
               ]),
@@ -876,8 +876,8 @@ class AutoSendScreen extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(tr('الإرسال التلقائي يعمل'), style: const TextStyle(color: kGreen, fontWeight: FontWeight.w800, fontSize: 16)),
-                      if (s.testPhone.isNotEmpty) Text(tr('رقمك للتجربة: {0}', [s.testPhone]), style: TextStyle(color: muted, fontWeight: FontWeight.w600, fontSize: 12.5)),
+                      Text(tr('الإرسال التلقائي يعمل'), style: const TextStyle(color: kGreen, fontWeight: FontWeight.w700, fontSize: 16)),
+                      if (s.testPhone.isNotEmpty) Text(tr('رقمك للتجربة: {0}', [s.testPhone]), style: TextStyle(color: muted, fontWeight: FontWeight.w500, fontSize: 12.5)),
                     ]),
                   ),
                 ]),
@@ -889,19 +889,19 @@ class AutoSendScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
                   child: Text(
                       tr('هذه خطوة اختيارية، وننصح بها. يرسل الآيفون كل يوم في ساعة تختارها تذكيرات من حان موعدهم بالرسائل النصية، كل 5 أيام أو كل شهر كما حددت في صفحة كل زبون، دون أن تفتح الدفتر.'),
-                      style: const TextStyle(height: 1.7, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                      style: const TextStyle(height: 1.7, fontWeight: FontWeight.w500, fontSize: 13.5)),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
                   child: Text(
                       tr('بدونها لا تُرسل التذكيرات إلا حين تفتح الدفتر، وإن كان الجوال مطفأً في موعدها فقد تتأخر بعض التنبيهات أو تفوتك. ومعها لا يضيع تذكير: يُرسل في أول مرة تعمل فيها الأتمتة، ولا يُرسل شيء مرتين، ولا يظهر أمامك شيء.'),
-                      style: const TextStyle(height: 1.7, fontWeight: FontWeight.w800, fontSize: 13.5, color: kRed)),
+                      style: const TextStyle(height: 1.7, fontWeight: FontWeight.w700, fontSize: 13.5, color: kRed)),
                 ),
                 GuideVideo(asset: 'assets/videos/automation.mp4', title: tr('شاهد الخطوات بالفيديو'), subtitle: tr('تسجيل حقيقي، أقل من 30 ثانية')),
                 Theme(
                   data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                   child: ExpansionTile(
-                    title: Text(tr('خطوات الأتمتة'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    title: Text(tr('خطوات الأتمتة'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                     children: [
                       for (final (i, t) in [
                         tr('افتح «الاختصارات» واضغط «الأتمتة» في الأسفل، ثم ＋.'),
@@ -912,8 +912,8 @@ class AutoSendScreen extends StatelessWidget {
                       ].indexed)
                         ListTile(
                           dense: true,
-                          leading: CircleAvatar(radius: 13, backgroundColor: kGold.withValues(alpha: 0.18), child: Text('${i + 1}', style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w800, fontSize: 12.5))),
-                          title: Text(t, style: const TextStyle(fontSize: 13.5, height: 1.6, fontWeight: FontWeight.w600)),
+                          leading: CircleAvatar(radius: 13, backgroundColor: kGold.withValues(alpha: 0.18), child: Text('${i + 1}', style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w700, fontSize: 12.5))),
+                          title: Text(t, style: const TextStyle(fontSize: 13.5, height: 1.6, fontWeight: FontWeight.w500)),
                         ),
                     ],
                   ),
@@ -975,7 +975,7 @@ class AutoSendScreen extends StatelessWidget {
                     );
                     if (ok) await resetAutoSetup();
                   },
-                  child: Text(tr('أعد خطوات الإعداد'), style: const TextStyle(color: kRed, fontSize: 12.5, fontWeight: FontWeight.w700, decoration: TextDecoration.underline, decorationColor: kRed)),
+                  child: Text(tr('أعد خطوات الإعداد'), style: const TextStyle(color: kRed, fontSize: 12.5, fontWeight: FontWeight.w600, decoration: TextDecoration.underline, decorationColor: kRed)),
                 ),
               ),
           ]);
@@ -1056,13 +1056,13 @@ class _AutoSheetState extends State<_AutoSheet> {
   @override
   Widget build(BuildContext context) {
     final muted = mutedOf(context);
-    Widget label(String t) => Padding(padding: const EdgeInsets.fromLTRB(4, 14, 4, 8), child: Text(t, style: TextStyle(color: muted, fontWeight: FontWeight.w700)));
+    Widget label(String t) => Padding(padding: const EdgeInsets.fromLTRB(4, 14, 4, 8), child: Text(t, style: TextStyle(color: muted, fontWeight: FontWeight.w600)));
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text(tr('الإرسال التلقائي لـ {0}', [a.name]), textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(tr('الإرسال التلقائي لـ {0}', [a.name]), textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           if (!Plus.I.member) const PreviewBanner(),
           const SizedBox(height: 12),
           TextField(

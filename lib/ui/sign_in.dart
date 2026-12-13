@@ -82,10 +82,10 @@ class _SignInScreenState extends State<SignInScreen> {
                 child: ClipRRect(borderRadius: BorderRadius.circular(34), child: Image.asset('assets/images/icon.png', width: 128, height: 128)),
               ),
               const SizedBox(height: 26),
-              Text(tr('دفتر الحسابات الذكي'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+              Text(tr('دفتر الحسابات الذكي'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
               Text(tr('سجّل دخولك مرة واحدة ليكون لك حساب في الدفتر برقم خاص بك.'),
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.7, color: muted, fontWeight: FontWeight.w600)),
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.7, color: muted, fontWeight: FontWeight.w500)),
               const Spacer(flex: 4),
               if (Account.appleOffered) ...[
                 _Way(
@@ -107,7 +107,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 child: Center(
                   child: a.busy
                       ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
-                      : Text(_err, textAlign: TextAlign.center, style: const TextStyle(color: kRed, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                      : Text(_err, textAlign: TextAlign.center, style: const TextStyle(color: kRed, fontWeight: FontWeight.w600, fontSize: 13.5)),
                 ),
               ),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -115,7 +115,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(tr('دفترك محفوظ في جوالك وفي حسابك، ولا يراه أحد غيرك.'),
-                      textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: muted, fontWeight: FontWeight.w600)),
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: muted, fontWeight: FontWeight.w500)),
                 ),
               ]),
             ]),
@@ -154,7 +154,7 @@ class _Way extends StatelessWidget {
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 if (google) const _GoogleG(size: 20) else Icon(icon, color: ink, size: 24),
                 const SizedBox(width: 10),
-                Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
+                Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ink)),
               ]),
             ),
           ),
@@ -240,10 +240,10 @@ class _NameScreenState extends State<_NameScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            Text(tr('ما اسمك؟'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+            Text(tr('ما اسمك؟'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Text(tr('يظهر اسمك ورقمك فقط لمن تربط حسابك معه، ولا يستطيع أحد البحث عنك.'),
-                textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, height: 1.7, color: muted, fontWeight: FontWeight.w600)),
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, height: 1.7, color: muted, fontWeight: FontWeight.w500)),
             const SizedBox(height: 26),
             TextField(
               controller: _t,
@@ -252,12 +252,12 @@ class _NameScreenState extends State<_NameScreen> {
               textAlign: TextAlign.center,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _save(),
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
               decoration: InputDecoration(hintText: tr('اسمك'), counterText: ''),
             ),
             SizedBox(
               height: 44,
-              child: Center(child: Text(_err, textAlign: TextAlign.center, style: const TextStyle(color: kRed, fontWeight: FontWeight.w700))),
+              child: Center(child: Text(_err, textAlign: TextAlign.center, style: const TextStyle(color: kRed, fontWeight: FontWeight.w600))),
             ),
             SoftButton(label: a.busy ? tr('لحظة…') : tr('متابعة'), onTap: a.busy ? null : _save),
             const SizedBox(height: 14),

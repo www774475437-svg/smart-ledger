@@ -89,7 +89,7 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ClipRRect(borderRadius: BorderRadius.circular(28), child: Image.asset('assets/images/icon.png', width: 110, height: 110)),
           SizedBox(height: 22),
-          Text(tr('دفتر الحسابات مقفل'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(tr('دفتر الحسابات مقفل'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           SizedBox(height: 24),
           SizedBox(width: 230, child: SoftButton(label: tr('افتح بالبصمة'), icon: Icons.fingerprint_rounded, onTap: _open)),
         ]),

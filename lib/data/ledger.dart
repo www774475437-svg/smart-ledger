@@ -920,8 +920,8 @@ class Ledger extends ChangeNotifier {
     boxes
       ..clear()
       ..addAll([
-        CashBox(id: 'b1', name: (kDemoPays[language] ?? kDemoPays['ar']!)[0].$1, kind: 'bank', color: 0xFF2E8B63),
-        CashBox(id: 'b2', name: (kDemoPays[language] ?? kDemoPays['ar']!)[1].$1, kind: 'wallet', color: 0xFF2F6FB5),
+        CashBox(id: 'b1', name: (kDemoPays[language] ?? kDemoPays['ar']!)[0].$1, kind: 'bank', color: 0xFF30B0C7),
+        CashBox(id: 'b2', name: (kDemoPays[language] ?? kDemoPays['ar']!)[1].$1, kind: 'wallet', color: 0xFF007AFF),
       ]);
     var ci = 0;
     void c(int d, double a, bool inc, String cat, String note, [String box = '', String who = '']) => cash.add(CashLine(

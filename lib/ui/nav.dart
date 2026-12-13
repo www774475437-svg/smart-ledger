@@ -120,7 +120,7 @@ class _NavBarState extends State<NavBar> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(color: kRed, borderRadius: BorderRadius.circular(10)),
-                        child: Text('${widget.badge}', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                        child: Text('${widget.badge}', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700)),
                       ),
                     ),
                 ]),
@@ -128,7 +128,7 @@ class _NavBarState extends State<NavBar> {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(items[i].$2,
-                      maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w800 : FontWeight.w700, color: on ? tone : idle)),
+                      maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: on ? tone : idle)),
                 ),
               ]),
             ),

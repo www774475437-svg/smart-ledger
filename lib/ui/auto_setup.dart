@@ -175,7 +175,7 @@ class _AutoSetupStepsState extends State<AutoSetupSteps> with WidgetsBindingObse
         Center(
           child: TextButton(
             onPressed: () => _go(2),
-            child: Text(tr('الاختصار عندي من قبل على هذا الجوال'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700, fontSize: 13, decoration: TextDecoration.underline)),
+            child: Text(tr('الاختصار عندي من قبل على هذا الجوال'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600, fontSize: 13, decoration: TextDecoration.underline)),
           ),
         ),
         _Back(onTap: () => _go(0)),
@@ -203,7 +203,7 @@ class _AutoSetupStepsState extends State<AutoSetupSteps> with WidgetsBindingObse
                 child: _Glass(
                   on: d.$1 == _cc,
                   onTap: () => setState(() => _cc = d.$1),
-                  child: Text('${flagOf(d.$1)}  ${ar ? d.$3 : d.$4}  +${d.$2}', textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                  child: Text('${flagOf(d.$1)}  ${ar ? d.$3 : d.$4}  +${d.$2}', textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                 ),
               ),
             Padding(
@@ -213,7 +213,7 @@ class _AutoSetupStepsState extends State<AutoSetupSteps> with WidgetsBindingObse
                   final c = await _pickCountry(context);
                   if (c != null) setState(() => _cc = c);
                 },
-                child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.search_rounded, size: 18), const SizedBox(width: 4), Text(tr('كل الدول'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14))]),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.search_rounded, size: 18), const SizedBox(width: 4), Text(tr('كل الدول'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))]),
               ),
             ),
           ],
@@ -238,7 +238,7 @@ class _AutoSetupStepsState extends State<AutoSetupSteps> with WidgetsBindingObse
                 },
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-                  child: Text('${flagOf(_cc)} +$_dial', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  child: Text('${flagOf(_cc)} +$_dial', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 ),
               ),
               Container(width: 1, height: 30, color: kGold.withValues(alpha: 0.35)),
@@ -247,7 +247,7 @@ class _AutoSetupStepsState extends State<AutoSetupSteps> with WidgetsBindingObse
                   controller: _num,
                   keyboardType: TextInputType.phone,
                   onChanged: (_) => setState(() {}),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 0.5),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 0.5),
                   decoration: const InputDecoration(border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false, hintText: '777 123 456', contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16)),
                 ),
               ),
@@ -258,7 +258,7 @@ class _AutoSetupStepsState extends State<AutoSetupSteps> with WidgetsBindingObse
       if (_full != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(22, 4, 22, 0),
-          child: Text(tr('يُرسل إلى: {0}', [_full!]), textDirection: TextDirection.rtl, style: TextStyle(color: muted, fontWeight: FontWeight.w700, fontSize: 13)),
+          child: Text(tr('يُرسل إلى: {0}', [_full!]), textDirection: TextDirection.rtl, style: TextStyle(color: muted, fontWeight: FontWeight.w600, fontSize: 13)),
         ),
       _Next(
         label: tr('التالي'),
@@ -340,7 +340,7 @@ class _AutoSetupStepsState extends State<AutoSetupSteps> with WidgetsBindingObse
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(tr('لم تصلك الرسالة؟'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            Text(tr('لم تصلك الرسالة؟'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             for (final t in [
               tr('تأكّد أنك اخترت «السماح دومًا» حين سألك الآيفون.'),
@@ -352,7 +352,7 @@ class _AutoSetupStepsState extends State<AutoSetupSteps> with WidgetsBindingObse
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Padding(padding: EdgeInsets.only(top: 7), child: Icon(Icons.circle, size: 7, color: kGold)),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(t, style: const TextStyle(height: 1.6, fontWeight: FontWeight.w600))),
+                  Expanded(child: Text(t, style: const TextStyle(height: 1.6, fontWeight: FontWeight.w500))),
                 ]),
               ),
             const SizedBox(height: 14),
@@ -395,10 +395,10 @@ class _Progress extends StatelessWidget {
                 ),
                 child: i < step
                     ? const Icon(Icons.check_rounded, color: Colors.white, size: 19)
-                    : Text('${i + 1}', style: TextStyle(color: i == step ? Colors.white : muted, fontWeight: FontWeight.w800)),
+                    : Text('${i + 1}', style: TextStyle(color: i == step ? Colors.white : muted, fontWeight: FontWeight.w700)),
               ),
               const SizedBox(height: 5),
-              Text(names[i], style: TextStyle(fontSize: 11.5, fontWeight: i == step ? FontWeight.w800 : FontWeight.w600, color: i == step ? toneOf(context) : muted)),
+              Text(names[i], style: TextStyle(fontSize: 11.5, fontWeight: i == step ? FontWeight.w700 : FontWeight.w500, color: i == step ? toneOf(context) : muted)),
             ]),
           ),
           if (i < 3)
@@ -432,13 +432,13 @@ class _Hero extends StatelessWidget {
           Row(children: [
             Container(width: 48, height: 48, decoration: BoxDecoration(color: kGold.withValues(alpha: 0.18), shape: BoxShape.circle), child: Icon(icon, color: _goldSoft)),
             const SizedBox(width: 12),
-            Expanded(child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800))),
+            Expanded(child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700))),
           ]),
           const SizedBox(height: 12),
-          Text(body, style: const TextStyle(color: Color(0xFFE8E2D2), height: 1.75, fontSize: 14, fontWeight: FontWeight.w600)),
+          Text(body, style: const TextStyle(color: Color(0xFFE8E2D2), height: 1.75, fontSize: 14, fontWeight: FontWeight.w500)),
           if (foot != null) ...[
             const SizedBox(height: 10),
-            Text(foot!, style: const TextStyle(color: _goldSoft, fontWeight: FontWeight.w800, fontSize: 13)),
+            Text(foot!, style: const TextStyle(color: _goldSoft, fontWeight: FontWeight.w700, fontSize: 13)),
           ],
         ]),
       );
@@ -450,7 +450,7 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(22, 6, 22, 6),
-        child: Text(text, style: TextStyle(color: mutedOf(context), height: 1.7, fontWeight: FontWeight.w600, fontSize: 13.5)),
+        child: Text(text, style: TextStyle(color: mutedOf(context), height: 1.7, fontWeight: FontWeight.w500, fontSize: 13.5)),
       );
 }
 
@@ -465,7 +465,7 @@ class _Warn extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Icon(CupertinoIcons.exclamationmark_triangle_fill, color: kRed, size: 18),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: const TextStyle(color: kRed, height: 1.6, fontWeight: FontWeight.w700, fontSize: 13))),
+          Expanded(child: Text(text, style: const TextStyle(color: kRed, height: 1.6, fontWeight: FontWeight.w600, fontSize: 13))),
         ]),
       );
 }
@@ -495,7 +495,7 @@ class _Back extends StatelessWidget {
         child: TextButton.icon(
           onPressed: onTap,
           icon: Icon(uiRtl ? CupertinoIcons.chevron_right : CupertinoIcons.chevron_left, size: 15, color: mutedOf(context)),
-          label: Text(tr('رجوع'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+          label: Text(tr('رجوع'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
         ),
       );
 }
@@ -558,8 +558,8 @@ class _CountrySheetState extends State<_CountrySheet> {
             for (final d in list)
               ListTile(
                 leading: Text(flagOf(d.$1), style: const TextStyle(fontSize: 26)),
-                title: Text(ar ? d.$3 : d.$4, style: const TextStyle(fontWeight: FontWeight.w700)),
-                trailing: Text('+${d.$2}', textDirection: TextDirection.ltr, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w800)),
+                title: Text(ar ? d.$3 : d.$4, style: const TextStyle(fontWeight: FontWeight.w600)),
+                trailing: Text('+${d.$2}', textDirection: TextDirection.ltr, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
                 onTap: () => Navigator.pop(context, d.$1),
               ),
           ]),

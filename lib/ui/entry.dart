@@ -57,7 +57,7 @@ class _AccountPickerState extends State<_AccountPicker> {
       child: Column(children: [
         SizedBox(height: 10),
         Container(width: 40, height: 5, decoration: BoxDecoration(color: mutedOf(context).withValues(alpha: 0.4), borderRadius: BorderRadius.circular(3))),
-        Padding(padding: const EdgeInsets.all(14), child: Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+        Padding(padding: const EdgeInsets.all(14), child: Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
@@ -77,10 +77,10 @@ class _AccountPickerState extends State<_AccountPicker> {
                     final b = l.mainBalance(a);
                     return ListTile(
                       leading: NameCircle(a.name, size: 40),
-                      title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(l.group(a.groupId)?.name ?? '', style: TextStyle(color: mutedOf(context), fontSize: 12.5)),
                       trailing: Text('${money(b.$2.abs())} ${curName(b.$1)}',
-                          style: TextStyle(fontWeight: FontWeight.w800, color: b.$2 > 0 ? kGreen : (b.$2 < 0 ? kRed : mutedOf(context)))),
+                          style: TextStyle(fontWeight: FontWeight.w700, color: b.$2 > 0 ? kGreen : (b.$2 < 0 ? kRed : mutedOf(context)))),
                       onTap: () => Navigator.pop(context, a),
                     );
                   },
@@ -349,7 +349,7 @@ class _EntryScreenState extends State<EntryScreen> {
               enabled: !_editing && widget.acc == null,
               textInputAction: TextInputAction.next,
               onSubmitted: (_) => _amountFocus.requestFocus(),
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
               decoration: InputDecoration(
                 hintText: tr('اسم الحساب'),
                 prefixIcon: Padding(
@@ -379,7 +379,7 @@ class _EntryScreenState extends State<EntryScreen> {
                 for (final a in matches)
                   ActionChip(
                     avatar: NameCircle(a.name, size: 22),
-                    label: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    label: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                     shape: const StadiumBorder(),
                     onPressed: () {
                       _name.text = a.name;
@@ -393,7 +393,7 @@ class _EntryScreenState extends State<EntryScreen> {
             Padding(
               padding: EdgeInsets.fromLTRB(8, 8, 8, 0),
               child: Text(tr('رصيده الآن: {0} {1} {2}', [balanceWords(bal), money(bal.abs()), _cur]),
-                  style: TextStyle(color: bal > 0 ? kGreen : kRed, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                  style: TextStyle(color: bal > 0 ? kGreen : kRed, fontWeight: FontWeight.w600, fontSize: 13.5)),
             ),
           if (isNew) ...[
             Padding(
@@ -401,7 +401,7 @@ class _EntryScreenState extends State<EntryScreen> {
               child: Row(children: [
                 Icon(Icons.person_add_alt_1_rounded, size: 18, color: toneOf(context)),
                 SizedBox(width: 6),
-                Text(tr('حساب جديد، في مجموعة:'), style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w700)),
+                Text(tr('حساب جديد، في مجموعة:'), style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w600)),
               ]),
             ),
             Pills<String>(
@@ -429,21 +429,21 @@ class _EntryScreenState extends State<EntryScreen> {
                 textAlign: TextAlign.center,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩.,٫+\-×÷*/()% ]'))],
-                style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: tone),
+                style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: tone),
                 decoration: InputDecoration(
                   hintText: '0',
                   filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
-                  hintStyle: TextStyle(fontSize: 34, color: tone.withValues(alpha: 0.3), fontWeight: FontWeight.w800),
+                  hintStyle: TextStyle(fontSize: 34, color: tone.withValues(alpha: 0.3), fontWeight: FontWeight.w700),
                 ),
               ),
               if (showCalc)
                 Padding(
                   padding: EdgeInsets.only(bottom: 6),
                   child: Text(v == null ? tr('العملية غير مكتملة') : '= ${money(v)}',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: v == null ? mutedOf(context) : toneOf(context))),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: v == null ? mutedOf(context) : toneOf(context))),
                 ),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 for (final o in ['+', '−', '×', '÷', '(', ')'])
@@ -456,7 +456,7 @@ class _EntryScreenState extends State<EntryScreen> {
                         child: InkWell(
                           customBorder: const CircleBorder(),
                           onTap: () => _op(o == '−' ? '-' : o),
-                          child: SizedBox(width: 42, height: 42, child: Center(child: Text(o, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)))),
+                          child: SizedBox(width: 42, height: 42, child: Center(child: Text(o, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)))),
                         ),
                       ),
                     ),
@@ -495,7 +495,7 @@ class _EntryScreenState extends State<EntryScreen> {
                     // his own words: add, change, order, or hide
                     ? ActionChip(
                         avatar: Icon(CupertinoIcons.line_horizontal_3, size: 17, color: toneOf(context)),
-                        label: Text(tr('عباراتي'), style: TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w800, color: toneOf(context))),
+                        label: Text(tr('عباراتي'), style: TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w700, color: toneOf(context))),
                         visualDensity: VisualDensity.compact,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         shape: StadiumBorder(side: BorderSide(color: kGold.withValues(alpha: 0.6))),
@@ -550,7 +550,7 @@ class _EntryScreenState extends State<EntryScreen> {
             Padding(
               padding: EdgeInsets.fromLTRB(8, 16, 8, 0),
               child: Text(after == 0 ? tr('بعد الحفظ يصير الحساب خالصًا') : tr('بعد الحفظ: {0} {1} {2}', [balanceWords(after), money(after.abs()), _cur]),
-                  textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+                  textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
             ),
           SizedBox(height: 22),
           SoftButton(label: _editing ? tr('حفظ التعديل') : tr('حفظ'), icon: CupertinoIcons.checkmark_alt, color: tone, onTap: () => _save()),
@@ -596,7 +596,7 @@ class _EntryScreenState extends State<EntryScreen> {
             child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
               Icon(icon, size: 19, color: toneOf(context)),
               const SizedBox(width: 6),
-              Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+              Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14))),
             ]),
           ),
         ),
@@ -763,8 +763,8 @@ class _QuickSheetState extends State<_QuickSheet> {
           child: Row(children: [
             Icon(i, size: 19, color: mutedOf(context)),
             const SizedBox(width: 8),
-            SizedBox(width: 70, child: Text(k, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600))),
-            Expanded(child: Text(v.isEmpty ? '—' : v, style: TextStyle(fontWeight: FontWeight.w800, color: c))),
+            SizedBox(width: 70, child: Text(k, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w500))),
+            Expanded(child: Text(v.isEmpty ? '—' : v, style: TextStyle(fontWeight: FontWeight.w700, color: c))),
           ]),
         );
     return Padding(
@@ -779,7 +779,7 @@ class _QuickSheetState extends State<_QuickSheet> {
           Row(children: [
             IconSquare(Icons.lightbulb_rounded, color: kGoldDeep, size: 38),
             SizedBox(width: 10),
-            Expanded(child: Text(tr('اكتب كما تتكلم'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+            Expanded(child: Text(tr('اكتب كما تتكلم'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
           ]),
           SizedBox(height: 6),
           Text(tr('اكتب أو تكلّم، مثل: «عند ناصر 50 دولار حق الباقة» أو «أعطاني صالح 200 سعودي» أو «محمد سدد 100».'),
@@ -790,7 +790,7 @@ class _QuickSheetState extends State<_QuickSheet> {
             autofocus: true,
             minLines: 2,
             maxLines: 4,
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.5),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, height: 1.5),
             decoration: InputDecoration(
               hintText: _writing ? tr('يكتب ما قلته…') : (_listening ? tr('تكلّم الآن، ثم اضغط إيقاف') : tr('اكتب هنا، أو اضغط الميكروفون وتكلّم')),
               suffixIcon: Padding(
@@ -820,13 +820,13 @@ class _QuickSheetState extends State<_QuickSheet> {
           if (u != null && u.account == null && u.choices.isNotEmpty) ...[
             SizedBox(height: 12),
             Text(u.choices.length == 1 ? tr('هل تقصد؟') : tr('يوجد أكثر من حساب بهذا الاسم، أيّهم تقصد؟'),
-                style: const TextStyle(fontWeight: FontWeight.w800, color: kGoldDeep)),
+                style: const TextStyle(fontWeight: FontWeight.w700, color: kGoldDeep)),
             SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final a in u.choices)
                 ActionChip(
                   avatar: NameCircle(a.name, size: 22),
-                  label: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  label: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                   shape: const StadiumBorder(),
                   onPressed: () => setState(() {
                     u.account = a;
@@ -861,7 +861,7 @@ class _QuickSheetState extends State<_QuickSheet> {
                     u.name.isEmpty
                         ? tr('لم أعرف الاسم، اكتبه بعد «عند» أو «من».')
                         : (u.amount == null ? tr('لم أجد المبلغ.') : tr('لم أعرف هل هو «عنده لي» أم «عندي له»، اختره في الصفحة التالية.')),
-                    style: const TextStyle(color: kGoldDeep, fontWeight: FontWeight.w700, fontSize: 13)),
+                    style: const TextStyle(color: kGoldDeep, fontWeight: FontWeight.w600, fontSize: 13)),
               ),
           ],
           SizedBox(height: 16),
@@ -934,10 +934,10 @@ class _TransferScreenState extends State<TransferScreen> {
               SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(label, style: TextStyle(color: mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w600)),
-                  Text(a?.name ?? tr('اختر الحساب'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  Text(label, style: TextStyle(color: mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w500)),
+                  Text(a?.name ?? tr('اختر الحساب'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                   if (b != null && b != 0)
-                    Text('${balanceWords(b)} ${money(b.abs())} ${curName(_cur)}', style: TextStyle(fontSize: 12.5, color: b > 0 ? kGreen : kRed, fontWeight: FontWeight.w700)),
+                    Text('${balanceWords(b)} ${money(b.abs())} ${curName(_cur)}', style: TextStyle(fontSize: 12.5, color: b > 0 ? kGreen : kRed, fontWeight: FontWeight.w600)),
                 ]),
               ),
               Icon(Icons.unfold_more_rounded, color: mutedOf(context)),
@@ -982,7 +982,7 @@ class _TransferScreenState extends State<TransferScreen> {
           controller: _amount,
           textAlign: TextAlign.center,
           keyboardType: TextInputType.numberWithOptions(decimal: true),
-          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: toneOf(context)),
+          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: toneOf(context)),
           decoration: InputDecoration(hintText: tr('المبلغ')),
         ),
         SizedBox(height: 12),
@@ -996,7 +996,7 @@ class _TransferScreenState extends State<TransferScreen> {
           child: ListTile(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             leading: Icon(Icons.calendar_month_rounded, color: toneOf(context)),
-            title: Text(dateText(_date), style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Text(dateText(_date), style: const TextStyle(fontWeight: FontWeight.w600)),
             onTap: () async {
               final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: DateTime(2100));
               if (d != null) setState(() => _date = DateTime(d.year, d.month, d.day, DateTime.now().hour, DateTime.now().minute));
@@ -1077,9 +1077,9 @@ class _MyNotesSheetState extends State<_MyNotesSheet> {
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.78,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
-          Text(tr('عباراتي'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          Text(tr('عباراتي'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text(tr('كلمات جاهزة تضغطها فتُكتب في التفاصيل. رتّبها بسحب الخطوط الثلاثة.'), textAlign: TextAlign.center, style: TextStyle(color: muted, height: 1.6, fontWeight: FontWeight.w600, fontSize: 13)),
+          Text(tr('كلمات جاهزة تضغطها فتُكتب في التفاصيل. رتّبها بسحب الخطوط الثلاثة.'), textAlign: TextAlign.center, style: TextStyle(color: muted, height: 1.6, fontWeight: FontWeight.w500, fontSize: 13)),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
@@ -1111,7 +1111,7 @@ class _MyNotesSheetState extends State<_MyNotesSheet> {
                     ListTile(
                       key: ValueKey('mn$n'),
                       leading: ReorderableDragStartListener(index: i, child: Icon(CupertinoIcons.line_horizontal_3, color: toneOf(context))),
-                      title: Text(n, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      title: Text(n, style: const TextStyle(fontWeight: FontWeight.w600)),
                       onTap: () => _change(i),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(icon: Icon(CupertinoIcons.pencil, size: 19, color: toneOf(context)), onPressed: () => _change(i)),
@@ -1130,12 +1130,12 @@ class _MyNotesSheetState extends State<_MyNotesSheet> {
           if (past.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 14, 6, 6),
-              child: Text(tr('من قيودك السابقة'), style: TextStyle(color: muted, fontWeight: FontWeight.w800)),
+              child: Text(tr('من قيودك السابقة'), style: TextStyle(color: muted, fontWeight: FontWeight.w700)),
             ),
             GroupCard(children: [
               for (final n in past)
                 ListTile(
-                  title: Text(n, style: TextStyle(fontWeight: FontWeight.w700, color: l.hiddenNotes.contains(n) ? muted : null, decoration: l.hiddenNotes.contains(n) ? TextDecoration.lineThrough : null)),
+                  title: Text(n, style: TextStyle(fontWeight: FontWeight.w600, color: l.hiddenNotes.contains(n) ? muted : null, decoration: l.hiddenNotes.contains(n) ? TextDecoration.lineThrough : null)),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton(
                       tooltip: tr('أضفها إلى عباراتي'),

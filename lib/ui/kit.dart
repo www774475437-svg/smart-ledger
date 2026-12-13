@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoPageTransitionsBuilder;
 
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'about.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,9 @@ const kGoldLight = Color(0xFFE3C67A);
 const kGreen = Color(0xFF2E8B63);
 const kRed = Color(0xFFD64545);
 
+/// The letters: the iPhone's own font on Apple devices, and its nearest kin elsewhere.
+final String? kFont = (!kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS)) ? null : 'Plex';
+
 bool isDark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 Color toneOf(BuildContext c) => isDark(c) ? const Color(0xFFDCC07A) : kGoldDeep;
 Color inkOf(BuildContext c) => isDark(c) ? Colors.white : const Color(0xFF1F1B14);
@@ -28,13 +32,13 @@ ThemeData buildTheme(bool dark) {
   final scheme = ColorScheme.fromSeed(seedColor: kGold, brightness: dark ? Brightness.dark : Brightness.light).copyWith(
     primary: primary,
     secondary: kGold,
-    surface: dark ? const Color(0xFF121214) : Colors.white,
+    surface: dark ? const Color(0xFF1C1C1E) : Colors.white,
   );
   final ink = dark ? Colors.white : const Color(0xFF1F1B14);
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    fontFamily: 'Tajawal',
+    fontFamily: kFont,
     scaffoldBackgroundColor: bg,
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: CupertinoPageTransitionsBuilder(),
@@ -59,12 +63,12 @@ ThemeData buildTheme(bool dark) {
             elevation: 0,
             minimumSize: const Size(64, 48),
             shape: const StadiumBorder(),
-            textStyle: const TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w800, fontSize: 15))),
+            textStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700, fontSize: 15))),
     textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
             foregroundColor: primary,
             shape: const StadiumBorder(),
-            textStyle: const TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700, fontSize: 15))),
+            textStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 15))),
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(Colors.white),
       thumbIcon: const WidgetStatePropertyAll(Icon(Icons.circle, color: Colors.transparent)),
@@ -95,7 +99,7 @@ ThemeData buildTheme(bool dark) {
       elevation: 0,
       centerTitle: true,
       foregroundColor: ink,
-      titleTextStyle: TextStyle(fontFamily: 'Tajawal', fontSize: 19, fontWeight: FontWeight.w800, color: ink),
+      titleTextStyle: TextStyle(fontFamily: kFont, fontSize: 19, fontWeight: FontWeight.w700, color: ink),
     ),
   );
 }
@@ -140,9 +144,9 @@ void toast(BuildContext c, String m, {bool bad = false}) {
                       child: Text(m,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontFamily: 'Tajawal',
+                              fontFamily: kFont,
                               fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               height: 1.4,
                               decoration: TextDecoration.none,
                               color: dark ? const Color(0xFFE9E3D2) : const Color(0xFF1C1810))),
@@ -393,7 +397,7 @@ class _LensTabsState extends State<LensTabs> {
                         child: Text(widget.items[i],
                             maxLines: 1,
                             style: TextStyle(
-                                fontSize: 14, fontWeight: i == at ? FontWeight.w800 : FontWeight.w600, color: i == at ? toneAt(i) : idle)),
+                                fontSize: 14, fontWeight: i == at ? FontWeight.w700 : FontWeight.w500, color: i == at ? toneAt(i) : idle)),
                       ),
                     ),
                   ),
@@ -525,7 +529,7 @@ class _GlassMenuState<T> extends State<_GlassMenu<T>> {
             child: Text(it.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontFamily: 'Tajawal', fontSize: 15.5, fontWeight: FontWeight.w600, decoration: TextDecoration.none, color: c)),
+                style: TextStyle(fontFamily: kFont, fontSize: 15.5, fontWeight: FontWeight.w500, decoration: TextDecoration.none, color: c)),
           ),
         ]),
       );
@@ -594,7 +598,7 @@ class _GlassMenuState<T> extends State<_GlassMenu<T>> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(color: const Color(0xF21F1B14), borderRadius: BorderRadius.circular(18)),
                 child: Text(_tip!,
-                    style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 13, height: 1.5, fontWeight: FontWeight.w700, decoration: TextDecoration.none)),
+                    style: TextStyle(fontFamily: kFont, color: Colors.white, fontSize: 13, height: 1.5, fontWeight: FontWeight.w600, decoration: TextDecoration.none)),
               ),
             ),
           ),
@@ -613,24 +617,26 @@ class IconSquare extends StatelessWidget {
   const IconSquare(this.icon, {super.key, this.color, this.size = 42});
   @override
   Widget build(BuildContext context) {
-    final c = color ?? toneOf(context);
-    // a soft round badge, like the rows of «منتقيات الشعر»
+    final c = color ?? kGoldDeep;
+    // a filled rounded tile with a white sign, like the rows of the iPhone's settings
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: c.withValues(alpha: isDark(context) ? 0.18 : 0.11), shape: BoxShape.circle),
-      child: Icon(icon, color: c, size: size * 0.5),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(c, Colors.white, 0.14)!, c]),
+        borderRadius: BorderRadius.circular(size * 0.27),
+      ),
+      child: Icon(icon, color: Colors.white, size: size * 0.58),
     );
   }
 }
 
-/// Each row's badge takes its own quiet colour, the same for the same icon wherever it shows,
-/// so a page of rows is not all one colour. Red stays for what deletes.
+/// Each row's tile takes its own colour from one family, the same for the same icon wherever it
+/// shows, so a page of rows is not all one colour. Red stays for what deletes.
 Color rowTint(BuildContext context, IconData icon) {
-  const light = [0xFF1E7A5A, 0xFF2F6FB5, 0xFFB9722A, 0xFF7C56B8, 0xFF1F8E9A, 0xFFB5527A, 0xFF5B6BC0, 0xFF8A7A1F, 0xFFB65A3C, 0xFF3F8F4F, 0xFF4F7A96, 0xFF9A5BA8];
-  const dark = [0xFF5FD0A6, 0xFF7FB6F2, 0xFFF0B46A, 0xFFB79BEA, 0xFF6FD3DC, 0xFFF09ABD, 0xFF9DA9F0, 0xFFD9C766, 0xFFF09C7E, 0xFF86D694, 0xFF93BDD6, 0xFFD79BE2];
+  const tones = [0xFFFF9500, 0xFF34C759, 0xFF00C7BE, 0xFF30B0C7, 0xFF32ADE6, 0xFF007AFF, 0xFF5856D6, 0xFFAF52DE, 0xFFFF2D55, 0xFF8E8E93, 0xFFA2845E];
   final h = ((icon.codePoint * 2654435761) & 0x7fffffff) >> 7;
-  return Color((isDark(context) ? dark : light)[h % light.length]);
+  return Color(tones[h % tones.length]);
 }
 
 /// A small rounded button with a word, for the tops of pages, all of one look.
@@ -659,7 +665,7 @@ class TopPill extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 16, color: c),
             const SizedBox(width: 5),
-            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: c)),
+            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c)),
           ]),
         ),
       ),
@@ -685,23 +691,27 @@ class GroupCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
             child: Row(children: [
-              Expanded(child: Text(title!, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: toneOf(context)))),
+              Expanded(child: Text(title!, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: toneOf(context)))),
               if (action != null) action!,
             ]),
           ),
-        for (var i = 0; i < shown.length; i++)
-          Padding(
-            padding: EdgeInsets.only(bottom: i < shown.length - 1 ? 10 : 0),
-            child: Container(
-              decoration: BoxDecoration(
-                color: dark ? Colors.white.withValues(alpha: 0.06) : Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: dark ? Colors.white10 : const Color(0x14000000)),
-                boxShadow: dark ? null : const [BoxShadow(color: Color(0x08000000), blurRadius: 8, offset: Offset(0, 2))],
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: shown[i],
+        if (shown.isNotEmpty)
+          Container(
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF1C1C1E) : Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(26),
             ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var i = 0; i < shown.length; i++) ...[
+                if (i > 0)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(start: shown[i] is GroupTile ? 62 : 16, end: 16),
+                    child: Container(height: 0.6, color: dark ? Colors.white12 : const Color(0x1F3C3C43)),
+                  ),
+                shown[i],
+              ],
+            ]),
           ),
       ]),
     );
@@ -722,13 +732,13 @@ class GroupTile extends StatelessWidget {
         onTap: onTap,
         onLongPress: aboutOf(title) == null ? null : () => explain(context, aboutOf(title)),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           child: Row(children: [
-            IconSquare(icon, color: color == kRed ? kRed : rowTint(context, icon)),
+            IconSquare(icon, size: 32, color: color == kRed ? const Color(0xFFFF3B30) : rowTint(context, icon)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: titleColor)),
+                Text(title, style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16.5, color: titleColor)),
                 if (subtitle != null && subtitle!.isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Text(subtitle!, style: TextStyle(fontSize: 13, height: 1.4, color: mutedOf(context))),
@@ -774,7 +784,7 @@ class Pills<T> extends StatelessWidget {
               boxShadow: on ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 3))] : null,
             ),
             child: Text(label(v),
-                style: TextStyle(color: on ? tone : inkOf(context), fontWeight: on ? FontWeight.w800 : FontWeight.w600, fontSize: 14)),
+                style: TextStyle(color: on ? tone : inkOf(context), fontWeight: on ? FontWeight.w700 : FontWeight.w500, fontSize: 14)),
           ),
         ),
       );
@@ -867,7 +877,7 @@ class SoftButton extends StatelessWidget {
                             child: Text(label,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: ink))),
+                                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: ink))),
                       ]),
                     ),
                   ),
@@ -892,7 +902,7 @@ class PageHead extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 22, 6),
       child: Row(children: [
-        Expanded(child: Text(title, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, height: 1.3))),
+        Expanded(child: Text(title, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, height: 1.3))),
         if (actions.isNotEmpty)
           Container(
             decoration: BoxDecoration(
@@ -929,7 +939,7 @@ class HintCard extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(padding: const EdgeInsets.only(top: 2), child: Icon(icon, color: tone, size: 22)),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 13.8, height: 1.6, fontWeight: FontWeight.w600))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 13.8, height: 1.6, fontWeight: FontWeight.w500))),
           InkWell(
             customBorder: const CircleBorder(),
             onTap: onClose,
@@ -946,13 +956,13 @@ Future<bool> confirm(BuildContext c, String title, String body, {String? yes, bo
   final r = await showDialog<bool>(
     context: c,
     builder: (ctx) => AlertDialog(
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
       content: Text(body, style: const TextStyle(height: 1.6)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('إلغاء'))),
         TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(yes ?? tr('نعم'), style: TextStyle(color: danger ? kRed : null, fontWeight: FontWeight.w800))),
+            child: Text(yes ?? tr('نعم'), style: TextStyle(color: danger ? kRed : null, fontWeight: FontWeight.w700))),
       ],
     ),
   );
@@ -965,7 +975,7 @@ Future<String?> askText(BuildContext c, String title, {String initial = '', Stri
   return showDialog<String>(
     context: c,
     builder: (ctx) => AlertDialog(
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
       content: TextField(
         controller: ctl,
         autofocus: true,
@@ -975,7 +985,7 @@ Future<String?> askText(BuildContext c, String title, {String initial = '', Stri
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء'))),
-        TextButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: Text(tr('حفظ'), style: const TextStyle(fontWeight: FontWeight.w800))),
+        TextButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: Text(tr('حفظ'), style: const TextStyle(fontWeight: FontWeight.w700))),
       ],
     ),
   );
@@ -1013,10 +1023,63 @@ class NameCircle extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(c, Colors.white, 0.18)!, c]),
       ),
-      child: Text(letter, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.42, height: 1.2)),
+      child: Text(letter, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * 0.42, height: 1.2)),
     );
   }
 }
 
 /// Room to leave at the end of a page so the last line is not under the floating bar.
 double barRoom(BuildContext c) => MediaQuery.of(c).padding.bottom + 110;
+
+
+/// A search capsule like the iPhone's: a glass sign, the words, and a cross that clears them.
+class SearchPill extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final bool autofocus;
+  const SearchPill({super.key, required this.controller, required this.hint, required this.onChanged, this.autofocus = true});
+  @override
+  Widget build(BuildContext context) {
+    final dark = isDark(context);
+    return Container(
+      height: 48,
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF1C1C1E) : Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: dark ? null : const [BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 4))],
+      ),
+      padding: const EdgeInsetsDirectional.only(start: 14, end: 6),
+      child: Row(children: [
+        Icon(CupertinoIcons.search, size: 20, color: mutedOf(context)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            autofocus: autofocus,
+            onChanged: onChanged,
+            textInputAction: TextInputAction.search,
+            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w500),
+            decoration: InputDecoration(
+                hintText: hint,
+                filled: false,
+                isDense: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: EdgeInsets.zero),
+          ),
+        ),
+        if (controller.text.isNotEmpty)
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: Icon(CupertinoIcons.xmark_circle_fill, size: 19, color: mutedOf(context)),
+            onPressed: () {
+              controller.clear();
+              onChanged('');
+            },
+          ),
+      ]),
+    );
+  }
+}

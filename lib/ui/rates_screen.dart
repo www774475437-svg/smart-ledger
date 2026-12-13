@@ -81,10 +81,10 @@ class _RatesScreenState extends State<RatesScreen> {
                     controller: _amount,
                     textAlign: TextAlign.center,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: toneOf(context)),
+                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: toneOf(context)),
                   ),
                   SizedBox(height: 10),
-                  Text(tr('من'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+                  Text(tr('من'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
                   SizedBox(height: 6),
                   Pills<String>(values: l.currencies, selected: _from, label: curName, onChanged: (c) => setState(() => _from = c)),
                   Center(
@@ -97,7 +97,7 @@ class _RatesScreenState extends State<RatesScreen> {
                           })),
                     ),
                   ),
-                  Text(tr('إلى'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+                  Text(tr('إلى'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
                   SizedBox(height: 6),
                   Pills<String>(values: l.currencies, selected: _to, label: curName, onChanged: (c) => setState(() => _to = c)),
                   SizedBox(height: 14),
@@ -107,7 +107,7 @@ class _RatesScreenState extends State<RatesScreen> {
                     child: Text(
                       out == null ? tr('لا يُعرف سعر إحدى العملتين، اكتبه من القائمة في الأسفل') : '${money(v)} ${curName(_from)} = ${_plain(out)} ${curName(_to)}',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: out == null ? 14 : 19, fontWeight: FontWeight.w800),
+                      style: TextStyle(fontSize: out == null ? 14 : 19, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ]),
@@ -120,12 +120,12 @@ class _RatesScreenState extends State<RatesScreen> {
                 for (final c in l.currencies)
                   ListTile(
                     leading: IconSquare(Icons.payments_rounded, color: r.isManual(c) ? kGoldDeep : null),
-                    title: Text(curName(c), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    title: Text(curName(c), style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(
                       r.isManual(c) ? tr('سعر كتبته أنت') : (r.perDollar(c) == null ? tr('غير معروف، اضغط لتكتبه') : tr('من الإنترنت')),
-                      style: TextStyle(fontSize: 12.5, color: r.isManual(c) ? kGoldDeep : mutedOf(context), fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 12.5, color: r.isManual(c) ? kGoldDeep : mutedOf(context), fontWeight: FontWeight.w500),
                     ),
-                    trailing: Text(r.perDollar(c) == null ? '—' : _plain(r.perDollar(c)!), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    trailing: Text(r.perDollar(c) == null ? '—' : _plain(r.perDollar(c)!), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                     onTap: () => _edit(c),
                   ),
               ],

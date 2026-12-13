@@ -51,26 +51,26 @@ IconData kindIcon(String k) => _kKindIcons[k] ?? CupertinoIcons.circle_grid_3x3_
 
 /// Each kind keeps one colour everywhere, warm and set apart from the others of its list.
 const _kKindColors = <String, int>{
-  'طعام وشراب': 0xFFE8A33D,
-  'طعام': 0xFFE8A33D,
-  'فواتير': 0xFFD9573B,
-  'تسوّق': 0xFFC2453F,
-  'صحة': 0xFFE0719A,
-  'مواصلات': 0xFF3D8FD1,
-  'بيت': 0xFF2E8B63,
-  'عائلة': 0xFF8E62C9,
-  'تعليم': 0xFF1F8E9A,
-  'ترفيه': 0xFFF2C230,
-  'إيجار': 0xFFB9722A,
-  'بضاعة': 0xFF8E62C9,
-  'رواتب': 0xFF1F8E9A,
-  'كهرباء': 0xFFF2C230,
-  'ماء': 0xFF3D8FD1,
-  'إنترنت وهاتف': 0xFF5B6BD6,
-  'صيانة': 0xFFD9573B,
-  'نقل': 0xFF2E8B63,
-  'ضرائب ورسوم': 0xFFC2453F,
-  'أخرى': 0xFF9A9488,
+  'طعام وشراب': 0xFF34C759,
+  'طعام': 0xFF34C759,
+  'فواتير': 0xFF007AFF,
+  'تسوّق': 0xFFFF9500,
+  'صحة': 0xFFFF2D55,
+  'مواصلات': 0xFFAF52DE,
+  'بيت': 0xFF30B0C7,
+  'عائلة': 0xFF5856D6,
+  'تعليم': 0xFF32ADE6,
+  'ترفيه': 0xFFFFCC00,
+  'إيجار': 0xFFFF9500,
+  'بضاعة': 0xFF007AFF,
+  'رواتب': 0xFF34C759,
+  'كهرباء': 0xFFFFCC00,
+  'ماء': 0xFF32ADE6,
+  'إنترنت وهاتف': 0xFF5856D6,
+  'صيانة': 0xFFFF2D55,
+  'نقل': 0xFF30B0C7,
+  'ضرائب ورسوم': 0xFFAF52DE,
+  'أخرى': 0xFF8E8E93,
 };
 
 Color kindColor(String k) {
@@ -118,7 +118,7 @@ List<CashBox> allBoxes() {
   final l = Ledger.I;
   // the first box's own colour is kept under the mark '_cash'
   final own = l.boxes.where((b) => b.id == '_cash').toList();
-  return [CashBox(id: '', name: tr('نقد'), kind: 'cash', color: own.isEmpty ? 0xFFC2453F : own.first.color), ...l.boxes.where((b) => b.id != '_cash')];
+  return [CashBox(id: '', name: tr('نقد'), kind: 'cash', color: own.isEmpty ? 0xFFFF6B5E : own.first.color), ...l.boxes.where((b) => b.id != '_cash')];
 }
 String boxName(String id) => allBoxes().firstWhere((b) => b.id == id, orElse: () => allBoxes().first).name;
 IconData boxIcon(String kind) => kind == 'bank' ? CupertinoIcons.building_2_fill : (kind == 'wallet' ? CupertinoIcons.device_phone_portrait : CupertinoIcons.money_dollar);
@@ -145,6 +145,8 @@ class _CashScreenState extends State<CashScreen> {
   int _span = 3; // 0: 7 days, 1: 30 days, 2: 90 days, 3: a month
   String? _cur;
   String? _box; // null: all boxes
+  final _q = TextEditingController();
+  bool _searching = false;
   Ledger get l => Ledger.I;
 
   static const _months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -182,7 +184,7 @@ class _CashScreenState extends State<CashScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 IconButton(onPressed: () => set(() => y--), icon: Icon(uiRtl ? CupertinoIcons.chevron_right : CupertinoIcons.chevron_left)),
-                Text('$y', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                Text('$y', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                 IconButton(onPressed: y >= now.year ? null : () => set(() => y++), icon: Icon(uiRtl ? CupertinoIcons.chevron_left : CupertinoIcons.chevron_right)),
               ]),
               const SizedBox(height: 8),
@@ -208,14 +210,14 @@ class _CashScreenState extends State<CashScreen> {
                             color: on ? kGold.withValues(alpha: 0.25) : kGold.withValues(alpha: 0.06),
                             border: Border.all(color: on ? kGold : kGold.withValues(alpha: 0.2), width: on ? 1.6 : 1),
                           ),
-                          child: Text(tr(_months[m - 1]), style: TextStyle(fontWeight: FontWeight.w800, color: later ? mutedOf(bc).withValues(alpha: 0.5) : null)),
+                          child: Text(tr(_months[m - 1]), style: TextStyle(fontWeight: FontWeight.w700, color: later ? mutedOf(bc).withValues(alpha: 0.5) : null)),
                         ),
                       );
                     }),
                 ],
               ),
               const SizedBox(height: 10),
-              TextButton(onPressed: () => Navigator.pop(bc, DateTime(now.year, now.month)), child: Text(tr('هذا الشهر'), style: const TextStyle(fontWeight: FontWeight.w800))),
+              TextButton(onPressed: () => Navigator.pop(bc, DateTime(now.year, now.month)), child: Text(tr('هذا الشهر'), style: const TextStyle(fontWeight: FontWeight.w700))),
             ]),
           ),
         ),
@@ -251,7 +253,10 @@ class _CashScreenState extends State<CashScreen> {
             final cur = _cur!;
             final (from, to) = _range;
             bool inBox(CashLine c) => _box == null || c.box == _box;
-            final mine = l.cash.where((c) => c.cur == cur && c.date >= from && c.date < to && inBox(c)).toList()..sort((a, b) => b.date.compareTo(a.date));
+            final k = normName(westDigits(_q.text.trim()));
+            bool hit(CashLine c) =>
+                k.isEmpty || normName(c.note).contains(k) || normName(c.who).contains(k) || normName(tr(c.cat)).contains(k) || normName(c.cat).contains(k) || money(c.amount).replaceAll(',', '').contains(k);
+            final mine = l.cash.where((c) => c.cur == cur && c.date >= from && c.date < to && inBox(c) && hit(c)).toList()..sort((a, b) => b.date.compareTo(a.date));
             final real = mine.where((c) => c.xfer.isEmpty);
             double sum(Iterable<CashLine> x, bool inc) => x.where((c) => c.income == inc).fold(0.0, (s, c) => s + c.amount);
             final inn = sum(real, true), out = sum(real, false);
@@ -291,8 +296,25 @@ class _CashScreenState extends State<CashScreen> {
               padding: EdgeInsets.only(bottom: barRoom(context)),
               children: [
                 PageHead(title: tr('الصندوق'), actions: [
+                  IconButton(
+                      tooltip: tr('بحث'),
+                      icon: Icon(_searching ? CupertinoIcons.xmark : CupertinoIcons.search),
+                      onPressed: () => setState(() {
+                            _searching = !_searching;
+                            if (!_searching) _q.clear();
+                          })),
                   IconButton(tooltip: tr('اكتب كما تتكلم'), icon: const Icon(Icons.lightbulb_outline_rounded), onPressed: _quick),
                 ]),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  child: _searching
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                          child: SearchPill(controller: _q, hint: tr('ابحث في الوصف أو الشخص أو المبلغ'), onChanged: (_) => setState(() {})),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
 
                 // what he holds, and this time's in and out
                 Padding(
@@ -305,20 +327,20 @@ class _CashScreenState extends State<CashScreen> {
                       boxShadow: [BoxShadow(color: const Color(0xFF0F271D).withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 10))],
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(_box == null ? tr('مجموع خزائنك') : boxName(_box!), style: const TextStyle(color: Color(0xFFE9DFC6), fontWeight: FontWeight.w700, fontSize: 13.5)),
+                      Text(_box == null ? tr('مجموع خزائنك') : boxName(_box!), style: const TextStyle(color: Color(0xFFE9DFC6), fontWeight: FontWeight.w600, fontSize: 13.5)),
                       const SizedBox(height: 4),
                       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                         Flexible(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: AlignmentDirectional.centerStart,
-                            child: Text(money(held), style: TextStyle(color: held < 0 ? const Color(0xFFFFB4A8) : Colors.white, fontSize: 36, fontWeight: FontWeight.w800)),
+                            child: Text(money(held), style: TextStyle(color: held < 0 ? const Color(0xFFFFB4A8) : Colors.white, fontSize: 36, fontWeight: FontWeight.w700)),
                           ),
                         ),
                         const SizedBox(width: 6),
                         Padding(
                           padding: const EdgeInsets.only(bottom: 7),
-                          child: Text(curName(cur), style: const TextStyle(color: Color(0xFFF0CF78), fontWeight: FontWeight.w800)),
+                          child: Text(curName(cur), style: const TextStyle(color: Color(0xFFF0CF78), fontWeight: FontWeight.w700)),
                         ),
                       ]),
                       const SizedBox(height: 12),
@@ -357,11 +379,11 @@ class _CashScreenState extends State<CashScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
                   child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                    _Do(icon: CupertinoIcons.arrow_up_right, label: tr('صرف'), color: kRed, onTap: () => editCash(context, _blank(false), isNew: true)),
-                    _Do(icon: CupertinoIcons.arrow_down_left, label: tr('دخل'), color: kGreen, onTap: () => editCash(context, _blank(true), isNew: true)),
-                    _Do(icon: CupertinoIcons.arrow_right_arrow_left, label: tr('تحويل'), color: const Color(0xFF1F8E9A), onTap: () => moveBetween(context, cur)),
-                    _Do(icon: CupertinoIcons.person_2_fill, label: tr('دين'), color: const Color(0xFFE2A23B), onTap: () => openQuick(context)),
-                    _Do(icon: CupertinoIcons.person_3_fill, label: tr('حسبة'), color: const Color(0xFF7C56B8), onTap: () => splitBill(context, cur)),
+                    _Do(icon: CupertinoIcons.arrow_up_right, label: tr('صرف'), color: const Color(0xFFFF3B30), onTap: () => editCash(context, _blank(false), isNew: true)),
+                    _Do(icon: CupertinoIcons.arrow_down_left, label: tr('دخل'), color: const Color(0xFF34C759), onTap: () => editCash(context, _blank(true), isNew: true)),
+                    _Do(icon: CupertinoIcons.arrow_right_arrow_left, label: tr('تحويل'), color: const Color(0xFF007AFF), onTap: () => moveBetween(context, cur)),
+                    _Do(icon: CupertinoIcons.person_2_fill, label: tr('دين'), color: const Color(0xFFFF9500), onTap: () => openQuick(context)),
+                    _Do(icon: CupertinoIcons.person_3_fill, label: tr('حسبة'), color: const Color(0xFFAF52DE), onTap: () => splitBill(context, cur)),
                   ]),
                 ),
 
@@ -397,8 +419,8 @@ class _CashScreenState extends State<CashScreen> {
                               painter: DonutPainter([for (final e in shown) e.value], [for (final e in shown) kindColor(e.key)], grow: g, width: 22),
                               child: Center(
                                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                  FittedBox(child: Text(money(out), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
-                                  Text(curName(cur), style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                  FittedBox(child: Text(money(out), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
+                                  Text(curName(cur), style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w600)),
                                 ]),
                               ),
                             ),
@@ -413,10 +435,10 @@ class _CashScreenState extends State<CashScreen> {
                                 child: Row(children: [
                                   Container(width: 10, height: 10, decoration: BoxDecoration(color: kindColor(e.key), borderRadius: BorderRadius.circular(3))),
                                   const SizedBox(width: 8),
-                                  Expanded(child: Text(tr(e.key), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+                                  Expanded(child: Text(tr(e.key), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
                                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                    Text(money(e.value), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                                    Text('${out <= 0 ? 0 : (e.value * 100 / out).round()}%', style: TextStyle(color: muted, fontSize: 10.5, fontWeight: FontWeight.w700)),
+                                    Text(money(e.value), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                                    Text('${out <= 0 ? 0 : (e.value * 100 / out).round()}%', style: TextStyle(color: muted, fontSize: 10.5, fontWeight: FontWeight.w600)),
                                   ]),
                                 ]),
                               ),
@@ -435,7 +457,7 @@ class _CashScreenState extends State<CashScreen> {
                         icon: Icons.storefront_rounded,
                         title: e.key,
                         subtitle: tr('{0} مرة', [real.where((c) => !c.income && c.who == e.key).length]),
-                        trailing: Text(money(e.value), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                        trailing: Text(money(e.value), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                       ),
                     ]),
                   ]),
@@ -457,7 +479,7 @@ class _CashScreenState extends State<CashScreen> {
                           trailing: r.amount == null
                               ? null
                               : Text('${money(r.amount!)} ${curName(r.cur ?? l.defaultCur)}',
-                                  style: TextStyle(color: r.payDir == -1 ? kGreen : kRed, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                                  style: TextStyle(color: r.payDir == -1 ? kGreen : kRed, fontWeight: FontWeight.w700, fontSize: 13.5)),
                           onTap: a == null ? null : () => openStatement(context, a),
                         );
                       }),
@@ -468,7 +490,7 @@ class _CashScreenState extends State<CashScreen> {
                 if (mine.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(34),
-                    child: Text(tr('لا شيء هنا بعد.\nسجّل دخلك ومصروفك من الأزرار، وهي منفصلة عن حسابات الناس.'),
+                    child: Text(k.isNotEmpty ? tr('لا شيء بهذا البحث') : tr('لا شيء هنا بعد.\nسجّل دخلك ومصروفك من الأزرار، وهي منفصلة عن حسابات الناس.'),
                         textAlign: TextAlign.center, style: TextStyle(color: muted, height: 1.8, fontSize: 14.5)),
                   )
                 else
@@ -508,7 +530,7 @@ class _HeroChip extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 14, color: const Color(0xFFF0CF78)),
             const SizedBox(width: 5),
-            Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
+            Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
           ]),
         ),
       );
@@ -539,28 +561,28 @@ class _BoxCard extends StatelessWidget {
           width: 172,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [c, Color.lerp(c, Colors.black, 0.28)!]),
+            gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color.lerp(c, Colors.white, 0.08)!, Color.lerp(c, Colors.black, 0.14)!]),
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: on ? const Color(0xFFF0CF78) : Colors.transparent, width: 2.2),
-            boxShadow: [BoxShadow(color: c.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 6))],
+            boxShadow: [BoxShadow(color: c.withValues(alpha: 0.22), blurRadius: 12, offset: const Offset(0, 6))],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(box.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15))),
+              Expanded(child: Text(box.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15))),
               Icon(boxIcon(box.kind), color: Colors.white70, size: 18),
             ]),
             if (box.id.isNotEmpty)
               Text(box.kind == 'bank' ? tr('بنك') : (box.kind == 'wallet' ? tr('محفظة') : tr('نقد')),
-                  style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700, fontSize: 11)),
+                  style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w600, fontSize: 11)),
             const Spacer(),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
-              child: Text('${money(main)} ${curName(cur)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+              child: Text('${money(main)} ${curName(cur)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
             ),
             if (more.isNotEmpty)
               Text('${money(more.first.value)} ${curName(more.first.key)}${more.length > 1 ? ' +${more.length - 1}' : ''}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 11.5)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 11.5)),
           ]),
         ),
       ),
@@ -583,7 +605,7 @@ class _NewBox extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               const Icon(CupertinoIcons.plus_circle_fill, color: kGoldDeep, size: 28),
               const SizedBox(height: 6),
-              Text(tr('خزنة'), style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w800)),
+              Text(tr('خزنة'), style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w700)),
             ]),
           ),
         ),
@@ -614,7 +636,7 @@ class _Do extends StatelessWidget {
               child: Icon(icon, color: color, size: 24),
             ),
             const SizedBox(height: 6),
-            Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: inkOf(context))),
+            Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: inkOf(context))),
           ]),
         ),
       );
@@ -628,7 +650,7 @@ class _LineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final move = c.xfer.isNotEmpty;
-    final col = move ? const Color(0xFF1F8E9A) : (c.income ? kGreen : kindColor(c.cat));
+    final col = move ? const Color(0xFF007AFF) : (c.income ? kGreen : kindColor(c.cat));
     final d = DateTime.fromMillisecondsSinceEpoch(c.date);
     final title = move ? (c.income ? tr('تحويل إلى {0}', [boxName(c.box)]) : tr('تحويل من {0}', [boxName(c.box)])) : (c.note.isNotEmpty ? c.note : (c.who.isNotEmpty ? c.who : tr(c.cat)));
     final sub = [
@@ -651,12 +673,12 @@ class _LineRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600, fontSize: 12)),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w500, fontSize: 12)),
             ]),
           ),
           Text('${c.income ? '+' : '−'}${money(c.amount)}',
-              style: TextStyle(color: move ? mutedOf(context) : (c.income ? kGreen : kRed), fontWeight: FontWeight.w800, fontSize: 15.5)),
+              style: TextStyle(color: move ? mutedOf(context) : (c.income ? kGreen : kRed), fontWeight: FontWeight.w700, fontSize: 15.5)),
         ]),
       ),
     );
@@ -696,7 +718,7 @@ class _Choices extends StatelessWidget {
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[Icon(icon!(v), size: 15, color: on ? Colors.white : c), const SizedBox(width: 6)],
-                Text(label(v), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: on ? Colors.white : inkOf(context))),
+                Text(label(v), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: on ? Colors.white : inkOf(context))),
               ]),
             ),
           );
@@ -710,7 +732,7 @@ class _Choices extends StatelessWidget {
 Widget _rows(List<Widget> rows) => Builder(
       builder: (c) => Column(children: [
         for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) Divider(height: 1, thickness: 0.6, indent: 16, endIndent: 16, color: isDark(c) ? Colors.white12 : Colors.black12),
+          if (i > 0) Padding(padding: const EdgeInsetsDirectional.only(start: 68, end: 16), child: Container(height: 0.6, color: isDark(c) ? Colors.white12 : const Color(0x1F3C3C43))),
           rows[i],
         ],
       ]),
@@ -718,7 +740,7 @@ Widget _rows(List<Widget> rows) => Builder(
 
 Widget _label(BuildContext c, String s) => Padding(
       padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
-      child: Text(s, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: inkOf(c))),
+      child: Text(s, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: inkOf(c))),
     );
 
 /// Writes or changes one line of the box.
@@ -763,7 +785,7 @@ Future<void> editCash(BuildContext context, CashLine c, {bool isNew = false}) as
                     autofocus: isNew && c.amount <= 0,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: col),
+                    style: TextStyle(fontSize: 38, fontWeight: FontWeight.w700, color: col),
                     decoration: InputDecoration(
                         hintText: '0',
                         suffixText: curName(cur),
@@ -872,7 +894,7 @@ Future<void> editCash(BuildContext context, CashLine c, {bool isNew = false}) as
   if (isNew) toast(context, income ? tr('سُجّل الدخل') : tr('سُجّل المصروف'));
 }
 
-const _kBoxColors = [0xFFC2453F, 0xFF2E8B63, 0xFF2F6FB5, 0xFF1F8E9A, 0xFF7C56B8, 0xFFB9722A, 0xFF9C7A2C, 0xFF3D4A5C];
+const _kBoxColors = [0xFFFF6B5E, 0xFF30B0C7, 0xFF007AFF, 0xFF34C759, 0xFFAF52DE, 0xFFFF9500, 0xFF5856D6, 0xFF8E8E93];
 
 /// Adds a box, or changes one (the first, «نقد», keeps its place and can't be deleted).
 Future<void> editBox(BuildContext context, CashBox? b) async {
@@ -893,9 +915,9 @@ Future<void> editBox(BuildContext context, CashBox? b) async {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(isNew ? tr('خزنة جديدة') : tr('تعديل الخزنة'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              Text(isNew ? tr('خزنة جديدة') : tr('تعديل الخزنة'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              Text(tr('مكان تحفظ فيه مالك: نقد، أو بنك، أو محفظة.'), textAlign: TextAlign.center, style: TextStyle(color: mutedOf(bc), fontWeight: FontWeight.w600)),
+              Text(tr('مكان تحفظ فيه مالك: نقد، أو بنك، أو محفظة.'), textAlign: TextAlign.center, style: TextStyle(color: mutedOf(bc), fontWeight: FontWeight.w500)),
               const SizedBox(height: 12),
               if (!first) ...[
                 TextField(controller: name, autofocus: isNew, decoration: InputDecoration(hintText: tr('مثل: بنك الكريمي، أو محفظة جيب'))),
@@ -995,14 +1017,14 @@ Future<void> moveBetween(BuildContext context, String cur0) async {
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(tr('تحويل بين خزائنك'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              Text(tr('تحويل بين خزائنك'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
               TextField(
                 controller: amount,
                 autofocus: true,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: Color(0xFF1F8E9A)),
+                style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: Color(0xFF007AFF)),
                 decoration: InputDecoration(hintText: '0', suffixText: curName(cur)),
               ),
               if (l.currencies.length > 1) ...[
@@ -1068,9 +1090,9 @@ Future<void> splitBill(BuildContext context, String cur0) async {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(tr('حسبة'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                Text(tr('حسبة'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                 Text(tr('دفعتَ عن أصحابك؟ نصيبك يُسجّل مصروفًا، ونصيب كل واحد دَينًا لك عنده.'),
-                    textAlign: TextAlign.center, style: TextStyle(color: mutedOf(bc), fontWeight: FontWeight.w600, height: 1.6)),
+                    textAlign: TextAlign.center, style: TextStyle(color: mutedOf(bc), fontWeight: FontWeight.w500, height: 1.6)),
                 const SizedBox(height: 10),
                 LensTabs(items: [tr('بالتساوي'), tr('كل واحد بحصته')], selected: equal ? 0 : 1, onChanged: (i) => set(() => equal = i == 0)),
                 if (equal) ...[
@@ -1088,10 +1110,10 @@ Future<void> splitBill(BuildContext context, String cur0) async {
                   _rows([
                   ListTile(
                     leading: const CircleAvatar(backgroundColor: kGreen, child: Icon(CupertinoIcons.person_fill, color: Colors.white, size: 18)),
-                    title: Text(tr('أنت'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    title: Text(tr('أنت'), style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(tr('دفعتَ')),
                     trailing: equal
-                        ? Text(money(share), style: const TextStyle(fontWeight: FontWeight.w800))
+                        ? Text(money(share), style: const TextStyle(fontWeight: FontWeight.w700))
                         : SizedBox(
                             width: 90,
                             child: TextField(
@@ -1104,10 +1126,10 @@ Future<void> splitBill(BuildContext context, String cur0) async {
                   for (final p in people)
                     ListTile(
                       leading: CircleAvatar(child: Text(p.name.characters.first)),
-                      title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         if (equal)
-                          Text(money(share), style: const TextStyle(fontWeight: FontWeight.w800))
+                          Text(money(share), style: const TextStyle(fontWeight: FontWeight.w700))
                         else
                           SizedBox(
                               width: 90,
@@ -1122,7 +1144,7 @@ Future<void> splitBill(BuildContext context, String cur0) async {
                     ),
                   ListTile(
                     leading: const Icon(CupertinoIcons.person_add_solid, color: kGoldDeep),
-                    title: Text(tr('أضف صاحبًا من حساباتك'), style: TextStyle(fontWeight: FontWeight.w800, color: toneOf(bc))),
+                    title: Text(tr('أضف صاحبًا من حساباتك'), style: TextStyle(fontWeight: FontWeight.w700, color: toneOf(bc))),
                     onTap: () async {
                       final a = await pickAccount(bc, title: tr('مع من الحسبة؟'));
                       if (a != null && !people.any((x) => x.id == a.id)) set(() => people.add(a));
@@ -1138,7 +1160,7 @@ Future<void> splitBill(BuildContext context, String cur0) async {
                         money(equal ? share : parse(own[''] ?? TextEditingController())),
                         people.length,
                       ]),
-                      style: TextStyle(color: mutedOf(bc), fontWeight: FontWeight.w600, fontSize: 12.5),
+                      style: TextStyle(color: mutedOf(bc), fontWeight: FontWeight.w500, fontSize: 12.5),
                     ),
                   ),
                 _label(bc, tr('على ماذا؟')),

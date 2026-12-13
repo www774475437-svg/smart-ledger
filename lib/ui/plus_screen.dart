@@ -47,8 +47,8 @@ Future<void> _tellOnce(BuildContext c) async {
     context: c,
     builder: (d) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-      title: Text(title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-      content: Text(body!, style: const TextStyle(height: 1.7, fontWeight: FontWeight.w600)),
+      title: Text(title!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+      content: Text(body!, style: const TextStyle(height: 1.7, fontWeight: FontWeight.w500)),
       actionsAlignment: MainAxisAlignment.spaceBetween,
       actions: [
         TextButton(
@@ -160,7 +160,7 @@ class _PlusScreenState extends State<PlusScreen> {
                         child: Row(children: [
                           const Icon(CupertinoIcons.exclamationmark_circle_fill, color: kRed),
                           const SizedBox(width: 10),
-                          Expanded(child: Text(widget.reason!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, height: 1.5, color: kRed))),
+                          Expanded(child: Text(widget.reason!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, height: 1.5, color: kRed))),
                         ]),
                       ),
                     Center(
@@ -175,7 +175,7 @@ class _PlusScreenState extends State<PlusScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Text(tr('عضوية دفتر الحسابات'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+                    Text(tr('عضوية دفتر الحسابات'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700)),
                     if (gold) ...[
                       const SizedBox(height: 8),
                       Center(child: _MemberBadge(label: p.granted ? tr('عضو') : (p.plan == Plus.yearly ? tr('عضو سنوي') : tr('عضو شهري')))),
@@ -194,7 +194,7 @@ class _PlusScreenState extends State<PlusScreen> {
                                     ? tr('الدفتر المجاني لك دائمًا، والعضوية اختيارية لمن يحتاج أكثر.')
                                     : tr('بلغتَ حدّ الدفتر المجاني. اشترك لتكمل، وقيودك السابقة باقية لك تقرؤها وترسلها.'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 14.5, height: 1.7, color: gold ? null : muted, fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 14.5, height: 1.7, color: gold ? null : muted, fontWeight: FontWeight.w500),
                       ),
                     ),
                     // from the month to the year
@@ -212,11 +212,11 @@ class _PlusScreenState extends State<PlusScreen> {
                             Row(children: [
                               Icon(CupertinoIcons.calendar_badge_plus, color: toneOf(context)),
                               const SizedBox(width: 8),
-                              Expanded(child: Text(tr('انتقل إلى السنوي ووفّر'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+                              Expanded(child: Text(tr('انتقل إلى السنوي ووفّر'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
                             ]),
                             const SizedBox(height: 6),
                             Text(tr('سنة كاملة بـ{0}، أقل من ثمن اثني عشر شهرًا، وتبقى ميزاتك كما هي.', [year.price]),
-                                style: TextStyle(color: muted, height: 1.6, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                                style: TextStyle(color: muted, height: 1.6, fontWeight: FontWeight.w500, fontSize: 13.5)),
                             const SizedBox(height: 10),
                             _PlanButton(label: p.busy ? tr('لحظة…') : tr('انتقل إلى السنوي'), onTap: p.busy ? null : p.toYearly),
                           ]),
@@ -243,7 +243,7 @@ class _PlusScreenState extends State<PlusScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(
                           tr('عضوية دفتر الحسابات اشتراك اختياري. الدفتر مجاني حتى حدّ معيّن، ومن احتاج أكثر اشترك. ويُدار الاشتراك من متجر التطبيقات، ويتجدّد تلقائيًا حتى تلغيه من إعدادات حسابك في المتجر قبل نهاية المدة بيوم على الأقل.'),
-                          style: const TextStyle(fontSize: 14.5, height: 1.8, fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontSize: 14.5, height: 1.8, fontWeight: FontWeight.w500),
                         ),
                       ),
                     ]),
@@ -281,12 +281,12 @@ class _PlusScreenState extends State<PlusScreen> {
                     if (p.message == 'err')
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
-                        child: Text(tr('لم يكتمل الاشتراك. أعد المحاولة.'), textAlign: TextAlign.center, style: const TextStyle(color: kRed, fontWeight: FontWeight.w700)),
+                        child: Text(tr('لم يكتمل الاشتراك. أعد المحاولة.'), textAlign: TextAlign.center, style: const TextStyle(color: kRed, fontWeight: FontWeight.w600)),
                       ),
                     if (p.message == 'tip')
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
-                        child: Text(tr('جزاك الله خيرًا على دعمك'), textAlign: TextAlign.center, style: const TextStyle(color: kGreen, fontWeight: FontWeight.w800)),
+                        child: Text(tr('جزاك الله خيرًا على دعمك'), textAlign: TextAlign.center, style: const TextStyle(color: kGreen, fontWeight: FontWeight.w700)),
                       ),
                     // one small grey line: restore, terms, privacy
                     Padding(
@@ -336,7 +336,7 @@ class _PlusScreenState extends State<PlusScreen> {
                       Row(children: [
                         Icon(CupertinoIcons.heart_fill, size: 15, color: toneOf(context)),
                         const SizedBox(width: 6),
-                        Text(tr('ادعم الدفتر'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                        Text(tr('ادعم الدفتر'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                         const SizedBox(width: 6),
                         Expanded(child: Text(tr('مرة واحدة، بلا اشتراك'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: muted))),
                       ]),
@@ -392,9 +392,9 @@ class _Feature extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(height: 3),
-              Text(body, style: TextStyle(fontSize: 13.5, height: 1.6, color: mutedOf(context), fontWeight: FontWeight.w600)),
+              Text(body, style: TextStyle(fontSize: 13.5, height: 1.6, color: mutedOf(context), fontWeight: FontWeight.w500)),
             ]),
           ),
           if (onTap != null) Padding(padding: const EdgeInsetsDirectional.only(start: 6, top: 8), child: Icon(uiRtl ? CupertinoIcons.chevron_left : CupertinoIcons.chevron_right, size: 16, color: mutedOf(context))),
@@ -417,7 +417,7 @@ class _MemberBadge extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(CupertinoIcons.checkmark_seal_fill, size: 15, color: Colors.white),
           const SizedBox(width: 5),
-          Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+          Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
         ]),
       );
 }
@@ -432,7 +432,7 @@ class _Small extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Text(label, style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
+          child: Text(label, style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w500)),
         ),
       );
 }
@@ -471,13 +471,13 @@ class _PlanButton extends StatelessWidget {
                 child: SizedBox(
                   height: 56,
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text(label, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                    Text(label, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
                     if (note != null) ...[
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(10)),
-                        child: Text(note!, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                        child: Text(note!, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
                       ),
                     ],
                   ]),
@@ -518,13 +518,13 @@ class _PlanCard extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
-                  child: Text(price, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: on ? tone : null)),
+                  child: Text(price, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: on ? tone : null)),
                 ),
-                Text(per, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: muted, fontWeight: FontWeight.w600)),
+                Text(per, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: muted, fontWeight: FontWeight.w500)),
               ]),
             ),
           ]),
@@ -554,7 +554,7 @@ class _TipChip extends StatelessWidget {
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(price, style: TextStyle(fontWeight: FontWeight.w800, color: toneOf(context))),
+                child: Text(price, style: TextStyle(fontWeight: FontWeight.w700, color: toneOf(context))),
               ),
             ),
           ),
@@ -616,16 +616,16 @@ class PlusCard extends StatelessWidget {
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tr('عضوية دفتر الحسابات'), style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: gold ? ink : kGoldLight)),
+                        Text(tr('عضوية دفتر الحسابات'), style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, color: gold ? ink : kGoldLight)),
                         const SizedBox(height: 3),
-                        Text(sub, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ink.withValues(alpha: 0.85))),
+                        Text(sub, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: ink.withValues(alpha: 0.85))),
                       ]),
                     ),
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(color: gold ? Colors.white.withValues(alpha: 0.4) : kGold, borderRadius: BorderRadius.circular(16)),
-                      child: Text(gold ? tr('ميزاتك') : tr('اشترك'), style: TextStyle(color: gold ? ink : Colors.black, fontWeight: FontWeight.w800, fontSize: 13)),
+                      child: Text(gold ? tr('ميزاتك') : tr('اشترك'), style: TextStyle(color: gold ? ink : Colors.black, fontWeight: FontWeight.w700, fontSize: 13)),
                     ),
                   ]),
                 ),
@@ -658,9 +658,9 @@ class _Plans extends StatelessWidget {
               boxShadow: plus ? [BoxShadow(color: kGold.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6))] : null,
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: plus ? kGoldLight : null)),
+              Text(name, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: plus ? kGoldLight : null)),
               const SizedBox(height: 2),
-              Text(tag, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: plus ? Colors.white70 : muted)),
+              Text(tag, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: plus ? Colors.white70 : muted)),
               const SizedBox(height: 10),
               for (final r in rows)
                 Padding(
@@ -672,7 +672,7 @@ class _Plans extends StatelessWidget {
                           size: 16, color: r.$2 ? (plus ? kGoldLight : toneOf(context)) : muted.withValues(alpha: 0.6)),
                     ),
                     const SizedBox(width: 6),
-                    Expanded(child: Text(r.$1, style: TextStyle(fontSize: 12.5, height: 1.45, fontWeight: FontWeight.w600, color: plus ? Colors.white : (r.$2 ? null : muted)))),
+                    Expanded(child: Text(r.$1, style: TextStyle(fontSize: 12.5, height: 1.45, fontWeight: FontWeight.w500, color: plus ? Colors.white : (r.$2 ? null : muted)))),
                   ]),
                 ),
             ]),
@@ -706,11 +706,11 @@ class _Plans extends StatelessWidget {
         Text(
           tr('{0} قيد مجانًا، قد تكفي التاجر العادي من نصف سنة إلى سنة، وتكفي الشخص العادي فترة أطول.', [Plus.freeLines]),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, height: 1.6, color: muted, fontWeight: FontWeight.w600),
+          style: TextStyle(fontSize: 13, height: 1.6, color: muted, fontWeight: FontWeight.w500),
         ),
         if (m != null) ...[
           const SizedBox(height: 4),
-          Text(tr('بمعدّل استخدامك تكفيك قيودك نحو {0} شهرًا.', [m]), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.6, color: toneOf(context), fontWeight: FontWeight.w800)),
+          Text(tr('بمعدّل استخدامك تكفيك قيودك نحو {0} شهرًا.', [m]), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.6, color: toneOf(context), fontWeight: FontWeight.w700)),
         ],
       ]),
     );

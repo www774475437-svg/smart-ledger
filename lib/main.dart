@@ -175,7 +175,7 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
         context: context,
         builder: (c) => AlertDialog(
           title: Text(tr('من دفتر الحسابات')),
-          content: Text(t, style: const TextStyle(height: 1.7, fontWeight: FontWeight.w600)),
+          content: Text(t, style: const TextStyle(height: 1.7, fontWeight: FontWeight.w500)),
           actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('حسنًا')))],
         ),
       );

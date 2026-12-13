@@ -274,7 +274,7 @@ class _DevPanelState extends State<DevPanel> {
     final newLapsed = _wasLapsed < 0 ? 0 : (_n['lapsed'] ?? 0).toInt() - _wasLapsed;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('خانة المطوّر', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text('خانة المطوّر', style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           IconButton(tooltip: 'رسالة للجميع', onPressed: _news, icon: const Icon(CupertinoIcons.paperplane)),
           IconButton(onPressed: _load, icon: const Icon(CupertinoIcons.refresh)),
@@ -290,7 +290,7 @@ class _DevPanelState extends State<DevPanel> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: kGold.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)),
               child: Text('منذ آخر زيارة: ${newSubs > 0 ? '$newSubs اشترك' : ''}${newSubs > 0 && newLapsed > 0 ? '  •  ' : ''}${newLapsed > 0 ? '$newLapsed انتهى اشتراكه' : ''}',
-                  style: const TextStyle(fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -333,11 +333,11 @@ class _DevPanelState extends State<DevPanel> {
             Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('في الشهر: \$${money(monthIn)}   •   في السنة: \$${money(yearIn)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                Text('في الشهر: \$${money(monthIn)}   •   في السنة: \$${money(yearIn)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
                 const SizedBox(height: 4),
-                Text('يصلك منه نحو 85% بعد عمولة المتجر: \$${money(monthIn * 0.85)} في الشهر', style: TextStyle(color: muted, fontWeight: FontWeight.w600)),
+                Text('يصلك منه نحو 85% بعد عمولة المتجر: \$${money(monthIn * 0.85)} في الشهر', style: TextStyle(color: muted, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 4),
-                Text('الدعم: ${(_n['tips'] ?? 0).toInt()} مرة، \$${money((_n['tipSum'] ?? 0).toDouble())}', style: TextStyle(color: muted, fontWeight: FontWeight.w600)),
+                Text('الدعم: ${(_n['tips'] ?? 0).toInt()} مرة، \$${money((_n['tipSum'] ?? 0).toDouble())}', style: TextStyle(color: muted, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 6),
                 Text('الرقم الدقيق بعد الضرائب في App Store Connect وGoogle Play Console.', style: TextStyle(color: muted, fontSize: 12)),
               ]),
@@ -348,7 +348,7 @@ class _DevPanelState extends State<DevPanel> {
             Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('كل الدفاتر: ${_size((_n['kb'] ?? 0).toDouble())} من 1 جيجا مجانية', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                Text('كل الدفاتر: ${_size((_n['kb'] ?? 0).toDouble())} من 1 جيجا مجانية', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
                 const SizedBox(height: 8),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(5),
@@ -360,8 +360,8 @@ class _DevPanelState extends State<DevPanel> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(children: [
-                      Expanded(child: Text(z.$1, style: const TextStyle(fontWeight: FontWeight.w700))),
-                      Text(z.$2 == null ? '…' : '${z.$2} دفترًا', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Expanded(child: Text(z.$1, style: const TextStyle(fontWeight: FontWeight.w600))),
+                      Text(z.$2 == null ? '…' : '${z.$2} دفترًا', style: const TextStyle(fontWeight: FontWeight.w700)),
                     ]),
                   ),
                 const SizedBox(height: 6),
@@ -488,7 +488,7 @@ class _DevPanelState extends State<DevPanel> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text('${a['name'] ?? ''}  •  ${a['num'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                  Text('${a['name'] ?? ''}  •  ${a['num'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
                   Text('${a['w'] ?? 0} قيدًا  •  ${a['p'] ?? 0} شخصًا', style: TextStyle(color: muted, fontSize: 12.5)),
                   const SizedBox(height: 6),
                   Text('${a['text'] ?? ''}', style: const TextStyle(height: 1.6)),
@@ -594,9 +594,9 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         child: Row(children: [
-          Text(k, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+          Text(k, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
           const SizedBox(width: 12),
-          Expanded(child: Text(v, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w800))),
+          Expanded(child: Text(v, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w700))),
         ]),
       );
 }
@@ -618,7 +618,7 @@ class _Bars extends StatelessWidget {
             for (final d in data)
               Expanded(
                 child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                  Text('${d.$2 ?? '…'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  Text('${d.$2 ?? '…'}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                   const SizedBox(height: 4),
                   Container(
                     height: 100 * ((d.$2 ?? 0) / top),
@@ -644,7 +644,7 @@ class _UseRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: Row(children: [
-          SizedBox(width: 120, child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700))),
+          SizedBox(width: 120, child: Text(name, style: const TextStyle(fontWeight: FontWeight.w600))),
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(5),
@@ -652,7 +652,7 @@ class _UseRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Text('$v', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text('$v', style: const TextStyle(fontWeight: FontWeight.w700)),
         ]),
       );
 }
@@ -672,9 +672,9 @@ class _Stat extends StatelessWidget {
         child: Column(children: [
           Icon(icon, color: c, size: 22),
           const SizedBox(height: 6),
-          Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c)),
+          Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: c)),
           const SizedBox(height: 2),
-          Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w700)),
+          Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
         ]),
       ),
     );
@@ -693,15 +693,15 @@ class _Num extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               const SizedBox(height: 2),
-              Text(about, style: TextStyle(color: mutedOf(context), fontSize: 12.5, height: 1.5, fontWeight: FontWeight.w600)),
+              Text(about, style: TextStyle(color: mutedOf(context), fontSize: 12.5, height: 1.5, fontWeight: FontWeight.w500)),
             ]),
           ),
           const SizedBox(width: 12),
           SizedBox(
             width: 92,
-            child: TextField(controller: c, keyboardType: TextInputType.number, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+            child: TextField(controller: c, keyboardType: TextInputType.number, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
           ),
         ]),
       );

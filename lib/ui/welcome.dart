@@ -98,7 +98,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                         child: Row(children: [
                           ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.asset('assets/images/icon.png', width: 26, height: 26)),
                           const SizedBox(width: 8),
-                          Text(tr('دفتر الحسابات الذكي'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: ink)),
+                          Text(tr('دفتر الحسابات الذكي'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: ink)),
                           const Spacer(),
                           Builder(
                             builder: (bc) => TextButton.icon(
@@ -112,11 +112,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                               },
                               icon: Icon(CupertinoIcons.globe, size: 18, color: muted),
                               label: Text(kLangs.firstWhere((x) => x.$1 == l.lang, orElse: () => kLangs.first).$2,
-                                  style: TextStyle(fontWeight: FontWeight.w700, color: muted)),
+                                  style: TextStyle(fontWeight: FontWeight.w600, color: muted)),
                             ),
                           ),
                           if (!widget.first)
-                            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('تخطّي'), style: const TextStyle(fontWeight: FontWeight.w700))),
+                            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('تخطّي'), style: const TextStyle(fontWeight: FontWeight.w600))),
                         ]),
                       ),
                       Expanded(
@@ -160,7 +160,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                               backgroundColor: dark ? Colors.white : const Color(0xFF14110C),
                               foregroundColor: dark ? Colors.black : Colors.white,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                              textStyle: const TextStyle(fontFamily: 'Tajawal', fontSize: 17, fontWeight: FontWeight.w800),
+                              textStyle: TextStyle(fontFamily: kFont, fontSize: 17, fontWeight: FontWeight.w700),
                             ),
                             onPressed: () => _go(_i + 1),
                             child: Text(tr('متابعة')),
@@ -186,10 +186,10 @@ class _PageBody extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 18, 24, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(page.top, style: TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w800, color: ink)),
-        Text(page.gold, style: const TextStyle(fontSize: 31, height: 1.25, fontWeight: FontWeight.w800, color: kGoldDeep)),
+        Text(page.top, style: TextStyle(fontSize: 31, height: 1.2, fontWeight: FontWeight.w700, color: ink)),
+        Text(page.gold, style: const TextStyle(fontSize: 31, height: 1.25, fontWeight: FontWeight.w700, color: kGoldDeep)),
         const SizedBox(height: 10),
-        Text(page.body, style: TextStyle(fontSize: 15, height: 1.65, fontWeight: FontWeight.w600, color: mutedOf(context))),
+        Text(page.body, style: TextStyle(fontSize: 15, height: 1.65, fontWeight: FontWeight.w500, color: mutedOf(context))),
         const SizedBox(height: 18),
         Expanded(child: Center(child: page.art(art))),
       ]),
@@ -218,8 +218,8 @@ class _Tile extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.18)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: inkOf(context))),
-        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: color)),
+        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: inkOf(context))),
+        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: color)),
         const Spacer(),
         Align(
           alignment: AlignmentDirectional.bottomEnd,
@@ -290,7 +290,7 @@ class _Speak extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(color: c.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14), border: Border.all(color: c.withValues(alpha: 0.4))),
-                  child: Text(s, style: TextStyle(color: c, fontWeight: FontWeight.w800)),
+                  child: Text(s, style: TextStyle(color: c, fontWeight: FontWeight.w700)),
                 ),
               ),
             );
@@ -309,7 +309,7 @@ class _Speak extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text('${line.characters.take(shown)}${t < 0.48 && (t * 20).floor().isEven ? '|' : ''}',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: inkOf(context))),
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: inkOf(context))),
               ),
             ]),
           ),
@@ -333,8 +333,8 @@ class _Speak extends StatelessWidget {
                 child: Row(children: [
                   const Icon(CupertinoIcons.checkmark_seal_fill, color: Color(0xFF7FD9A8)),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(tr('سُجّل في حساب {0}', [name]), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-                  Text('+50', style: TextStyle(color: Colors.green.shade200, fontWeight: FontWeight.w800, fontSize: 18)),
+                  Expanded(child: Text(tr('سُجّل في حساب {0}', [name]), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+                  Text('+50', style: TextStyle(color: Colors.green.shade200, fontWeight: FontWeight.w700, fontSize: 18)),
                 ]),
               ),
             ),
@@ -367,8 +367,8 @@ class _Confirm extends StatelessWidget {
                 child: Row(children: [
                   Icon(v >= 1 ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle, size: 18, color: v >= 1 ? kGreen : mutedOf(context)),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(s, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                  Text(amt, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  Expanded(child: Text(s, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+                  Text(amt, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                 ]),
               ),
             );
@@ -386,8 +386,8 @@ class _Confirm extends StatelessWidget {
                   border: Border.all(color: dark ? Colors.white24 : Colors.black12, width: 5),
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(tr('بقالة الأمانة'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  Text('550 \$', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 24, color: kGoldDeep)),
+                  Text(tr('بقالة الأمانة'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text('550 \$', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 24, color: kGoldDeep)),
                   const SizedBox(height: 8),
                   row(tr('حق الباقة'), '50 \$', _segSoft(t, 0.3, 0.45) + (t > 0.45 ? 0.01 : 0)),
                   row(tr('فاتورة الهاتف'), '300 \$', _segSoft(t, 0.4, 0.55) + (t > 0.55 ? 0.01 : 0)),
@@ -397,7 +397,7 @@ class _Confirm extends StatelessWidget {
                     height: 38,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(12)),
-                    child: Text(tr('موافق على الكل'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                    child: Text(tr('موافق على الكل'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                   ),
                 ]),
               ),
@@ -424,8 +424,8 @@ class _Confirm extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tr('دفتر الحسابات الذكي'), style: TextStyle(color: mutedOf(context), fontSize: 11, fontWeight: FontWeight.w700)),
-                        Text(tr('{0} أقرّ برصيده ✓', [name]), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                        Text(tr('دفتر الحسابات الذكي'), style: TextStyle(color: mutedOf(context), fontSize: 11, fontWeight: FontWeight.w600)),
+                        Text(tr('{0} أقرّ برصيده ✓', [name]), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
                       ]),
                     ),
                   ]),
@@ -440,7 +440,7 @@ class _Confirm extends StatelessWidget {
 }
 
 /// The colours of the kinds of spending, the same in the box and in these pages.
-const kSpendColors = [Color(0xFF2E8B63), Color(0xFF2F6FB5), Color(0xFFE2A23B), Color(0xFFD6507F), Color(0xFF7C56B8), Color(0xFF1F8E9A), Color(0xFFB65A3C), Color(0xFF9A9A9A)];
+const kSpendColors = [Color(0xFF34C759), Color(0xFF007AFF), Color(0xFFFF9500), Color(0xFFFF2D55), Color(0xFFAF52DE), Color(0xFF30B0C7), Color(0xFFA2845E), Color(0xFF8E8E93)];
 
 /// A ring of the kinds of spending; [grow] draws it from nothing to whole.
 class DonutPainter extends CustomPainter {
@@ -494,8 +494,8 @@ class _Donut extends StatelessWidget {
               painter: DonutPainter([for (final k in kinds) k.$2], kSpendColors, grow: g),
               child: Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(money(390 * g), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                  Text(tr('دولار'), style: TextStyle(color: mutedOf(context), fontSize: 12, fontWeight: FontWeight.w700)),
+                  Text(money(390 * g), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                  Text(tr('دولار'), style: TextStyle(color: mutedOf(context), fontSize: 12, fontWeight: FontWeight.w600)),
                 ]),
               ),
             ),
@@ -511,8 +511,8 @@ class _Donut extends StatelessWidget {
                     child: Row(children: [
                       Container(width: 10, height: 10, decoration: BoxDecoration(color: kSpendColors[i], borderRadius: BorderRadius.circular(3))),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(kinds[i].$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
-                      Text(money(kinds[i].$2), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                      Expanded(child: Text(kinds[i].$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5))),
+                      Text(money(kinds[i].$2), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
                     ]),
                   ),
                 ),
@@ -557,19 +557,19 @@ class _Cards extends StatelessWidget {
                       ),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [
-                          Expanded(child: Text(pays[i].$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16))),
+                          Expanded(child: Text(pays[i].$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16))),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(10)),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
                               const Icon(CupertinoIcons.doc_on_doc, size: 13, color: Colors.white),
                               const SizedBox(width: 4),
-                              Text(tr('نسخ'), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                              Text(tr('نسخ'), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
                             ]),
                           ),
                         ]),
                         const Spacer(),
-                        Text(pays[i].$2, textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                        Text(pays[i].$2, textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, letterSpacing: 1)),
                       ]),
                     ),
                   ),
@@ -622,8 +622,8 @@ class _Bells extends StatelessWidget {
                     child: Row(children: [
                       Container(width: 8, height: 8, decoration: BoxDecoration(color: i == 0 ? kRed : kGold, shape: BoxShape.circle)),
                       const SizedBox(width: 10),
-                      Expanded(child: Text('${items[i].$1} · ${items[i].$3}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
-                      Text(items[i].$2, style: TextStyle(color: i == 0 ? kRed : mutedOf(context), fontWeight: FontWeight.w700, fontSize: 12.5)),
+                      Expanded(child: Text('${items[i].$1} · ${items[i].$3}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
+                      Text(items[i].$2, style: TextStyle(color: i == 0 ? kRed : mutedOf(context), fontWeight: FontWeight.w600, fontSize: 12.5)),
                     ]),
                   ),
                 ),
@@ -672,8 +672,8 @@ class _Safe extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(rows[i].$2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
-                        Text(rows[i].$3, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600, fontSize: 12.5)),
+                        Text(rows[i].$2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                        Text(rows[i].$3, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w500, fontSize: 12.5)),
                       ]),
                     ),
                   ]),
@@ -724,12 +724,12 @@ class _OfferState extends State<_Offer> with SingleTickerProviderStateMixin {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: kGold, borderRadius: BorderRadius.circular(8)),
-                child: Text(tr('عرض الإطلاق'), style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                child: Text(tr('عرض الإطلاق'), style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w700, fontSize: 12.5)),
               ),
             ]),
             const SizedBox(height: 16),
-            Text(tr('شهر كامل بكل الميزات'), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.25)),
-            Text(tr('مجانًا لكل تاجر جديد'), style: const TextStyle(color: gold, fontSize: 28, fontWeight: FontWeight.w800, height: 1.3)),
+            Text(tr('شهر كامل بكل الميزات'), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700, height: 1.25)),
+            Text(tr('مجانًا لكل تاجر جديد'), style: const TextStyle(color: gold, fontSize: 28, fontWeight: FontWeight.w700, height: 1.3)),
             const SizedBox(height: 22),
             Expanded(
               child: ListView(padding: EdgeInsets.zero, children: [
@@ -743,9 +743,9 @@ class _OfferState extends State<_Offer> with SingleTickerProviderStateMixin {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(items[i].$2, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15.5)),
+                            Text(items[i].$2, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15.5)),
                             const SizedBox(height: 2),
-                            Text(items[i].$3, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w600, fontSize: 13, height: 1.5)),
+                            Text(items[i].$3, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w500, fontSize: 13, height: 1.5)),
                           ]),
                         ),
                       ]),
@@ -760,7 +760,7 @@ class _OfferState extends State<_Offer> with SingleTickerProviderStateMixin {
                   backgroundColor: gold,
                   foregroundColor: Colors.black,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  textStyle: const TextStyle(fontFamily: 'Tajawal', fontSize: 17, fontWeight: FontWeight.w800),
+                  textStyle: TextStyle(fontFamily: kFont, fontSize: 17, fontWeight: FontWeight.w700),
                 ),
                 onPressed: () {
                   HapticFeedback.mediumImpact();
@@ -770,7 +770,7 @@ class _OfferState extends State<_Offer> with SingleTickerProviderStateMixin {
               ),
             ),
             const SizedBox(height: 8),
-            Text(tr('بلا بطاقة ولا التزام. وما تكتبه يبقى لك دائمًا.'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 12.5, fontWeight: FontWeight.w600)),
+            Text(tr('بلا بطاقة ولا التزام. وما تكتبه يبقى لك دائمًا.'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 12.5, fontWeight: FontWeight.w500)),
           ]),
         ),
       ),

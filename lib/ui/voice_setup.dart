@@ -17,7 +17,7 @@ Future<bool> askVoiceMode(BuildContext c) async {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Center(child: Container(width: 40, height: 5, decoration: BoxDecoration(color: mutedOf(ctx).withValues(alpha: 0.4), borderRadius: BorderRadius.circular(3)))),
         SizedBox(height: 14),
-        Text(tr('التعرّف على صوتك'), textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+        Text(tr('التعرّف على صوتك'), textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
         SizedBox(height: 6),
         Text(tr('اختر كيف يكتب الدفتر ما تقوله. يمكنك تغيير هذا من الإعدادات في أي وقت.'),
             textAlign: TextAlign.center, style: TextStyle(color: mutedOf(ctx), height: 1.6, fontSize: 13.5)),
@@ -76,7 +76,7 @@ Future<bool> downloadWhisper(BuildContext c, String kind) async {
     context: c,
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
-      title: Text(tr('تنزيل التعرّف على الصوت'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+      title: Text(tr('تنزيل التعرّف على الصوت'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
       content: ValueListenableBuilder<double>(
         valueListenable: progress,
         builder: (_, p, __) => Column(mainAxisSize: MainAxisSize.min, children: [

@@ -107,12 +107,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   child: _searching
                       ? Padding(
                           padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
-                          child: TextField(
-                            controller: _q,
-                            autofocus: true,
-                            onChanged: (_) => setState(() {}),
-                            decoration: InputDecoration(hintText: tr('ابحث باسم الحساب أو رقمه'), prefixIcon: const Icon(CupertinoIcons.search)),
-                          ),
+                          child: SearchPill(controller: _q, hint: tr('ابحث باسم الحساب أو رقمه'), onChanged: (_) => setState(() {})),
                         )
                       : const SizedBox(width: double.infinity),
                 ),
@@ -196,7 +191,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
         ),
         SizedBox(height: 16),
         Text(searched ? tr('لا يوجد حساب بهذا الاسم') : (_archived ? tr('لا توجد حسابات مغلقة') : tr('دفترك فارغ')),
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
         SizedBox(height: 8),
         if (!searched && !_archived)
           Text(tr('ابدأ بقيدك الأول من زر الذهب في الأسفل،\nأو أنشئ حسابًا من هنا.'),
@@ -238,12 +233,12 @@ class _GroupPill extends StatelessWidget {
             boxShadow: on ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 3))] : null,
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(label, style: TextStyle(color: on ? tone : inkOf(context), fontWeight: on ? FontWeight.w800 : FontWeight.w600, fontSize: 14.5)),
+            Text(label, style: TextStyle(color: on ? tone : inkOf(context), fontWeight: on ? FontWeight.w700 : FontWeight.w500, fontSize: 14.5)),
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
               decoration: BoxDecoration(color: (on ? tone : mutedOf(context)).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
-              child: Text('$count', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: on ? tone : mutedOf(context))),
+              child: Text('$count', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: on ? tone : mutedOf(context))),
             ),
           ]),
         ),
@@ -267,10 +262,10 @@ class _TotalsCard extends StatelessWidget {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(icon, size: 16, color: c),
               const SizedBox(width: 4),
-              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: mutedOf(context))),
+              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: mutedOf(context))),
             ]),
             const SizedBox(height: 4),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(money(v), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c))),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(money(v), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: c))),
           ]),
         );
     return Padding(
@@ -286,7 +281,7 @@ class _TotalsCard extends StatelessWidget {
             ? Row(children: [
                 Icon(Icons.verified_rounded, color: toneOf(context)),
                 SizedBox(width: 10),
-                Expanded(child: Text(tr('لا مبالغ معلّقة، كل الحسابات خالصة'), style: TextStyle(fontWeight: FontWeight.w700))),
+                Expanded(child: Text(tr('لا مبالغ معلّقة، كل الحسابات خالصة'), style: TextStyle(fontWeight: FontWeight.w600))),
               ])
             : Column(children: [
                 for (var i = 0; i < curs.length; i++) ...[
@@ -299,7 +294,7 @@ class _TotalsCard extends StatelessWidget {
                   SizedBox(height: 6),
                   Text(
                     tr('الصافي {0}: {1} {2}', [t[curs[i]]!.net >= 0 ? tr('لك') : tr('عليك'), money(t[curs[i]]!.net.abs()), curs[i]]),
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: toneOf(context)),
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: toneOf(context)),
                   ),
                 ],
                 // everything written in one currency at today's price: only shown, nothing in the book changes
@@ -357,10 +352,10 @@ class _OneCurrency extends StatelessWidget {
                 }
               },
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr('الكل بـ{0}: لك {1} • عليك {2}', [to, money(r.toMe), money(r.iOwe)]), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                Text(tr('الكل بـ{0}: لك {1} • عليك {2}', [to, money(r.toMe), money(r.iOwe)]), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                 Text(
                   tr('الصافي {0} {1} {2} • بسعر صرف اليوم{3}', [net >= 0 ? tr('لك') : tr('عليك'), money(net.abs()), to, r.missing.isEmpty ? '' : tr(' (بدون: {0})', [r.missing.map(curName).join(tr('، '))])]),
-                  style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w500),
                 ),
               ]),
             ),
@@ -425,7 +420,7 @@ class _Insights extends StatelessWidget {
                   child: Row(children: [
                     IconSquare(icon(it.kind), color: color(it.kind), size: 36),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(it.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, height: 1.45))),
+                    Expanded(child: Text(it.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.45))),
                   ]),
                 ),
               ),
@@ -501,7 +496,7 @@ class AccountRow extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Flexible(child: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800))),
+                Flexible(child: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700))),
                 if (a.pinned) ...[const SizedBox(width: 4), Icon(Icons.push_pin_rounded, size: 14, color: toneOf(context))],
                 if (a.confirmedAt != null) ...[const SizedBox(width: 4), const Icon(Icons.verified_rounded, size: 15, color: kGreen)],
               ]),
@@ -514,11 +509,11 @@ class AccountRow extends StatelessWidget {
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (v != 0) Icon(v > 0 ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, color: c, size: 26),
-              Text(v == 0 ? tr('خالص') : money(v.abs()), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c)),
+              Text(v == 0 ? tr('خالص') : money(v.abs()), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c)),
             ]),
-            if (v != 0) Text(curName(main.$1), style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
+            if (v != 0) Text(curName(main.$1), style: TextStyle(fontSize: 11.5, color: mutedOf(context), fontWeight: FontWeight.w500)),
             for (final o in others.take(2))
-              Text('${money(o.value.abs())} ${curName(o.key)}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: o.value > 0 ? kGreen : kRed)),
+              Text('${money(o.value.abs())} ${curName(o.key)}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: o.value > 0 ? kGreen : kRed)),
           ]),
           const SizedBox(width: 6),
           Pulse(

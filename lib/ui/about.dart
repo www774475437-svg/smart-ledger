@@ -102,7 +102,7 @@ void explain(BuildContext c, String? text) {
                   Flexible(
                     child: Text(text,
                         textDirection: uiDir,
-                        style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 13.5, height: 1.5, fontWeight: FontWeight.w700, decoration: TextDecoration.none)),
+                        style: TextStyle(fontFamily: kFont, color: Colors.white, fontSize: 13.5, height: 1.5, fontWeight: FontWeight.w600, decoration: TextDecoration.none)),
                   ),
                 ]),
               ),

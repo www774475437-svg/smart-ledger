@@ -54,7 +54,7 @@ class PayMark extends StatelessWidget {
           height: size,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: Color(color), borderRadius: BorderRadius.circular(size * 0.3)),
-          child: Text(t.toUpperCase(), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.36, height: 1.1)),
+          child: Text(t.toUpperCase(), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * 0.36, height: 1.1)),
         );
       },
     );
@@ -70,9 +70,9 @@ Future<void> askMerchantOnce(BuildContext context) async {
     barrierDismissible: false,
     builder: (d) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      title: Text(tr('لمن تستعمل الدفتر؟'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+      title: Text(tr('لمن تستعمل الدفتر؟'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 19)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(tr('نرتّب لك الدفتر على ما يناسبك. وتغيّره متى شئت من الإعدادات.'), textAlign: TextAlign.center, style: TextStyle(color: mutedOf(d), height: 1.6, fontWeight: FontWeight.w600)),
+        Text(tr('نرتّب لك الدفتر على ما يناسبك. وتغيّره متى شئت من الإعدادات.'), textAlign: TextAlign.center, style: TextStyle(color: mutedOf(d), height: 1.6, fontWeight: FontWeight.w500)),
         const SizedBox(height: 16),
         SoftButton(label: tr('لمحلّي أو تجارتي'), icon: CupertinoIcons.building_2_fill, onTap: () => Navigator.pop(d, true)),
         const SizedBox(height: 10),
@@ -125,7 +125,7 @@ class ShopScreen extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(name.isEmpty ? tr('اكتب اسم محلّك') : name, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                      Text(name.isEmpty ? tr('اكتب اسم محلّك') : name, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
                       Row(children: [
                         Icon(Links.I.trusted ? Icons.verified_user_rounded : CupertinoIcons.person_2_fill, size: 15, color: kGoldLight),
@@ -133,7 +133,7 @@ class ShopScreen extends StatelessWidget {
                         Flexible(
                           child: Text(
                             Links.I.trusted ? tr('تاجر موثوق') : tr('{0} زبونًا', [l.accounts.where((a) => !a.archived).length]),
-                            style: const TextStyle(color: kGoldLight, fontWeight: FontWeight.w700, fontSize: 13),
+                            style: const TextStyle(color: kGoldLight, fontWeight: FontWeight.w600, fontSize: 13),
                           ),
                         ),
                       ]),
@@ -150,7 +150,7 @@ class ShopScreen extends StatelessWidget {
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           const Icon(CupertinoIcons.pencil, color: Colors.white, size: 17),
                           const SizedBox(width: 5),
-                          Text(tr('تعديل'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                          Text(tr('تعديل'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
                         ]),
                       ),
                     ),
@@ -161,7 +161,7 @@ class ShopScreen extends StatelessWidget {
             if (first)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 2, 24, 6),
-                child: Text(tr('جهّز محلّك في خطوات قصيرة: الاسم، ثم طرق الدفع. وتتخطّى ما تشاء.'), style: TextStyle(color: muted, height: 1.6, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                child: Text(tr('جهّز محلّك في خطوات قصيرة: الاسم، ثم طرق الدفع. وتتخطّى ما تشاء.'), style: TextStyle(color: muted, height: 1.6, fontWeight: FontWeight.w500, fontSize: 13.5)),
               ),
             GroupCard(title: tr('الاستلام من الزبائن'), children: [
               GroupTile(
@@ -204,7 +204,7 @@ class ShopScreen extends StatelessWidget {
             if (Plus.I.launch)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-                child: Text(tr('عرض الإطلاق: كل الميزات مفتوحة لك {0} يومًا', [Plus.I.launchLeft]), textAlign: TextAlign.center, style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w800, fontSize: 13)),
+                child: Text(tr('عرض الإطلاق: كل الميزات مفتوحة لك {0} يومًا', [Plus.I.launchLeft]), textAlign: TextAlign.center, style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w700, fontSize: 13)),
               ),
           ]);
         },
@@ -228,7 +228,7 @@ class PayWaysScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 10),
             child: Text(tr('يراها زبونك في رابط الإقرار والمطالبة، فينسخ الرقم ويدفع لك مباشرة، ثم يرسل صورة الحوالة. المال يصلك أنت، ولا يمرّ بالتطبيق.'),
-                style: TextStyle(color: mutedOf(context), height: 1.7, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                style: TextStyle(color: mutedOf(context), height: 1.7, fontWeight: FontWeight.w500, fontSize: 13.5)),
           ),
           if (l.pays.isNotEmpty)
             GroupCard(children: [
@@ -242,9 +242,9 @@ class PayWaysScreen extends StatelessWidget {
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                          if (p.value.isNotEmpty) Text(p.value, textDirection: TextDirection.ltr, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700, fontSize: 13.5)),
-                          if (p.url.isNotEmpty) Text(tr('معها رابط «ادفع الآن»'), style: const TextStyle(color: kGreen, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                          Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                          if (p.value.isNotEmpty) Text(p.value, textDirection: TextDirection.ltr, style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600, fontSize: 13.5)),
+                          if (p.url.isNotEmpty) Text(tr('معها رابط «ادفع الآن»'), style: const TextStyle(color: kGreen, fontWeight: FontWeight.w600, fontSize: 12.5)),
                         ]),
                       ),
                       Icon(CupertinoIcons.pencil, size: 18, color: mutedOf(context)),
@@ -287,7 +287,7 @@ class PayWaysScreen extends StatelessWidget {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [PayMark(p.name, p.color, own: img), const SizedBox(width: 12), Expanded(child: Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)))]),
+                Row(children: [PayMark(p.name, p.color, own: img), const SizedBox(width: 12), Expanded(child: Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)))]),
                 const SizedBox(height: 14),
                 TextField(
                   controller: value,
@@ -342,7 +342,7 @@ class PayWaysScreen extends StatelessWidget {
                 ]),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-                  child: Text(tr('يراها زبونك مع رقم حسابك في الرابط.'), style: TextStyle(color: mutedOf(bc), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  child: Text(tr('يراها زبونك مع رقم حسابك في الرابط.'), style: TextStyle(color: mutedOf(bc), fontSize: 12.5, fontWeight: FontWeight.w500)),
                 ),
                 const SizedBox(height: 14),
                 Row(children: [
@@ -423,8 +423,8 @@ class _PickWayState extends State<PickWay> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(children: [
-              Expanded(child: Text(cname, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5))),
-              Text('${ways.length}', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w800)),
+              Expanded(child: Text(cname, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16.5))),
+              Text('${ways.length}', style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
               const SizedBox(width: 6),
               Icon(open ? CupertinoIcons.chevron_up : CupertinoIcons.chevron_down, size: 16, color: mutedOf(context)),
             ]),
@@ -436,7 +436,7 @@ class _PickWayState extends State<PickWay> {
               onTap: () => Navigator.pop(context, (w, c.code)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                child: Row(children: [PayMark(w, payColor(w), size: 36), const SizedBox(width: 12), Expanded(child: Text(w, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)))]),
+                child: Row(children: [PayMark(w, payColor(w), size: 36), const SizedBox(width: 12), Expanded(child: Text(w, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)))]),
               ),
             ),
       ]));

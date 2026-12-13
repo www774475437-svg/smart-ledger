@@ -110,13 +110,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
         final ch = was == 0 ? null : (v - was) / was * 100;
         return Expanded(
           child: Column(children: [
-            Text(label, style: TextStyle(color: mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w700)),
+            Text(label, style: TextStyle(color: mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(money(v), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c))),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(money(v), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: c))),
             Text(tr('{0}: {1}', [b, money(was)]), style: TextStyle(color: mutedOf(context), fontSize: 11.5)),
             if (ch != null)
               Text('${ch >= 0 ? '▲' : '▼'} ${ch.abs().toStringAsFixed(0)}%',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: ch >= 0 ? kGreen : kRed)),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: ch >= 0 ? kGreen : kRed)),
           ]),
         );
       }
@@ -147,8 +147,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             IconSquare(icon, color: c, size: 32),
             const SizedBox(height: 10),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: c))),
-            Text(label, style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: c))),
+            Text(label, style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w500)),
           ]),
         ),
       );
@@ -169,8 +169,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final i = top.where((x) => x.$3 < 0).toList()..sort((a, b) => a.$3.compareTo(b.$3));
     Widget row((Account, String, double) x) => ListTile(
           leading: NameCircle(x.$1.name, size: 38),
-          title: Text(x.$1.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-          trailing: Text('${money(x.$3.abs())} ${x.$2}', style: TextStyle(fontWeight: FontWeight.w800, color: x.$3 > 0 ? kGreen : kRed)),
+          title: Text(x.$1.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+          trailing: Text('${money(x.$3.abs())} ${x.$2}', style: TextStyle(fontWeight: FontWeight.w700, color: x.$3 > 0 ? kGreen : kRed)),
           onTap: () => openStatement(context, x.$1),
         );
     return [
@@ -209,8 +209,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Widget _num(String label, double v, Color c) => Column(children: [
-        FittedBox(fit: BoxFit.scaleDown, child: Text(money(v), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c))),
-        Text(label, style: TextStyle(fontSize: 12, color: mutedOf(context), fontWeight: FontWeight.w600)),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(money(v), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c))),
+        Text(label, style: TextStyle(fontSize: 12, color: mutedOf(context), fontWeight: FontWeight.w500)),
       ]);
 
   /// One bar split in two: green for what he is owed, red for what he owes.
@@ -256,11 +256,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
         child: Row(children: [
           Container(width: 10, height: 10, decoration: const BoxDecoration(color: kGreen, shape: BoxShape.circle)),
           SizedBox(width: 6),
-          Text(tr('عنده لي (أعطيت)'), style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
+          Text(tr('عنده لي (أعطيت)'), style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w500)),
           SizedBox(width: 16),
           Container(width: 10, height: 10, decoration: const BoxDecoration(color: kRed, shape: BoxShape.circle)),
           SizedBox(width: 6),
-          Text(tr('عندي له (أخذت)'), style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w600)),
+          Text(tr('عندي له (أخذت)'), style: TextStyle(fontSize: 12.5, color: mutedOf(context), fontWeight: FontWeight.w500)),
         ]),
       ),
       GroupCard(children: [
@@ -271,7 +271,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               SizedBox(
                 width: 86,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(kMonths[m.$1.month - 1], style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(kMonths[m.$1.month - 1], style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text(tr('{0} • {1} قيد', [m.$1.year, m.$4]), style: TextStyle(fontSize: 11.5, color: mutedOf(context))),
                 ]),
               ),
@@ -303,7 +303,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
           ),
         ),
-        SizedBox(width: 70, child: Text(v == 0 ? '-' : money(v), textAlign: TextAlign.end, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: v == 0 ? mutedOf(context) : c))),
+        SizedBox(width: 70, child: Text(v == 0 ? '-' : money(v), textAlign: TextAlign.end, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: v == 0 ? mutedOf(context) : c))),
       ]);
 
   List<Widget> _groups() => [
@@ -324,18 +324,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     padding: EdgeInsets.all(14),
                     child: Column(children: [
                       Row(children: [
-                        Text(curName(e.key), style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(curName(e.key), style: const TextStyle(fontWeight: FontWeight.w700)),
                         Spacer(),
                         Text(tr('الصافي {0} {1}', [e.value.net >= 0 ? tr('لك') : tr('عليك'), money(e.value.net.abs())]),
-                            style: TextStyle(fontWeight: FontWeight.w800, color: toneOf(context))),
+                            style: TextStyle(fontWeight: FontWeight.w700, color: toneOf(context))),
                       ]),
                       SizedBox(height: 8),
                       _bar(e.value.toMe, e.value.iOwe),
                       SizedBox(height: 6),
                       Row(children: [
-                        Text(tr('عنده لي {0}', [money(e.value.toMe)]), style: const TextStyle(color: kGreen, fontWeight: FontWeight.w700, fontSize: 13)),
+                        Text(tr('عنده لي {0}', [money(e.value.toMe)]), style: const TextStyle(color: kGreen, fontWeight: FontWeight.w600, fontSize: 13)),
                         Spacer(),
-                        Text(tr('عندي له {0}', [money(e.value.iOwe)]), style: const TextStyle(color: kRed, fontWeight: FontWeight.w700, fontSize: 13)),
+                        Text(tr('عندي له {0}', [money(e.value.iOwe)]), style: const TextStyle(color: kRed, fontWeight: FontWeight.w600, fontSize: 13)),
                       ]),
                     ]),
                   ),
@@ -367,11 +367,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ListTile(
               onTap: () => openEntry(context, edit: e),
               leading: NameCircle(l.account(e.acc)?.name ?? '?', size: 38),
-              title: Text(l.account(e.acc)?.name ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text(l.account(e.acc)?.name ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text('${dateText(DateTime.fromMillisecondsSinceEpoch(e.date))}${e.note.isEmpty ? '' : ' • ${e.note}'}',
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mutedOf(context), fontSize: 12.5)),
               trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('${e.dir > 0 ? '+' : '−'}${money(e.amount)}', style: TextStyle(fontWeight: FontWeight.w800, color: e.dir > 0 ? kGreen : kRed)),
+                Text('${e.dir > 0 ? '+' : '−'}${money(e.amount)}', style: TextStyle(fontWeight: FontWeight.w700, color: e.dir > 0 ? kGreen : kRed)),
                 Text(curName(e.cur), style: TextStyle(fontSize: 11, color: mutedOf(context))),
               ]),
             ),

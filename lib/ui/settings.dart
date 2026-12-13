@@ -128,7 +128,7 @@ class SettingsScreen extends StatelessWidget {
                       icon: CupertinoIcons.globe,
                       title: tr('اللغة'),
                       trailing: Text(kLangs.firstWhere((x) => x.$1 == l.lang, orElse: () => kLangs.first).$2,
-                          style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+                          style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
                       onTap: () => _language(bc),
                     ),
                   ),
@@ -492,8 +492,8 @@ class _CurrenciesScreen extends StatelessWidget {
             for (final c in l.currencies)
               ListTile(
                 leading: IconSquare(Icons.payments_rounded, color: c == l.defaultCur ? kGoldDeep : null),
-                title: Text(curName(c), style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: c == l.defaultCur ? Text(tr('الأساسية'), style: TextStyle(color: kGoldDeep, fontWeight: FontWeight.w700)) : null,
+                title: Text(curName(c), style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: c == l.defaultCur ? Text(tr('الأساسية'), style: TextStyle(color: kGoldDeep, fontWeight: FontWeight.w600)) : null,
                 trailing: Builder(
                   builder: (bc) => IconButton(
                     icon: const Icon(Icons.more_horiz_rounded),

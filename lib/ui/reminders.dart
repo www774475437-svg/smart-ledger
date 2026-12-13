@@ -82,7 +82,7 @@ class RemindersScreen extends StatelessWidget {
                         child: Icon(Icons.notifications_none_rounded, size: 46, color: toneOf(context)),
                       ),
                       SizedBox(height: 16),
-                      Text(tr('لا تنبيهات'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                      Text(tr('لا تنبيهات'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
                       SizedBox(height: 8),
                       Text(tr('ضع تنبيهًا بموعد تحصيل أو سداد من كشف أي حساب،\nأو من الزر في الأعلى.'),
                           textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), height: 1.7)),
@@ -98,10 +98,10 @@ class RemindersScreen extends StatelessWidget {
                       for (final a in quiet.take(12))
                         ListTile(
                           leading: NameCircle(a.name, size: 40),
-                          title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                           subtitle: Text(tr('آخر حركة {0}', [agoText(l.lastMove(a.id))]), style: TextStyle(color: mutedOf(context), fontSize: 12.5)),
                           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Text('${money(l.mainBalance(a).$2)} ${curName(l.mainBalance(a).$1)}', style: const TextStyle(color: kGreen, fontWeight: FontWeight.w800)),
+                            Text('${money(l.mainBalance(a).$2)} ${curName(l.mainBalance(a).$1)}', style: const TextStyle(color: kGreen, fontWeight: FontWeight.w700)),
                             IconButton(tooltip: tr('ضع تنبيهًا'), onPressed: () => addReminderFlow(context, a), icon: Icon(Icons.alarm_add_rounded, color: toneOf(context))),
                           ]),
                           onTap: () => openStatement(context, a),
@@ -165,13 +165,13 @@ class _RemRow extends StatelessWidget {
           ),
         ),
         title: Text(a.name,
-            style: TextStyle(fontWeight: FontWeight.w800, decoration: r.done ? TextDecoration.lineThrough : null, color: r.done ? mutedOf(context) : null)),
+            style: TextStyle(fontWeight: FontWeight.w700, decoration: r.done ? TextDecoration.lineThrough : null, color: r.done ? mutedOf(context) : null)),
         subtitle: Text('${dateText(d)}${r.note.isEmpty ? '' : ' • ${r.note}'}${r.amount == null ? '' : ' • ${money(r.amount!)} ${curName(r.cur ?? '')}'}',
-            maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: tone ?? mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w600)),
+            maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: tone ?? mutedOf(context), fontSize: 12.5, fontWeight: FontWeight.w500)),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           b.$2 == 0
-              ? Text(tr('خالص'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700))
-              : Text('${money(b.$2.abs())} ${curName(b.$1)}', style: TextStyle(color: b.$2 > 0 ? kGreen : kRed, fontWeight: FontWeight.w800)),
+              ? Text(tr('خالص'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600))
+              : Text('${money(b.$2.abs())} ${curName(b.$1)}', style: TextStyle(color: b.$2 > 0 ? kGreen : kRed, fontWeight: FontWeight.w700)),
           if (!r.done && r.amount != null)
             TextButton(
               onPressed: () async {
@@ -252,7 +252,7 @@ class _InstalmentSheetState extends State<_InstalmentSheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Center(child: Container(width: 40, height: 5, decoration: BoxDecoration(color: mutedOf(context).withValues(alpha: 0.4), borderRadius: BorderRadius.circular(3)))),
           SizedBox(height: 14),
-          Text(tr('تقسيط حساب {0}', [widget.a.name]), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          Text(tr('تقسيط حساب {0}', [widget.a.name]), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
           SizedBox(height: 6),
           Text(bal >= 0 ? tr('أقساط يسدّدها لك، ويذكّرك الدفتر بكل قسط في موعده.') : tr('أقساط تسدّدها أنت له، ويذكّرك الدفتر بكل قسط في موعده.'),
               textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), fontSize: 13.5)),
@@ -261,17 +261,17 @@ class _InstalmentSheetState extends State<_InstalmentSheet> {
             controller: _total,
             textAlign: TextAlign.center,
             keyboardType: TextInputType.numberWithOptions(decimal: true),
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: toneOf(context)),
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: toneOf(context)),
             decoration: InputDecoration(hintText: tr('المبلغ كله')),
           ),
           SizedBox(height: 10),
           Pills<String>(values: l.currencies, selected: _cur, label: curName, onChanged: (c) => setState(() => _cur = c)),
           SizedBox(height: 16),
-          Text(tr('عدد الأقساط'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+          Text(tr('عدد الأقساط'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
           SizedBox(height: 8),
           Pills<int>(values: const [2, 3, 4, 5, 6, 8, 10, 12, 24], selected: _count, label: (n) => '$n', onChanged: (n) => setState(() => _count = n)),
           SizedBox(height: 16),
-          Text(tr('كل'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w700)),
+          Text(tr('كل'), style: TextStyle(color: mutedOf(context), fontWeight: FontWeight.w600)),
           SizedBox(height: 8),
           LensTabs(items: [tr('شهر'), tr('شهرين'), tr('3 أشهر')], selected: _every - 1, onChanged: (i) => setState(() => _every = i + 1)),
           SizedBox(height: 12),
@@ -281,8 +281,8 @@ class _InstalmentSheetState extends State<_InstalmentSheet> {
             child: ListTile(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               leading: Icon(Icons.calendar_month_rounded, color: toneOf(context)),
-              title: Text(tr('موعد القسط الأول'), style: TextStyle(fontWeight: FontWeight.w700)),
-              trailing: Text(dateText(_first), style: const TextStyle(fontWeight: FontWeight.w800)),
+              title: Text(tr('موعد القسط الأول'), style: TextStyle(fontWeight: FontWeight.w600)),
+              trailing: Text(dateText(_first), style: const TextStyle(fontWeight: FontWeight.w700)),
               onTap: () async {
                 final d = await showDatePicker(context: context, initialDate: _first, firstDate: DateTime(2000), lastDate: DateTime(2100));
                 if (d != null) setState(() => _first = d);
@@ -297,7 +297,7 @@ class _InstalmentSheetState extends State<_InstalmentSheet> {
               child: Text(
                 tr('{0} أقساط، كل قسط {1} {2}\nمن {3} إلى {4}', [_count, money(each), _cur, dateText(_first), dateText(DateTime(_first.year, _first.month + (_count - 1) * _every, _first.day))]),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w800, height: 1.7),
+                style: const TextStyle(fontWeight: FontWeight.w700, height: 1.7),
               ),
             ),
           ],

@@ -29,7 +29,7 @@ Future<void> _sendOut(BuildContext c, Account a, String text) async {
       child: Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(tr('الرابط جاهز، أرسله إلى {0}', [a.name]), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          Text(tr('الرابط جاهز، أرسله إلى {0}', [a.name]), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           GroupCard(children: [
             GroupTile(icon: CupertinoIcons.chat_bubble_2_fill, color: const Color(0xFF25A35A), title: tr('واتساب'), onTap: () => Navigator.pop(bc, 'wa')),
@@ -140,7 +140,7 @@ class LinkStatus extends StatelessWidget {
                         child: Row(children: [
                           Icon(r.$1, color: r.$2, size: 19),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(r.$3, style: TextStyle(color: r.$2, fontWeight: FontWeight.w800, fontSize: 13, height: 1.4))),
+                          Expanded(child: Text(r.$3, style: TextStyle(color: r.$2, fontWeight: FontWeight.w700, fontSize: 13, height: 1.4))),
                         ]),
                       ),
                     ),
@@ -182,10 +182,10 @@ Future<void> answerObjection(BuildContext c, Link l, String entry) async {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: Column(children: [
-              Text(Links.I.lineText(entry), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              Text(Links.I.lineText(entry), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               if (his.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                Text(tr('قال الزبون: {0}', [his]), textAlign: TextAlign.center, style: const TextStyle(color: kRed, fontWeight: FontWeight.w700, height: 1.5)),
+                Text(tr('قال الزبون: {0}', [his]), textAlign: TextAlign.center, style: const TextStyle(color: kRed, fontWeight: FontWeight.w600, height: 1.5)),
               ],
             ]),
           ),
@@ -231,9 +231,9 @@ Future<void> reviewPicture(BuildContext c, Link l) async {
     context: c,
     builder: (d) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-      title: Text(tr('صورة سداد من {0}', [a.name]), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+      title: Text(tr('صورة سداد من {0}', [a.name]), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(l.amount, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+        Text(l.amount, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
         if (l.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(l.note, textAlign: TextAlign.center)),
         const SizedBox(height: 10),
         if (img != null)
@@ -428,8 +428,8 @@ class WeekCard extends StatelessWidget {
     Widget line(String k, String v, Color c) => Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 118, child: Text(k, style: TextStyle(color: muted, fontWeight: FontWeight.w700, fontSize: 13))),
-            Expanded(child: Text(v, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 14, height: 1.4))),
+            SizedBox(width: 118, child: Text(k, style: TextStyle(color: muted, fontWeight: FontWeight.w600, fontSize: 13))),
+            Expanded(child: Text(v, style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 14, height: 1.4))),
           ]),
         );
     return GroupCard(title: tr('ملخّص أسبوعك'), children: [
@@ -491,7 +491,7 @@ class _MyShopsScreenState extends State<MyShopsScreen> {
                   failed
                       ? tr('تعذّر التحميل، تحقق من الإنترنت')
                       : tr('حين يرسل لك محل رابط إقرار، افتحه واضغط «سجّل دخولك» بالحساب نفسه، فيظهر هنا رصيدك عنده. والقيود الجديدة تصل خلال ساعة من تسجيلها.'),
-                  style: TextStyle(color: muted, height: 1.7, fontWeight: FontWeight.w600, fontSize: 13.5),
+                  style: TextStyle(color: muted, height: 1.7, fontWeight: FontWeight.w500, fontSize: 13.5),
                 ),
               ),
               if (!failed && list.isNotEmpty)

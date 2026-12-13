@@ -1011,6 +1011,8 @@ const Map<String, List<String>> _t = {
   'صيانة': ['Maintenance', 'مرمت', 'मरम्मत', 'মেরামত', '维修', 'Bakım', 'Entretien', 'Perawatan'],
   'نقل': ['Transport', 'نقل و حمل', 'ढुलाई', 'পরিবহন', '运输', 'Nakliye', 'Transport', 'Angkutan'],
   'ضرائب ورسوم': ['Taxes & fees', 'ٹیکس اور فیس', 'कर और शुल्क', 'কর ও ফি', '税费', 'Vergi ve harçlar', 'Impôts et frais', 'Pajak & biaya'],
+  'لا شيء بهذا البحث': ['Nothing matches this search', 'اس تلاش میں کچھ نہیں', 'इस खोज में कुछ नहीं', 'এই খোঁজে কিছু নেই', '没有匹配的结果', 'Bu aramada bir şey yok', 'Rien pour cette recherche', 'Tidak ada hasil'],
+  'ابحث في الوصف أو الشخص أو المبلغ': ['Search description, person or amount', 'تفصیل، شخص یا رقم تلاش کریں', 'विवरण, व्यक्ति या रकम खोजें', 'বিবরণ, ব্যক্তি বা পরিমাণ খুঁজুন', '搜索说明、对象或金额', 'Açıklama, kişi veya tutar ara', 'Chercher description, personne ou montant', 'Cari keterangan, orang, atau jumlah'],
   'سلفة': ['Loan', 'قرض', 'उधार', 'ধার', '借款', 'Borç', 'Prêt', 'Pinjaman'],
   'خالد المعزبي': ['Khaled Al-Muazibi', 'خالد المعزبی', 'ख़ालिद अल-मुअज़्ज़िबी', 'খালেদ আল-মুআজ্জিবি', '哈立德·穆阿兹比', 'Halid el-Muazzibi', 'Khaled Al-Muazibi', 'Khalid Al-Muazibi'],
   'حق الشرايح': ['SIM cards', 'سم کارڈ', 'सिम कार्ड', 'সিম কার্ড', '电话卡', 'SIM kartlar', 'Cartes SIM', 'Kartu SIM'],
