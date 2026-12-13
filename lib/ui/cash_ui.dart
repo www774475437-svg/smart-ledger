@@ -49,17 +49,38 @@ const _kKindIcons = <String, IconData>{
 
 IconData kindIcon(String k) => _kKindIcons[k] ?? CupertinoIcons.circle_grid_3x3_fill;
 
-/// Each kind keeps one colour everywhere: the known ones in a fixed order, others by their name.
+/// Each kind keeps one colour everywhere, warm and set apart from the others of its list.
+const _kKindColors = <String, int>{
+  'طعام وشراب': 0xFFE8A33D,
+  'طعام': 0xFFE8A33D,
+  'فواتير': 0xFFD9573B,
+  'تسوّق': 0xFFC2453F,
+  'صحة': 0xFFE0719A,
+  'مواصلات': 0xFF3D8FD1,
+  'بيت': 0xFF2E8B63,
+  'عائلة': 0xFF8E62C9,
+  'تعليم': 0xFF1F8E9A,
+  'ترفيه': 0xFFF2C230,
+  'إيجار': 0xFFB9722A,
+  'بضاعة': 0xFF8E62C9,
+  'رواتب': 0xFF1F8E9A,
+  'كهرباء': 0xFFF2C230,
+  'ماء': 0xFF3D8FD1,
+  'إنترنت وهاتف': 0xFF5B6BD6,
+  'صيانة': 0xFFD9573B,
+  'نقل': 0xFF2E8B63,
+  'ضرائب ورسوم': 0xFFC2453F,
+  'أخرى': 0xFF9A9488,
+};
+
 Color kindColor(String k) {
-  final all = [...kCashOut, ...kShopOut.where((x) => !kCashOut.contains(x))];
-  final i = all.indexOf(k);
-  if (k == 'أخرى') return kSpendColors.last;
-  if (i >= 0) return kSpendColors[i % (kSpendColors.length - 1)];
+  final c = _kKindColors[k];
+  if (c != null) return Color(c);
   var h = 0;
-  for (final c in k.codeUnits) {
-    h = (h * 31 + c) & 0x7fffffff;
+  for (final u in k.codeUnits) {
+    h = (h * 31 + u) & 0x7fffffff;
   }
-  return kSpendColors[h % (kSpendColors.length - 1)];
+  return kSpendColors[h % kSpendColors.length];
 }
 
 /// Reads a line said as he speaks («دفعت 530 دولار إيجار المحل»): in or out, how much, the
@@ -348,7 +369,7 @@ class _CashScreenState extends State<CashScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: LensTabs(
-                    items: [tr('7 أيام'), tr('30 يوم'), tr('90 يوم'), _span == 3 ? '${tr(_months[_month.month - 1])} ${_month.year % 100}' : tr('الشهر')],
+                    items: [tr('7 أيام'), tr('30 يوم'), tr('90 يوم'), _span == 3 ? (_month.year == DateTime.now().year ? tr(_months[_month.month - 1]) : '${tr(_months[_month.month - 1])} ${_month.year}') : tr('الشهر')],
                     selected: _span,
                     onChanged: (i) {
                       if (i == 3 && _span == 3) _pickMonth();
