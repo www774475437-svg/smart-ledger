@@ -124,8 +124,38 @@ class CashLine {
   /// true: money in (دخل); false: money out (مصروف).
   bool income;
   String cur, cat, note;
-  CashLine({required this.id, required this.date, required this.amount, required this.income, required this.cur, this.cat = '', this.note = ''});
-  Map<String, dynamic> toJson() => {'i': id, 'd': date, 'a': amount, 'k': income ? 1 : 0, 'c': cur, if (cat.isNotEmpty) 'g': cat, if (note.isNotEmpty) 'n': note};
+
+  /// Which of his boxes (cash, a bank, a wallet) it went in or out of: '' is the first, «نقد».
+  String box;
+
+  /// Who it was paid to or came from: a shop, a company, a person.
+  String who;
+
+  /// A move between two of his own boxes: the same mark on both halves, kept out of in and out.
+  String xfer;
+  CashLine(
+      {required this.id,
+      required this.date,
+      required this.amount,
+      required this.income,
+      required this.cur,
+      this.cat = '',
+      this.note = '',
+      this.box = '',
+      this.who = '',
+      this.xfer = ''});
+  Map<String, dynamic> toJson() => {
+        'i': id,
+        'd': date,
+        'a': amount,
+        'k': income ? 1 : 0,
+        'c': cur,
+        if (cat.isNotEmpty) 'g': cat,
+        if (note.isNotEmpty) 'n': note,
+        if (box.isNotEmpty) 'b': box,
+        if (who.isNotEmpty) 'w': who,
+        if (xfer.isNotEmpty) 'x': xfer,
+      };
   factory CashLine.fromJson(Map<String, dynamic> j) => CashLine(
       id: '${j['i']}',
       date: (j['d'] as num?)?.toInt() ?? 0,
@@ -133,7 +163,24 @@ class CashLine {
       income: j['k'] == 1,
       cur: '${j['c'] ?? 'دولار'}',
       cat: '${j['g'] ?? ''}',
-      note: '${j['n'] ?? ''}');
+      note: '${j['n'] ?? ''}',
+      box: '${j['b'] ?? ''}',
+      who: '${j['w'] ?? ''}',
+      xfer: '${j['x'] ?? ''}');
+}
+
+/// One of his boxes of money: cash in hand, a bank account or a wallet.
+class CashBox {
+  final String id;
+  String name;
+
+  /// 'cash', 'bank' or 'wallet'.
+  String kind;
+  int color;
+  CashBox({required this.id, required this.name, this.kind = 'cash', this.color = 0xFF2E8B63});
+  Map<String, dynamic> toJson() => {'i': id, 'n': name, 'k': kind, 'co': color};
+  factory CashBox.fromJson(Map<String, dynamic> j) =>
+      CashBox(id: '${j['i']}', name: '${j['n'] ?? ''}', kind: '${j['k'] ?? 'cash'}', color: (j['co'] as num?)?.toInt() ?? 0xFF2E8B63);
 }
 
 /// One way the shop takes money: a bank or a wallet with his number in it, or a link that pays him.
@@ -302,6 +349,9 @@ class Ledger extends ChangeNotifier {
   final List<Reminder> reminders = [];
   final List<CashLine> cash = [];
   final List<String> cashCats = [];
+
+  /// His boxes besides the first, «نقد» (id '').
+  final List<CashBox> boxes = [];
   final List<PayWay> pays = [];
   List<String> currencies = ['دولار', 'ريال يمني', 'ريال سعودي'];
   String defaultCur = 'دولار';
@@ -466,6 +516,7 @@ class Ledger extends ChangeNotifier {
       cash.clear();
       pays.clear();
       cashCats.clear();
+      boxes.clear();
     }
     final gs = [for (final g in (j['groups'] ?? const []) as List) Group.fromJson(g as Map<String, dynamic>)];
     final accs = [for (final a in (j['accounts'] ?? const []) as List) Account.fromJson(a as Map<String, dynamic>)];
@@ -480,6 +531,8 @@ class Ledger extends ChangeNotifier {
     cash.addAll(cs0.where((c) => !cash.any((x) => x.id == c.id)));
     final ps0 = [for (final c in (j['pays'] ?? const []) as List) PayWay.fromJson(Map<String, dynamic>.from(c as Map))];
     pays.addAll(ps0.where((c) => !pays.any((x) => x.id == c.id)));
+    final bx0 = [for (final c in (j['boxes'] ?? const []) as List) CashBox.fromJson(Map<String, dynamic>.from(c as Map))];
+    boxes.addAll(bx0.where((c) => !boxes.any((x) => x.id == c.id)));
     for (final c in ((j['cashCats'] ?? const []) as List).cast<String>()) {
       if (!cashCats.contains(c)) cashCats.add(c);
     }
@@ -502,6 +555,7 @@ class Ledger extends ChangeNotifier {
         'reminders': [for (final r in reminders) r.toJson()],
         if (cash.isNotEmpty) 'cash': [for (final c in cash) c.toJson()],
         if (cashCats.isNotEmpty) 'cashCats': cashCats,
+        if (boxes.isNotEmpty) 'boxes': [for (final b in boxes) b.toJson()],
         if (pays.isNotEmpty) 'pays': [for (final c in pays) c.toJson()],
         'currencies': currencies,
         'defaultCur': defaultCur,
@@ -863,17 +917,34 @@ class Ledger extends ChangeNotifier {
         for (final (i, w) in (kDemoPays[language] ?? kDemoPays['ar']!).indexed) PayWay(id: 'p$i', name: w.$1, value: w.$2, color: payColor(w.$1)),
       ]);
     cash.clear();
+    boxes
+      ..clear()
+      ..addAll([
+        CashBox(id: 'b1', name: (kDemoPays[language] ?? kDemoPays['ar']!)[0].$1, kind: 'bank', color: 0xFF2E8B63),
+        CashBox(id: 'b2', name: (kDemoPays[language] ?? kDemoPays['ar']!)[1].$1, kind: 'wallet', color: 0xFF2F6FB5),
+      ]);
     var ci = 0;
-    void c(int d, double a, bool inc, String cat, String note) =>
-        cash.add(CashLine(id: 'c${ci++}', date: DateTime(now.year, now.month, (now.day - d).clamp(1, 28), 11).millisecondsSinceEpoch, amount: a, income: inc, cur: 'دولار', cat: cat, note: note));
+    void c(int d, double a, bool inc, String cat, String note, [String box = '', String who = '']) => cash.add(CashLine(
+        id: 'c${ci++}',
+        date: DateTime(now.year, now.month, (now.day - d).clamp(1, 28), 11 + d % 7, 10 + d * 3 % 50).millisecondsSinceEpoch,
+        amount: a,
+        income: inc,
+        cur: 'دولار',
+        cat: cat,
+        note: note,
+        box: box,
+        who: who));
+    final nm2 = kDemoNames[language] ?? kDemoNames['ar']!;
     c(0, 1250, true, 'مبيعات', tr('مبيعات اليوم'));
-    c(1, 530, false, 'إيجار', tr('إيجار المحل'));
-    c(2, 180, false, 'كهرباء', '');
-    c(3, 940, true, 'مبيعات', tr('مبيعات اليوم'));
-    c(5, 400, false, 'بضاعة', '');
-    c(6, 75, false, 'إنترنت وهاتف', '');
-    c(8, 1600, true, 'مبيعات', tr('مبيعات اليوم'));
+    c(1, 530, false, 'إيجار', tr('إيجار المحل'), 'b1');
+    c(2, 180, false, 'كهرباء', '', 'b1');
+    c(3, 940, true, 'مبيعات', tr('مبيعات اليوم'), 'b2');
+    c(5, 400, false, 'بضاعة', '', '', nm2[3]);
+    c(6, 75, false, 'إنترنت وهاتف', '', 'b2');
+    c(8, 1600, true, 'مبيعات', tr('مبيعات اليوم'), 'b1');
     c(9, 300, false, 'رواتب', '');
+    c(11, 260, false, 'بضاعة', '', 'b1', nm2[3]);
+    c(12, 45, false, 'صيانة', '');
     _changed();
   }
 
