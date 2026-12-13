@@ -160,7 +160,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                               backgroundColor: dark ? Colors.white : const Color(0xFF14110C),
                               foregroundColor: dark ? Colors.black : Colors.white,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                              textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                              textStyle: const TextStyle(fontFamily: 'Tajawal', fontSize: 17, fontWeight: FontWeight.w800),
                             ),
                             onPressed: () => _go(_i + 1),
                             child: Text(tr('متابعة')),
@@ -760,7 +760,7 @@ class _OfferState extends State<_Offer> with SingleTickerProviderStateMixin {
                   backgroundColor: gold,
                   foregroundColor: Colors.black,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                  textStyle: const TextStyle(fontFamily: 'Tajawal', fontSize: 17, fontWeight: FontWeight.w800),
                 ),
                 onPressed: () {
                   HapticFeedback.mediumImpact();
