@@ -549,8 +549,9 @@ class _BoxCard extends StatelessWidget {
               Expanded(child: Text(box.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15))),
               Icon(boxIcon(box.kind), color: Colors.white70, size: 18),
             ]),
-            Text(box.kind == 'bank' ? tr('بنك') : (box.kind == 'wallet' ? tr('محفظة') : tr('نقد')),
-                style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700, fontSize: 11)),
+            if (box.id.isNotEmpty)
+              Text(box.kind == 'bank' ? tr('بنك') : (box.kind == 'wallet' ? tr('محفظة') : tr('نقد')),
+                  style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700, fontSize: 11)),
             const Spacer(),
             FittedBox(
               fit: BoxFit.scaleDown,
