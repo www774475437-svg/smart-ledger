@@ -411,7 +411,7 @@ class _CashScreenState extends State<CashScreen> {
                     _rows([
                     for (final e in whomList.take(5))
                       GroupTile(
-                        icon: CupertinoIcons.storefront,
+                        icon: Icons.storefront_rounded,
                         title: e.key,
                         subtitle: tr('{0} مرة', [real.where((c) => !c.income && c.who == e.key).length]),
                         trailing: Text(money(e.value), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
@@ -787,7 +787,7 @@ Future<void> editCash(BuildContext context, CashLine c, {bool isNew = false}) as
                 _label(bc, income ? tr('ممن؟') : tr('لمن دفعت؟')),
                 TextField(
                   controller: who,
-                  decoration: InputDecoration(hintText: income ? tr('مثل: اسم الشركة أو الشخص') : tr('مثل: اسم المحل أو الشركة أو الشخص'), prefixIcon: const Icon(CupertinoIcons.storefront)),
+                  decoration: InputDecoration(hintText: income ? tr('مثل: اسم الشركة أو الشخص') : tr('مثل: اسم المحل أو الشركة أو الشخص'), prefixIcon: const Icon(Icons.storefront_rounded)),
                 ),
                 if (pastWho.isNotEmpty) ...[
                   const SizedBox(height: 8),
