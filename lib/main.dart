@@ -122,7 +122,7 @@ class LedgerApp extends StatelessWidget {
           // the first open greets him; then the book (behind the lock when he set one)
           home: ListenableBuilder(
             listenable: Ledger.I,
-            builder: (_, __) => Ledger.I.welcomed ? (kShot != null ? const LockGate(child: RootNav()) : const AccountGate(child: LockGate(child: LinkSays(child: RootNav())))) : const WelcomeScreen(first: true),
+            builder: (_, __) => Ledger.I.welcomed && kShot != 'welcome' ? (kShot != null ? const LockGate(child: RootNav()) : const AccountGate(child: LockGate(child: LinkSays(child: RootNav())))) : const WelcomeScreen(first: true),
           ),
         );
       },
