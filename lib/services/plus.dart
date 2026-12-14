@@ -47,6 +47,16 @@ class Plus extends ChangeNotifier {
     final m = (linesLeft / (written / days) / 30).round();
     return m < 1 ? 1 : m;
   }
+  /// The helper that reads lines and answers questions (Gemini through Firebase): off until the
+  /// developer turns it on («meta/config»: ai, aiModels, aiSmart, aiChat, aiDay).
+  static bool aiOn = false;
+  static List<String> aiModels = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-3.1-flash-lite'];
+  /// A non-member's tries: lines read in a month, and questions asked in a day.
+  static int aiSmartFree = 70;
+  static int aiChatFree = 10;
+  /// The widest any one phone may ask in a day, member or not.
+  static int aiMemberDay = 300;
+
   /// Messages sent by themselves that a non-member has, once, for all his people together.
   static int freeAuto = 100;
 
@@ -271,6 +281,11 @@ class Plus extends ChangeNotifier {
       warnLeft = p.getInt('plus_wl') ?? warnLeft;
     }
     extraPay = p.getStringList('plus_pay') ?? extraPay;
+    aiOn = p.getBool('plus_ai') ?? aiOn;
+    aiModels = p.getStringList('plus_aim') ?? aiModels;
+    aiSmartFree = p.getInt('plus_ais') ?? aiSmartFree;
+    aiChatFree = p.getInt('plus_aic') ?? aiChatFree;
+    aiMemberDay = p.getInt('plus_aid') ?? aiMemberDay;
     start = p.getInt('plus_start') ?? 0;
     if (start == 0) {
       start = DateTime.now().millisecondsSinceEpoch;
@@ -314,6 +329,16 @@ class Plus extends ChangeNotifier {
         }
         freeAuto = (m['freeAuto'] as num?)?.toInt() ?? freeAuto;
         final p = await SharedPreferences.getInstance();
+        aiOn = m['ai'] == true;
+        if (m['aiModels'] is List && (m['aiModels'] as List).isNotEmpty) aiModels = [for (final x in m['aiModels'] as List) '$x'];
+        aiSmartFree = (m['aiSmart'] as num?)?.toInt() ?? aiSmartFree;
+        aiChatFree = (m['aiChat'] as num?)?.toInt() ?? aiChatFree;
+        aiMemberDay = (m['aiDay'] as num?)?.toInt() ?? aiMemberDay;
+        await p.setBool('plus_ai', aiOn);
+        await p.setStringList('plus_aim', aiModels);
+        await p.setInt('plus_ais', aiSmartFree);
+        await p.setInt('plus_aic', aiChatFree);
+        await p.setInt('plus_aid', aiMemberDay);
         if (m['pay'] is List) {
           extraPay = [for (final x in m['pay'] as List) '$x'];
           await p.setStringList('plus_pay', extraPay);

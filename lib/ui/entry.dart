@@ -1,3 +1,4 @@
+import '../services/ai.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -668,7 +669,40 @@ class _QuickSheetState extends State<_QuickSheet> {
     super.dispose();
   }
 
-  void _read(String v) => setState(() => _u = v.trim().isEmpty ? null : understand(v, Ledger.I));
+  void _read(String v) => setState(() {
+        _u = v.trim().isEmpty ? null : understand(v, Ledger.I);
+        _byAi = false;
+      });
+
+  bool _asking = false, _byAi = false;
+
+  /// The model reads the line: for names said another way, dialect, and what the book missed.
+  Future<void> _askAi() async {
+    final text = _t.text.trim();
+    if (text.isEmpty || _asking) return;
+    final left = Ai.I.smartLeft;
+    if (left != null && left <= 0) {
+      toast(context, tr('انتهت تجارب الذكاء الاصطناعي لهذا الشهر ({0}). العضو يستعمله بلا حد.', [Plus.aiSmartFree]), bad: true);
+      await showPlus(context);
+      return;
+    }
+    setState(() => _asking = true);
+    final u = await Ai.I.understandLine(text);
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      if (u != null) {
+        // what the book itself read stays where the model left a gap
+        final old = _u;
+        u.amount ??= old?.amount;
+        u.dir ??= old?.dir;
+        u.cur ??= old?.cur;
+        _u = u;
+        _byAi = true;
+      }
+    });
+    if (u == null) toast(context, tr('تعذّر الجواب الآن. تأكد من الإنترنت وحاول بعد قليل.'), bad: true);
+  }
 
   bool _writing = false;
 
@@ -863,6 +897,42 @@ class _QuickSheetState extends State<_QuickSheet> {
                         : (u.amount == null ? tr('لم أجد المبلغ.') : tr('لم أعرف هل هو «عنده لي» أم «عندي له»، اختره في الصفحة التالية.')),
                     style: const TextStyle(color: kGoldDeep, fontWeight: FontWeight.w600, fontSize: 13)),
               ),
+          ],
+          if (Ai.I.on && _t.text.trim().length > 3) ...[
+            SizedBox(height: 12),
+            ListenableBuilder(
+              listenable: Listenable.merge([Ai.I, Plus.I]),
+              builder: (context, _) {
+                final left = Ai.I.smartLeft;
+                return Material(
+                  color: const Color(0xFFAF52DE).withValues(alpha: isDark(context) ? 0.22 : 0.10),
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: _asking ? null : _askAi,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      child: Row(children: [
+                        _asking
+                            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: Color(0xFFAF52DE)))
+                            : Icon(_byAi ? CupertinoIcons.checkmark_seal_fill : CupertinoIcons.lightbulb_fill, color: const Color(0xFFAF52DE), size: 22),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(_asking ? tr('يفهم الجملة…') : (_byAi ? tr('فهمها الذكاء الاصطناعي، راجعها ثم سجّل') : tr('افهمها بالذكاء الاصطناعي')),
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                        ),
+                        if (left != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(color: const Color(0xFFAF52DE).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(11)),
+                            child: Text(tr('بقي {0}', [left]), style: const TextStyle(color: Color(0xFFAF52DE), fontWeight: FontWeight.w700, fontSize: 12)),
+                          ),
+                      ]),
+                    ),
+                  ),
+                );
+              },
+            ),
           ],
           SizedBox(height: 16),
           Row(children: [

@@ -1,3 +1,4 @@
+import 'staff_ui.dart' show WorkShopsScreen;
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
@@ -169,13 +170,20 @@ class AccountPage extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlusScreen())),
               ),
             ]),
-            GroupCard(children: [
+            GroupCard(title: tr('عند غيرك'), children: [
               if (Ledger.I.shop) const TrustedBadge(),
               GroupTile(
                 icon: CupertinoIcons.building_2_fill,
                 title: tr('أرصدتي عند المحلات'),
                 subtitle: tr('ما وصلك من إقرارات ومطالبات وأنت زبون'),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyShopsScreen())),
+              ),
+              GroupTile(
+                icon: CupertinoIcons.person_2_fill,
+                color: const Color(0xFF30B0C7),
+                title: tr('محلّ أعمل فيه'),
+                subtitle: tr('اكتب رمز صاحب المحل لتسجّل على زبائنه من جوالك'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkShopsScreen())),
               ),
             ]),
             GroupCard(title: tr('دفترك في حسابك'), children: [
@@ -188,57 +196,52 @@ class AccountPage extends StatelessWidget {
                     : tr('آخر حفظ {0} {1}', [dateText(DateTime.fromMillisecondsSinceEpoch(Cloud.I.last)), timeText(DateTime.fromMillisecondsSinceEpoch(Cloud.I.last))]),
               ),
             ]),
-            const SizedBox(height: 16),
-            // leaving: big; wiping and deleting: small, at the very end
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(58),
-                  shape: const StadiumBorder(),
-                  side: BorderSide(color: muted),
-                  foregroundColor: toneOf(context),
-                ),
-                icon: const Icon(CupertinoIcons.square_arrow_right),
-                label: Text(tr('تسجيل الخروج'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                onPressed: () async {
+            // leaving, wiping and deleting: together, at the very end
+            GroupCard(title: tr('الخروج والحذف'), children: [
+              GroupTile(
+                icon: CupertinoIcons.square_arrow_right,
+                color: const Color(0xFF8E8E93),
+                title: tr('تسجيل الخروج'),
+                subtitle: tr('تبقى قيودك في جوالك'),
+                onTap: () async {
                   if (await confirm(context, tr('تسجيل الخروج'), tr('تبقى قيودك في جوالك، وتدخل بعدها بحسابك من جديد.'), yes: tr('خروج'), danger: true)) {
                     await a.signOut();
                     if (context.mounted) Navigator.of(context).maybePop();
                   }
                 },
               ),
-            ),
-            const SizedBox(height: 18),
-            TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: kRed),
-              icon: const Icon(CupertinoIcons.trash, size: 16),
-              label: Text(tr('مسح كل البيانات من هذا الجوال'), style: const TextStyle(fontSize: 13.5)),
-              onPressed: () async {
-                final ok = await confirm(context, tr('مسح كل البيانات'), tr('تُحذف كل الحسابات والقيود من هذا الجهاز. احفظ نسخة احتياطية قبل ذلك.'), yes: tr('امسح'), danger: true);
-                if (!ok || !context.mounted) return;
-                final sure = await confirm(context, tr('متأكد؟'), tr('لا يمكن التراجع عن هذا.'), yes: tr('نعم، امسح الكل'), danger: true);
-                if (sure) {
-                  l.wipe();
-                  if (context.mounted) toast(context, tr('مُسح الدفتر'));
-                }
-              },
-            ),
-            TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: kRed),
-              icon: const Icon(CupertinoIcons.delete, size: 16),
-              label: Text(tr('احذف حسابي'), style: const TextStyle(fontSize: 13.5)),
-              onPressed: () async {
-                if (!await confirm(context, tr('حذف حسابي نهائيًا'),
-                    tr('سيُحذف حسابك واسمك ورقمك {0} ودفترك المحفوظ في حسابك من خوادمنا نهائيًا، ولا يمكن استرجاعه. وتبقى قيود هذا الجوال فيه حتى تمسحها من الإعدادات.', [a.number]),
-                    yes: tr('احذف نهائيًا'), danger: true)) {
-                  return;
-                }
-                final e = await a.deleteForever();
-                if (context.mounted && e != null && e.isNotEmpty) toast(context, e, bad: true);
-                if (context.mounted && (e == null || e.isEmpty)) Navigator.of(context).maybePop();
-              },
-            ),
+              GroupTile(
+                icon: CupertinoIcons.trash,
+                color: kRed,
+                title: tr('مسح كل البيانات من هذا الجوال'),
+                subtitle: tr('يُفرغ الدفتر من هذا الجهاز فقط'),
+                onTap: () async {
+                  final ok = await confirm(context, tr('مسح كل البيانات'), tr('تُحذف كل الحسابات والقيود من هذا الجهاز. احفظ نسخة احتياطية قبل ذلك.'), yes: tr('امسح'), danger: true);
+                  if (!ok || !context.mounted) return;
+                  final sure = await confirm(context, tr('متأكد؟'), tr('لا يمكن التراجع عن هذا.'), yes: tr('نعم، امسح الكل'), danger: true);
+                  if (sure) {
+                    l.wipe();
+                    if (context.mounted) toast(context, tr('مُسح الدفتر'));
+                  }
+                },
+              ),
+              GroupTile(
+                icon: CupertinoIcons.delete,
+                color: kRed,
+                title: tr('احذف حسابي'),
+                subtitle: tr('يُحذف حسابك ودفترك المحفوظ نهائيًا'),
+                onTap: () async {
+                  if (!await confirm(context, tr('حذف حسابي نهائيًا'),
+                      tr('سيُحذف حسابك واسمك ورقمك {0} ودفترك المحفوظ في حسابك من خوادمنا نهائيًا، ولا يمكن استرجاعه. وتبقى قيود هذا الجوال فيه حتى تمسحها من الإعدادات.', [a.number]),
+                      yes: tr('احذف نهائيًا'), danger: true)) {
+                    return;
+                  }
+                  final e = await a.deleteForever();
+                  if (context.mounted && e != null && e.isNotEmpty) toast(context, e, bad: true);
+                  if (context.mounted && (e == null || e.isEmpty)) Navigator.of(context).maybePop();
+                },
+              ),
+            ]),
           ]);
         },
       ),

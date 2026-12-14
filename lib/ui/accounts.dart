@@ -1,3 +1,5 @@
+import '../services/ai.dart';
+import 'assistant.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -108,6 +110,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
                           }),
                       icon: Icon(_searching ? CupertinoIcons.xmark : CupertinoIcons.search)),
                   IconButton(tooltip: tr('اكتب كما تتكلم'), onPressed: () => openQuick(context), icon: const Icon(CupertinoIcons.lightbulb)),
+                  if (Ai.I.on)
+                    IconButton(
+                        tooltip: tr('المساعد'),
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AssistantScreen())),
+                        icon: const Icon(CupertinoIcons.chat_bubble_text)),
                   Builder(builder: (bc) => IconButton(tooltip: tr('المزيد'), onPressed: () => _more(bc), icon: const Icon(CupertinoIcons.ellipsis_circle))),
                 ]),
                 AnimatedSize(

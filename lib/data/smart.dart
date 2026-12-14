@@ -96,7 +96,11 @@ const _curWords = <String, List<String>>{
 /// Reads the sentence: the person, the amount, which way it goes, the currency and what it was for.
 Understood understand(String text, Ledger l) {
   final u = Understood();
-  var s = ' ${westDigits(text).replaceAll('\n', ' ')} ';
+  // marks the keyboard hides in the line (the ones that turn «$500» the right way round inside
+  // Arabic) are taken out first: stuck to a word, they kept «عند» and the names from being known
+  var s = ' ${westDigits(text).replaceAll(_hidden, '').replaceAll('\n', ' ')} ';
+  // «$500» and «500$»: the sign stands apart from the number
+  s = s.replaceAllMapped(RegExp(r'([$€£])\s*(\d)'), (m) => '${m[1]} ${m[2]}').replaceAllMapped(RegExp(r'(\d)\s*([$€£])'), (m) => '${m[1]} ${m[2]}');
 
   // the amount: the first number (1,250.5 or 1250)
   final nm = RegExp(r'(\d[\d,]*(?:\.\d+)?)').firstMatch(s);
@@ -184,13 +188,7 @@ Understood understand(String text, Ledger l) {
     } else {
       // a shorter way of writing a name he has: «محمد المعزبي» for «محمد علي قاسم المعزبي».
       // One such account is taken; several are offered to choose from before saving.
-      final hits = accountsLike(name, l);
-      if (hits.length == 1) {
-        u.account = hits.first;
-      } else {
-        u.newName = name;
-        u.choices = hits;
-      }
+      _pick(u, name, l);
     }
   } else {
     // no such word: the longest of his account names written anywhere in the sentence
@@ -257,13 +255,7 @@ Understood understand(String text, Ledger l) {
         if (hit != null) {
           u.account = hit;
         } else {
-          final hits = accountsLike(name, l);
-          if (hits.length == 1) {
-            u.account = hits.first;
-          } else {
-            u.newName = name;
-            u.choices = hits;
-          }
+          _pick(u, name, l);
         }
         rest = [...ws.take(n), ...ws.skip(n + nameWords.length)].join(' ');
       }
@@ -340,6 +332,105 @@ const _ones = {
   if (start == null) return null;
   final r = total + part;
   return r > 0 ? (r, start, end) : null;
+}
+
+/// Marks that are written but not seen: the ones that set the direction of a line, and joiners.
+final _hidden = RegExp('[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF]');
+
+/// Words of kinship and respect said with a name («أخي أنور»، «الحاج صالح») that he may not have
+/// written in the account's name, or wrote on its other side («أنور أخي»).
+const _titles = {'اخي', 'اخوي', 'اخونا', 'الاخ', 'اخ', 'عمي', 'العم', 'خالي', 'الخال', 'ابني', 'ولدي', 'الحاج', 'حاج', 'الحج', 'الشيخ', 'شيخ', 'الاستاذ', 'استاذ', 'الدكتور', 'دكتور', 'المهندس', 'مهندس', 'السيد', 'صديقي', 'صاحبي', 'جاري', 'mr', 'brother'};
+
+List<String> _nameWords(String s, {bool bare = false}) {
+  final ws = normName(s.replaceAll(_hidden, '')).split(' ').where((w) => w.isNotEmpty).toList();
+  if (!bare) return ws;
+  final b = ws.where((w) => !_titles.contains(w)).toList();
+  return b.isEmpty ? ws : b;
+}
+
+bool _near(String a, String b) {
+  if (a == b) return true;
+  if (a.length < 4 || b.length < 4 || (a.length - b.length).abs() > 1) return false;
+  // one letter changed, added or dropped
+  var i = 0, j = 0, miss = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] == b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++miss > 1) return false;
+    if (a.length > b.length) {
+      i++;
+    } else if (b.length > a.length) {
+      j++;
+    } else {
+      i++;
+      j++;
+    }
+  }
+  return miss + (a.length - i) + (b.length - j) <= 1;
+}
+
+/// How well each of his accounts fits a name as it was said, best first. 3: the same words in any
+/// order (with or without «أخي» and the like); 2: every word said is in the name; 1: near it (a
+/// letter off, or some of the words).
+List<(Account, int)> nameFits(String written, Ledger l) {
+  final w = _nameWords(written, bare: true);
+  if (w.isEmpty) return const [];
+  final out = <(Account, int, int)>[];
+  for (final a in l.accounts.where((a) => !a.archived)) {
+    final n = _nameWords(a.name, bare: true);
+    if (n.isEmpty) continue;
+    final pool = List.of(n);
+    var exact = 0, near = 0;
+    for (final x in w) {
+      var i = pool.indexOf(x);
+      if (i >= 0) {
+        exact++;
+        pool.removeAt(i);
+        continue;
+      }
+      i = pool.indexWhere((y) => _near(x, y));
+      if (i >= 0) {
+        near++;
+        pool.removeAt(i);
+      }
+    }
+    final hit = exact + near;
+    int score;
+    if (exact == w.length && pool.isEmpty) {
+      score = 3;
+    } else if (exact == w.length) {
+      score = 2;
+    } else if (hit == w.length || (hit >= 2 && hit >= w.length - 1) || (hit == n.length && hit >= 1 && w.length <= n.length + 1)) {
+      score = 1;
+    } else if (w.length == 1 && n.length == 1 && near == 1) {
+      score = 1;
+    } else {
+      continue;
+    }
+    // among equals: the name with the fewest words left over, then the one moved last
+    out.add((a, score, pool.length));
+  }
+  out.sort((x, y) => x.$2 != y.$2 ? y.$2.compareTo(x.$2) : (x.$3 != y.$3 ? x.$3.compareTo(y.$3) : l.lastMove(y.$1.id).compareTo(l.lastMove(x.$1.id))));
+  return [for (final o in out) (o.$1, o.$2)];
+}
+
+/// Sets whose line it is from the name as said: the one account that fits it well, or the name as
+/// a new one with those near it offered («هل تقصد؟») before it is saved.
+void _pick(Understood u, String name, Ledger l) {
+  final fits = nameFits(name, l);
+  final top = fits.where((f) => f.$2 == 3).toList();
+  final strong = fits.where((f) => f.$2 >= 2).toList();
+  if (top.length == 1) {
+    u.account = top.first.$1;
+  } else if (top.isEmpty && strong.length == 1) {
+    u.account = strong.first.$1;
+  } else {
+    u.newName = name;
+    u.choices = [for (final f in fits.take(5)) f.$1];
+  }
 }
 
 /// His accounts whose name holds every word written, in the same order: «محمد المعزبي» fits

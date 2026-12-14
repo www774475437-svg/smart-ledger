@@ -20,7 +20,8 @@ import 'lock.dart';
 import 'rates_screen.dart';
 import 'statement.dart';
 import 'history.dart';
-import 'staff_ui.dart';
+import 'assistant.dart';
+import '../services/ai.dart';
 import 'voice_setup.dart';
 import 'welcome.dart';
 import '../services/whisper.dart';
@@ -335,53 +336,8 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ]),
             ];
-            return ListView(
-              padding: EdgeInsets.only(bottom: barRoom(context)),
-              children: [
-                PageHead(title: tr('الإعدادات')),
-                // the membership first, the full width
-                const PlusCard(),
-                // who he is: name, number and the member badge; it opens his page
-                const AccountSummary(),
-                // «خانة المطوّر», once opened by the fifteen taps, for his own account only
-                ListenableBuilder(
-                  listenable: Listenable.merge([devShown, acct.Account.I]),
-                  builder: (context, _) => devShown.value && acct.Account.I.isDev
-                      ? GroupCard(children: [
-                          GroupTile(
-                            icon: CupertinoIcons.hammer_fill,
-                            color: const Color(0xFF6B4E16),
-                            title: tr('خانة المطوّر'),
-                            subtitle: tr('المشتركون والدخل والاستعمال'),
-                            onTap: () => openDev(context),
-                          ),
-                        ])
-                      : const SizedBox.shrink(),
-                ),
-                // the shop's things: one switch, and one tidy page when it is on
-                GroupCard(children: [
-                  GroupTile(
-                    icon: CupertinoIcons.building_2_fill,
-                    color: kGreen,
-                    title: tr('وضع التاجر'),
-                    subtitle: l.shop ? tr('مفعّل: تظهر لك أشياء المحل') : tr('فعّله إن كان الدفتر لمحلّك: طرق الدفع والمطالبات وغيرها'),
-                    trailing: Switch.adaptive(value: l.shop, onChanged: (v) => l.setMerchant(v)),
-                  ),
-                  if (l.shop)
-                    GroupTile(
-                      icon: CupertinoIcons.bag_fill,
-                      color: kGoldDeep,
-                      title: tr('محلّي'),
-                      subtitle: tr('اسم المحل وطرق الدفع وإشعارات الزبائن'),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ShopScreen())),
-                    ),
-                  GroupTile(
-                    icon: CupertinoIcons.person_2_fill,
-                    color: const Color(0xFF30B0C7),
-                    title: tr('محلّ أعمل فيه'),
-                    subtitle: tr('اكتب رمز صاحب المحل لتسجّل على زبائنه من جوالك'),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkShopsScreen())),
-                  ),
+            List<Widget> bells(BuildContext context) => [
+                GroupCard(title: tr('التنبيهات'), children: [
                   GroupTile(
                     icon: l.bells ? CupertinoIcons.bell_fill : CupertinoIcons.bell_slash,
                     title: tr('تنبيهات الزبائن'),
@@ -394,10 +350,11 @@ class SettingsScreen extends StatelessWidget {
                         }),
                   ),
                 ]),
-                // what members get, open to see for everyone
+              ];
+            List<Widget> perks(BuildContext context) => [
                 ListenableBuilder(
                   listenable: Listenable.merge([Plus.I, Perks.I]),
-                  builder: (context, _) => GroupCard(title: tr('ميزات العضوية'), children: [
+                  builder: (context, _) => GroupCard(children: [
                     GroupTile(
                       icon: CupertinoIcons.doc_richtext,
                       color: kGoldDeep,
@@ -425,14 +382,9 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ]),
                 ),
-                GroupCard(title: tr('إعدادات الدفتر'), children: [
-                  _go(context, CupertinoIcons.paintbrush, tr('المظهر واللغة'), tr('فاتح أو ليلي، ولغة التطبيق'), look),
-                  _go(context, CupertinoIcons.book, tr('الدفتر والعملات'), tr('العملات والمجموعات واسمك في الكشوف'), book),
-                  _go(context, CupertinoIcons.arrow_2_circlepath, tr('سعر صرف اليوم'), tr('الأسعار والمجموع بعملة واحدة'), rates),
-                  if (Whisper.supported) _go(context, CupertinoIcons.waveform, tr('الصوت'), tr('التعرّف على صوتك'), voice),
-                  _go(context, CupertinoIcons.checkmark_shield, tr('النسخ الاحتياطي والأمان'), tr('النسخ، والاسترجاع، وقفل البصمة'), (c) => [...backup(c), ...lock(c)]),
-                ]),
-                GroupCard(title: tr('التواصل وعن التطبيق'), children: [
+              ];
+            List<Widget> about(BuildContext context) => [
+                GroupCard(children: [
                   GroupTile(icon: CupertinoIcons.book, title: tr('شرح التطبيق'), subtitle: tr('جولة في الدفتر وأزراره'), onTap: () => showWelcome(context)),
                   GroupTile(
                     icon: CupertinoIcons.hand_thumbsup,
@@ -440,6 +392,66 @@ class SettingsScreen extends StatelessWidget {
                     subtitle: tr('تقييمك يرفع التطبيق في المتجر'),
                     onTap: () => launchUrl(Uri.parse(rateLink()), mode: LaunchMode.externalApplication),
                   ),
+                ]),
+              ];
+            return ListView(
+              padding: EdgeInsets.only(bottom: barRoom(context)),
+              children: [
+                PageHead(title: tr('الإعدادات')),
+                // the membership first, the full width
+                const PlusCard(),
+                // who he is: name, number and the member badge; it opens his page
+                const AccountSummary(),
+                // «خانة المطوّر», once opened by the fifteen taps, for his own account only
+                ListenableBuilder(
+                  listenable: Listenable.merge([devShown, acct.Account.I]),
+                  builder: (context, _) => devShown.value && acct.Account.I.isDev
+                      ? GroupCard(children: [
+                          GroupTile(
+                            icon: CupertinoIcons.hammer_fill,
+                            color: const Color(0xFF6B4E16),
+                            title: tr('خانة المطوّر'),
+                            subtitle: tr('المشتركون والدخل والاستعمال'),
+                            onTap: () => openDev(context),
+                          ),
+                        ])
+                      : const SizedBox.shrink(),
+                ),
+                // the helper that answers about the book
+                if (Ai.I.on)
+                  GroupCard(children: [
+                    GroupTile(
+                      icon: CupertinoIcons.lightbulb_fill,
+                      color: const Color(0xFFAF52DE),
+                      title: tr('المساعد'),
+                      subtitle: tr('اسأل عن دفترك: تلخيص، ومن تأخر، ورسالة تذكير'),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AssistantScreen())),
+                    ),
+                  ]),
+                // the shop's things: one switch, and one tidy page when it is on
+                GroupCard(children: [
+                  GroupTile(
+                    icon: CupertinoIcons.building_2_fill,
+                    color: kGreen,
+                    title: tr('وضع التاجر'),
+                    subtitle: l.shop ? tr('مفعّل: تظهر لك أشياء المحل') : tr('فعّله إن كان الدفتر لمحلّك: طرق الدفع والمطالبات وغيرها'),
+                    trailing: Switch.adaptive(value: l.shop, onChanged: (v) => l.setMerchant(v)),
+                  ),
+                  if (l.shop)
+                    GroupTile(
+                      icon: CupertinoIcons.bag_fill,
+                      color: kGoldDeep,
+                      title: tr('محلّي'),
+                      subtitle: tr('اسم المحل وطرق الدفع والعمال وإشعارات الزبائن'),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ShopScreen())),
+                    ),
+                ]),
+                GroupCard(children: [
+                  _go(context, CupertinoIcons.book, tr('الدفتر'), tr('العملات، وسعر الصرف، والمجموعات، والتنبيهات'), (c) => [...book(c), ...rates(c), ...bells(c), ...voice(c)]),
+                  _go(context, CupertinoIcons.paintbrush, tr('المظهر واللغة'), tr('فاتح أو ليلي، ولغة التطبيق'), look),
+                  _go(context, CupertinoIcons.checkmark_shield, tr('النسخ الاحتياطي والأمان'), tr('النسخ، والاسترجاع، وقفل البصمة'), (c) => [...backup(c), ...lock(c)]),
+                  _go(context, CupertinoIcons.checkmark_seal, tr('ميزات العضوية'), tr('نماذج الكشوف، والأيقونة، والإرسال التلقائي'), perks),
+                  _go(context, CupertinoIcons.question_circle, tr('المساعدة وعن التطبيق'), tr('شرح التطبيق، وتقييمه'), about),
                 ]),
                 // the version, small and grey; fifteen taps on it open «خانة المطوّر»
                 GestureDetector(

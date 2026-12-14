@@ -235,6 +235,8 @@ class _PlusScreenState extends State<PlusScreen> {
                             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const IconsScreen()))),
                       _Feature(CupertinoIcons.paperplane_fill, tr('الإرسال التلقائي'), tr('رسالة لزبونك عند كل قيد، وتذكير إذا تأخر، من جوالك بلا تكلفة.'),
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AutoSendScreen()))),
+                      if (Plus.aiOn)
+                        _Feature(CupertinoIcons.lightbulb_fill, tr('الذكاء الاصطناعي بلا حدّ'), tr('يفهم جملتك كما تقولها، ويجيبك عن دفترك. والمجاني {0} جملة في الشهر و{1} أسئلة في اليوم.', [Plus.aiSmartFree, Plus.aiChatFree])),
                       _Feature(CupertinoIcons.alarm_fill, tr('تنبيهات بلا حدّ'), tr('ضع لكل دين موعده، والمجاني {0} تنبيهات.', [kFreeReminders])),
                       _Feature(CupertinoIcons.heart_fill, tr('تدعم تطوير الدفتر'), tr('وبعضويتك يستمرّ العمل ويصلك كل جديد.')),
                     ]),

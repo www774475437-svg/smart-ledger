@@ -9,6 +9,9 @@ import 'services/account.dart' as me;
 import 'services/cloud.dart';
 import 'services/widgets.dart';
 import 'services/staff.dart';
+import 'services/ai.dart';
+import 'ui/assistant.dart';
+import 'ui/account_page.dart';
 import 'ui/staff_ui.dart';
 import 'services/links.dart';
 import 'services/push.dart';
@@ -72,6 +75,7 @@ Future<void> main() async {
     LedgerWidgets.init();
     // the shop's workers: what they wrote comes into the book
     Staff.I.init();
+    Ai.I.init();
     // the free people and lines, and the subscription
     Ledger.onWrite = () => Plus.I.wrote();
     Plus.I.init();
@@ -210,6 +214,14 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
         nav.push(MaterialPageRoute(builder: (_) => const PayWaysScreen()));
       case 'rates':
         nav.push(MaterialPageRoute(builder: (_) => const RatesScreen()));
+      case 'assistant':
+        Ai.I.demo = true;
+        nav.push(MaterialPageRoute(builder: (_) => const AssistantScreen()));
+      case 'account':
+        nav.push(MaterialPageRoute(builder: (_) => const AccountPage()));
+      case 'quickai':
+        Ai.I.demo = true;
+        openQuick(context, text: Uri.base.queryParameters['q'] ?? 'عند \u200fأخي ناصر \$500 حق الغداء');
       case 'workers':
         Staff.I.demo = true;
         final nm = kDemoNames[l.lang] ?? kDemoNames['ar']!;
