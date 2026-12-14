@@ -308,12 +308,6 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   GroupTile(icon: CupertinoIcons.arrow_counterclockwise, title: tr('استرجاع نسخة'), subtitle: tr('من ملف نسخة حفظته من قبل'), onTap: () => _restore(context)),
                   GroupTile(
-                    icon: CupertinoIcons.building_2_fill,
-                    title: tr('محلّ أعمل فيه'),
-                    subtitle: tr('اكتب رمز صاحب المحل لتسجّل على زبائنه من جوالك'),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkShopsScreen())),
-                  ),
-                  GroupTile(
                     icon: CupertinoIcons.doc_text_search,
                     title: tr('سجل الدفتر كله'),
                     subtitle: tr('من كتب ومن عدّل ومن حذف، ولا يُمحى منه شيء'),
@@ -381,6 +375,13 @@ class SettingsScreen extends StatelessWidget {
                       subtitle: tr('اسم المحل وطرق الدفع وإشعارات الزبائن'),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ShopScreen())),
                     ),
+                  GroupTile(
+                    icon: CupertinoIcons.person_2_fill,
+                    color: const Color(0xFF30B0C7),
+                    title: tr('محلّ أعمل فيه'),
+                    subtitle: tr('اكتب رمز صاحب المحل لتسجّل على زبائنه من جوالك'),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkShopsScreen())),
+                  ),
                   GroupTile(
                     icon: l.bells ? CupertinoIcons.bell_fill : CupertinoIcons.bell_slash,
                     title: tr('تنبيهات الزبائن'),
