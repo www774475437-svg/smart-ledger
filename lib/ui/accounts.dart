@@ -11,6 +11,7 @@ import 'kit.dart';
 import 'nav_icons.dart';
 import 'rates_screen.dart';
 import 'statement.dart';
+import 'extras.dart' show shareBookCsv;
 
 /// «الحسابات»: the totals at the top, the groups under them, then every account with its balance.
 class AccountsScreen extends StatefulWidget {
