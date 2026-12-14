@@ -166,3 +166,89 @@ class MainActivity : FlutterFragmentActivity() {
 """)
     print('MainActivity with icons:', f)
 print('android icons ready')
+
+
+# ---------------- home-screen widgets ----------------
+import shutil
+res = app / 'src/main/res'
+for sub in ('drawable', 'layout', 'xml'):
+    (res / sub).mkdir(parents=True, exist_ok=True)
+for f in app.glob('src/main/kotlin/**/MainActivity.kt'):
+    pkg = re.search(r'^package (.*)$', f.read_text(), re.M).group(1).strip()
+    (f.parent / 'LedgerWidgets.kt').write_text(pathlib.Path('tool/widgets/LedgerWidgets.kt').read_text().replace('package PKG', 'package ' + pkg))
+    print('widgets in', pkg)
+(res / 'drawable/lw_bg.xml').write_text("""<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#0F271D" android:endColor="#1E5546"/>
+    <corners android:radius="24dp"/>
+</shape>
+""")
+(res / 'drawable/lw_cell.xml').write_text("""<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#1FFFFFFF"/>
+    <corners android:radius="14dp"/>
+</shape>
+""")
+HEAD = """<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="14dp" android:layoutDirection="locale" android:background="@drawable/lw_bg">
+    <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#F0CF78" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:textAlignment="viewStart"/>
+"""
+def cell(lid, vid, color):
+    return f"""        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:orientation="vertical" android:gravity="center" android:layout_margin="3dp" android:background="@drawable/lw_cell">
+            <TextView android:id="@+id/{lid}" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#CCFFFFFF" android:textSize="11sp" android:maxLines="1"/>
+            <TextView android:id="@+id/{vid}" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="{color}" android:textSize="18sp" android:textStyle="bold" android:maxLines="1"/>
+        </LinearLayout>
+"""
+(res / 'layout/lw_balance.xml').write_text(HEAD + """    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:orientation="horizontal" android:paddingTop="6dp">
+""" + cell('w_a_label', 'w_a', '#7CE3A0') + cell('w_b_label', 'w_b', '#FF8A80') + """    </LinearLayout>
+    <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#CCFFFFFF" android:textSize="11sp" android:maxLines="1" android:paddingTop="4dp" android:gravity="center"/>
+</LinearLayout>
+""")
+(res / 'layout/lw_box.xml').write_text(HEAD + """    <TextView android:id="@+id/w_main" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center_vertical" android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold"
+        android:maxLines="1" android:textAlignment="viewStart"/>
+    <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#CCFFFFFF" android:textSize="11sp" android:maxLines="2" android:textAlignment="viewStart"/>
+</LinearLayout>
+""")
+rows = ''
+for i in range(3):
+    rows += f"""    <LinearLayout android:id="@+id/r{i}" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:paddingTop="7dp" android:paddingBottom="2dp">
+        <TextView android:id="@+id/r{i}n" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart"/>
+        <TextView android:id="@+id/r{i}a" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#FFFFFF" android:textSize="12sp" android:maxLines="1"/>
+    </LinearLayout>
+"""
+(res / 'layout/lw_list.xml').write_text(HEAD + rows + """    <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="center" android:textColor="#CCFFFFFF" android:textSize="13sp" android:visibility="gone"/>
+</LinearLayout>
+""")
+WIDGETS = [('BalanceWidget', 'lw_balance', 'ما لك وما عليك', 180, 110), ('BoxWidget', 'lw_box', 'الصندوق', 180, 110),
+           ('DuesWidget', 'lw_list', 'المستحقات القادمة', 250, 110), ('TopWidget', 'lw_list', 'أكبر الديون', 250, 110)]
+recv = ''
+for name, layout, label, w, h in WIDGETS:
+    (res / f'xml/lw_{name.lower()}.xml').write_text(f"""<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="{w}dp" android:minHeight="{h}dp" android:updatePeriodMillis="3600000"
+    android:initialLayout="@layout/{layout}" android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"/>
+""")
+    recv += (f'        <receiver android:name=".{name}" android:exported="true" android:label="{label}">\n'
+             '            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>\n'
+             f'            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lw_{name.lower()}"/>\n'
+             '        </receiver>\n')
+m = man.read_text()
+if '.BalanceWidget' not in m:
+    m = m.replace('</application>', recv + '    </application>', 1)
+    man.write_text(m)
+print('android widgets ready')

@@ -66,5 +66,46 @@ app.build_phases.delete(ph)
 i = app.build_phases.index { |p| p.respond_to?(:name) && p.name.to_s.include?('Thin Binary') } || app.build_phases.length
 app.build_phases.insert(i, ph)
 
+# ---------------- the home-screen and lock-screen widgets ----------------
+FileUtils.mkdir_p('ios/LedgerWidgets')
+%w[LedgerWidgets.swift Info.plist Widgets.entitlements].each { |f| FileUtils.cp("tool/ios_widgets/#{f}", 'ios/LedgerWidgets/') }
+w = proj.new_target(:app_extension, 'LedgerWidgets', :ios, '16.0')
+wg = proj.main_group.new_group('LedgerWidgets', 'LedgerWidgets')
+w.add_file_references([wg.new_file('LedgerWidgets.swift')])
+wg.new_file('Info.plist')
+wg.new_file('Widgets.entitlements')
+w.add_system_framework('WidgetKit')
+w.add_system_framework('SwiftUI')
+w.build_configurations.each do |c|
+  s = c.build_settings
+  s['DEVELOPMENT_TEAM'] = team unless team.empty?
+  s['CODE_SIGN_STYLE'] = 'Manual'
+  s['MARKETING_VERSION'] = name
+  s['CURRENT_PROJECT_VERSION'] = num
+  s['SWIFT_VERSION'] = '5.0'
+  s['GENERATE_INFOPLIST_FILE'] = 'NO'
+  s['SKIP_INSTALL'] = 'YES'
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.abualathari.smartLedger.Widgets'
+  s['INFOPLIST_FILE'] = 'LedgerWidgets/Info.plist'
+  s['CODE_SIGN_ENTITLEMENTS'] = 'LedgerWidgets/Widgets.entitlements'
+  s['PRODUCT_NAME'] = 'LedgerWidgets'
+  s['TARGETED_DEVICE_FAMILY'] = '1,2'
+  s['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
+  s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks', '@executable_path/../../Frameworks']
+  s['APPLICATION_EXTENSION_API_ONLY'] = 'YES'
+  if ENV['WIDGET_PROFILE'].to_s != ''
+    s['PROVISIONING_PROFILE_SPECIFIER'] = ENV['WIDGET_PROFILE']
+    s['CODE_SIGN_IDENTITY'] = 'Apple Distribution'
+  end
+end
+app.add_dependency(w)
+ex = app.new_copy_files_build_phase('Embed App Extensions')
+ex.dst_subfolder_spec = '13'
+xf = ex.add_file_reference(w.product_reference, true)
+xf.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
+app.build_phases.delete(ex)
+j = app.build_phases.index { |p| p.respond_to?(:name) && p.name.to_s.include?('Thin Binary') } || app.build_phases.length
+app.build_phases.insert(j, ex)
+
 proj.save
-puts 'added LedgerWatch'
+puts 'added LedgerWatch and LedgerWidgets'

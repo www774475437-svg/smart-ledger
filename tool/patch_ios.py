@@ -32,6 +32,8 @@ d['CFBundleURLTypes'] = [{'CFBundleTypeRole': 'Editor', 'CFBundleURLSchemes': ['
 d['FlutterDeepLinkingEnabled'] = False
 # notices that come while the book is closed
 d['UIBackgroundModes'] = sorted(set(d.get('UIBackgroundModes', []) + ['remote-notification']))
+# the keychain group the app and its widgets share (no app group needed)
+d['LedgerShareGroup'] = '$(AppIdentifierPrefix)com.abualathari.ledgerShare'
 p.write_bytes(plistlib.dumps(d))
 
 # Sign in with Apple
@@ -40,6 +42,7 @@ p.write_bytes(plistlib.dumps(d))
 <plist version="1.0"><dict>
 <key>com.apple.developer.applesignin</key><array><string>Default</string></array>
 <key>aps-environment</key><string>production</string>
+<key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)com.abualathari.smartLedger</string><string>$(AppIdentifierPrefix)com.abualathari.ledgerShare</string></array>
 </dict></plist>
 ''')
 
@@ -108,12 +111,36 @@ a = ad.read_text()
 if 'ledger/icon' not in a:
     m = re.search(r'GeneratedPluginRegistrant\.register\(with: ([^)]+)\)', a)
     reg = m.group(1).strip()
-    a = a.replace(m.group(0), m.group(0) + '\n    if let r = %s.registrar(forPlugin: "IconSwitch") { IconSwitch.register(with: r) }\n    if let r = %s.registrar(forPlugin: "WatchLink") { WatchLink.register(with: r) }' % (reg, reg), 1)
+    a = a.replace(m.group(0), m.group(0) + '\n    if let r = %s.registrar(forPlugin: "IconSwitch") { IconSwitch.register(with: r) }\n    if let r = %s.registrar(forPlugin: "WatchLink") { WatchLink.register(with: r) }\n    if let r = %s.registrar(forPlugin: "WidgetLink") { WidgetLink.register(with: r) }' % (reg, reg, reg), 1)
+    if 'import WidgetKit' not in a:
+        a = 'import WidgetKit\n' + a
     if 'import WatchConnectivity' not in a:
         a = 'import WatchConnectivity\n' + a
     if 'import AppIntents' not in a:
         a = 'import AppIntents\n' + a
     a += '''
+
+/// The home-screen widgets: the app leaves its figures in the keychain group it shares with them,
+/// then asks them to draw again.
+class WidgetLink: NSObject, FlutterPlugin {
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let ch = FlutterMethodChannel(name: "ledger/widgets", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(WidgetLink(), channel: ch)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "save", let s = call.arguments as? String, let data = s.data(using: .utf8) else { result(FlutterMethodNotImplemented); return }
+    var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "ledger_widgets", kSecAttrAccount as String: "data"]
+    if let g = Bundle.main.object(forInfoDictionaryKey: "LedgerShareGroup") as? String, !g.isEmpty, !g.hasPrefix("$") { q[kSecAttrAccessGroup as String] = g }
+    SecItemDelete(q as CFDictionary)
+    var add = q
+    add[kSecValueData as String] = data
+    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+    let st = SecItemAdd(add as CFDictionary, nil)
+    if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
+    result(st == errSecSuccess)
+  }
+}
 
 /// The member's choice of icon: «gold» is the app's own, the others are its alternate icons.
 class IconSwitch: NSObject, FlutterPlugin {

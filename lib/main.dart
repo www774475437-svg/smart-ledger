@@ -7,6 +7,7 @@ import 'data/ledger.dart';
 import 'l10n/tr.dart';
 import 'services/account.dart' as me;
 import 'services/cloud.dart';
+import 'services/widgets.dart';
 import 'services/links.dart';
 import 'services/push.dart';
 import 'services/logos.dart';
@@ -65,6 +66,8 @@ Future<void> main() async {
         '';
   }
   if (kShot == null) {
+    // the home-screen widgets get the book's figures
+    LedgerWidgets.init();
     // the free people and lines, and the subscription
     Ledger.onWrite = () => Plus.I.wrote();
     Plus.I.init();

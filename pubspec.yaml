@@ -34,6 +34,7 @@ dependencies:
   in_app_purchase_android: any
   image: ^4.2.0
   archive: any
+  home_widget: ^0.7.0
 
 flutter:
   uses-material-design: true
