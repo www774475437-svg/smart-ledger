@@ -8,6 +8,8 @@ import 'l10n/tr.dart';
 import 'services/account.dart' as me;
 import 'services/cloud.dart';
 import 'services/widgets.dart';
+import 'services/staff.dart';
+import 'ui/staff_ui.dart';
 import 'services/links.dart';
 import 'services/push.dart';
 import 'services/logos.dart';
@@ -68,6 +70,8 @@ Future<void> main() async {
   if (kShot == null) {
     // the home-screen widgets get the book's figures
     LedgerWidgets.init();
+    // the shop's workers: what they wrote comes into the book
+    Staff.I.init();
     // the free people and lines, and the subscription
     Ledger.onWrite = () => Plus.I.wrote();
     Plus.I.init();
@@ -206,6 +210,20 @@ class _RootNavState extends State<RootNav> with SingleTickerProviderStateMixin {
         nav.push(MaterialPageRoute(builder: (_) => const PayWaysScreen()));
       case 'rates':
         nav.push(MaterialPageRoute(builder: (_) => const RatesScreen()));
+      case 'workers':
+        Staff.I.demo = true;
+        final nm = kDemoNames[l.lang] ?? kDemoNames['ar']!;
+        Staff.I.workers
+          ..clear()
+          ..addAll([
+            Worker(code: 'K7MX42PA', name: nm[0], edit: true, del: false, uid: 'a'),
+            Worker(code: 'R3TN98QW', name: nm[1], edit: true, del: true, uid: 'b'),
+            Worker(code: 'H5ZC27LD', name: nm[4 % nm.length]),
+          ]);
+        nav.push(MaterialPageRoute(builder: (_) => const WorkersScreen()));
+      case 'desk':
+        Staff.I.demo = true;
+        nav.push(MaterialPageRoute(builder: (_) => ShopDeskScreen(shop: Joined(code: 'K7MX42PA', owner: 'x', shop: tr('بقالة الأمانة'), name: (kDemoNames[l.lang] ?? kDemoNames['ar']!)[0], edit: true))));
     }
   }
 

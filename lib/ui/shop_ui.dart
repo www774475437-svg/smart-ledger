@@ -16,6 +16,8 @@ import '../services/plus.dart';
 import 'kit.dart';
 import 'links_ui.dart';
 import 'perks_ui.dart';
+import 'staff_ui.dart';
+import '../services/staff.dart';
 
 bool get _arNames => Ledger.I.lang == 'ar' || Ledger.I.lang == 'ur';
 
@@ -163,6 +165,18 @@ class ShopScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 2, 24, 6),
                 child: Text(tr('جهّز محلّك في خطوات قصيرة: الاسم، ثم طرق الدفع. وتتخطّى ما تشاء.'), style: TextStyle(color: muted, height: 1.6, fontWeight: FontWeight.w500, fontSize: 13.5)),
               ),
+            GroupCard(title: tr('العاملون معك'), children: [
+              ListenableBuilder(
+                listenable: Staff.I,
+                builder: (context, _) => GroupTile(
+                  icon: CupertinoIcons.person_3_fill,
+                  color: const Color(0xFF5856D6),
+                  title: tr('عمال المحل'),
+                  subtitle: Staff.I.workers.isEmpty ? tr('يكتبون في دفتر المحل من جوالاتهم، وأنت تحدد ما يستطيعه كل واحد') : Staff.I.workers.map((w) => w.name).join(tr('، ')),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkersScreen())),
+                ),
+              ),
+            ]),
             GroupCard(title: tr('الاستلام من الزبائن'), children: [
               GroupTile(
                 icon: CupertinoIcons.creditcard_fill,

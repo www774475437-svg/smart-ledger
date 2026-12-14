@@ -272,8 +272,11 @@ class History {
   }
 
   static Timer? _t;
+
+  /// Set while a shop worker's lines are being carried into the book: his name goes on each line of the record.
+  static String? by;
   static void add(String kind, String acc, {Map<String, dynamic>? e, Map<String, dynamic>? before, String text = ''}) {
-    items.add({'k': kind, 'a': acc, 't': DateTime.now().millisecondsSinceEpoch, if (e != null) 'e': e, if (before != null) 'b': before, if (text.isNotEmpty) 'x': text});
+    items.add({'k': kind, 'a': acc, 't': DateTime.now().millisecondsSinceEpoch, if (e != null) 'e': e, if (before != null) 'b': before, if (text.isNotEmpty) 'x': text, if (by != null) 'w': by});
     if (items.length > 2000) items.removeRange(0, items.length - 2000);
     _t?.cancel();
     _t = Timer(const Duration(milliseconds: 600), () async {
@@ -828,6 +831,46 @@ class Ledger extends ChangeNotifier {
   }
 
   void touch() => _changed();
+
+  // What a worker of the shop wrote from his own phone, carried into the owner's book.
+  /// A new customer, under the mark the worker's phone gave him.
+  bool putAccount(String id, String name, String phone) {
+    if (id.isEmpty || name.trim().isEmpty || account(id) != null) return false;
+    accounts.add(Account(id: id, name: name.trim(), groupId: groups.first.id, cur: defaultCur, phone: phone, created: DateTime.now().millisecondsSinceEpoch));
+    History.add('newacc', id, text: name.trim());
+    _changed();
+    return true;
+  }
+
+  /// A new line, under its own mark (so the same line is never written twice).
+  bool putEntry(Entry e) {
+    if (account(e.acc) == null || e.amount <= 0 || entries.any((x) => x.id == e.id)) return false;
+    entries.add(e);
+    if (!currencies.contains(e.cur)) currencies.add(e.cur);
+    History.add('add', e.acc, e: e.toJson());
+    _changed();
+    onWrite?.call();
+    return true;
+  }
+
+  /// A line changed: its amount, side, currency, note and date.
+  bool changeEntry(Map<String, dynamic> j) {
+    final i = entries.indexWhere((x) => x.id == j['id']);
+    if (i < 0) return false;
+    final x = entries[i], n = Entry.fromJson(j);
+    if (n.amount <= 0) return false;
+    final before = x.toJson();
+    x
+      ..amount = n.amount
+      ..dir = n.dir
+      ..cur = n.cur
+      ..note = n.note
+      ..date = n.date;
+    if (!currencies.contains(x.cur)) currencies.add(x.cur);
+    History.add('edit', x.acc, e: x.toJson(), before: before);
+    _changed();
+    return true;
+  }
 
   /// Brings back a line deleted before (from «سجل التغييرات»), if it is not already there.
   bool bringBack(Map<String, dynamic> j) {

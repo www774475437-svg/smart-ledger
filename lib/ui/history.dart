@@ -16,7 +16,10 @@ import 'kit.dart';
 class HistoryScreen extends StatelessWidget {
   /// One account, or the whole book when null (who wrote, changed or deleted what, and when).
   final String? accId;
-  const HistoryScreen({super.key, this.accId});
+
+  /// Only what one worker of the shop did.
+  final String? by;
+  const HistoryScreen({super.key, this.accId, this.by});
 
   String _line(Map j) {
     final e = Entry.fromJson(Map<String, dynamic>.from(j));
@@ -29,9 +32,9 @@ class HistoryScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: Ledger.I,
       builder: (context, _) {
-        final items = accId == null ? History.items.reversed.toList() : History.of(accId!);
+        final items = by != null ? History.items.reversed.where((m) => m['w'] == by).toList() : (accId == null ? History.items.reversed.toList() : History.of(accId!));
         return Scaffold(
-          appBar: AppBar(title: Text(accId == null ? tr('سجل الدفتر كله') : tr('سجل التغييرات'))),
+          appBar: AppBar(title: Text(by != null ? tr('سجل {0}', [by!]) : (accId == null ? tr('سجل الدفتر كله') : tr('سجل التغييرات')))),
           body: items.isEmpty
               ? Center(
                   child: Padding(
@@ -105,6 +108,18 @@ class HistoryScreen extends StatelessWidget {
         title = tr('تغيّر الاسم');
         sub = '${m['x'] ?? ''}';
         break;
+      case 'newacc':
+        icon = CupertinoIcons.person_crop_circle_fill_badge_plus;
+        color = kGreen;
+        title = tr('زبون جديد');
+        sub = '${m['x'] ?? ''}';
+        break;
+      case 'refused':
+        icon = CupertinoIcons.hand_raised_fill;
+        color = kRed;
+        title = tr('مُنع');
+        sub = '${m['x'] ?? ''}';
+        break;
       case 'phone':
         icon = CupertinoIcons.phone_circle_fill;
         color = kGoldDeep;
@@ -146,7 +161,8 @@ class HistoryScreen extends StatelessWidget {
         break;
     }
     final who = accId == null ? Ledger.I.account('${m['a']}')?.name : null;
-    return GroupTile(icon: icon, color: color, title: who == null ? title : '$title • $who', subtitle: '$sub\n$at', trailing: trailing);
+    final w = m['w'] == null ? '' : '${tr('بيد العامل {0}', ['${m['w']}'])}\n';
+    return GroupTile(icon: icon, color: color, title: who == null ? title : '$title • $who', subtitle: '$w$sub\n$at', trailing: trailing);
   }
 }
 

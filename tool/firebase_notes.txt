@@ -13,3 +13,4 @@ Firestore rules 2026-12-10: added links/{id} (get by anyone holding the id; list
 Same day: links also let a signed-in customer keep a link with his account once (cu) and list what he kept.
 Firestore rules published 2026-12-10: meta/usage (get by the developer only) — written by functions/ once Blaze is on. functions/ not deployed yet (needs Blaze); iPhone push also needs an APNs key uploaded in Firebase > Cloud Messaging.
 Firestore rules published 2026-12-10: meta/logos (get by anyone, write by the developer) — banks' pictures as {m:{key:base64 jpeg 112px}}; meta/config.lv is their number.
+Firestore rules published 2026-12-14: shop workers — staff/{code} (the owner's code for a worker; get by a signed-in holder of the code; the worker takes it once: w,wn,wt), books/{owner}/staff/{worker} (made by the worker with the code in the same batch; lets him get the book and its parts), books/{owner}/ops (a worker's steps; the owner's phone takes them in and deletes them).

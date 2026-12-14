@@ -20,6 +20,7 @@ import 'lock.dart';
 import 'rates_screen.dart';
 import 'statement.dart';
 import 'history.dart';
+import 'staff_ui.dart';
 import 'voice_setup.dart';
 import 'welcome.dart';
 import '../services/whisper.dart';
@@ -306,6 +307,12 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => shareBackup(),
                   ),
                   GroupTile(icon: CupertinoIcons.arrow_counterclockwise, title: tr('استرجاع نسخة'), subtitle: tr('من ملف نسخة حفظته من قبل'), onTap: () => _restore(context)),
+                  GroupTile(
+                    icon: CupertinoIcons.building_2_fill,
+                    title: tr('محلّ أعمل فيه'),
+                    subtitle: tr('اكتب رمز صاحب المحل لتسجّل على زبائنه من جوالك'),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkShopsScreen())),
+                  ),
                   GroupTile(
                     icon: CupertinoIcons.doc_text_search,
                     title: tr('سجل الدفتر كله'),
