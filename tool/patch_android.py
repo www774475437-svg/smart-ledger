@@ -83,7 +83,14 @@ for f in app.glob('src/main/kotlin/**/MainActivity.kt'):
     print('MainActivity:', t)
 
 # the speech engine is reached only by name: the code shrinker must leave it whole
-(app / 'proguard-rules.pro').write_text('-keep class com.k2fsa.sherpa.onnx.** { *; }\n')
+# Keep rules for release shrinking. WorkManager (used by the home-screen widget) finds its
+# Room database by name; without these the app stopped at start on some phones.
+(app / 'proguard-rules.pro').write_text(
+    '-keep class com.k2fsa.sherpa.onnx.** { *; }\n'
+    '-keep class androidx.work.** { *; }\n'
+    '-keep class * extends androidx.room.RoomDatabase { *; }\n'
+    '-keep class **_Impl { *; }\n'
+    '-dontwarn androidx.work.**\n')
 for f in (app / 'build.gradle.kts', app / 'build.gradle'):
     if f.exists():
         g = f.read_text()
