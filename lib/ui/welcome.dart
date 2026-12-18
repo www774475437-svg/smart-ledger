@@ -84,7 +84,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
       child: AnimatedTheme(
         data: Theme.of(context),
         child: Scaffold(
-          backgroundColor: offer ? const Color(0xFF120D06) : (dark ? const Color(0xFF0E0C09) : Colors.white),
+          backgroundColor: offer ? const Color(0xFF000000) : (dark ? const Color(0xFF000000) : Colors.white),
           body: AnimatedSwitcher(
             duration: const Duration(milliseconds: 450),
             child: offer
@@ -157,7 +157,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                           height: 56,
                           child: FilledButton(
                             style: FilledButton.styleFrom(
-                              backgroundColor: dark ? Colors.white : const Color(0xFF14110C),
+                              backgroundColor: dark ? Colors.white : const Color(0xFF1C1C1E),
                               foregroundColor: dark ? Colors.black : Colors.white,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                               textStyle: TextStyle(fontFamily: kFont, fontSize: 17, fontWeight: FontWeight.w700),
@@ -243,9 +243,9 @@ class _Tiles extends StatelessWidget {
     final tiles = [
       _Tile(tr('عنده لي'), tr('ما لك'), CupertinoIcons.arrow_down_left, kGreen),
       _Tile(tr('عندي له'), tr('ما عليك'), CupertinoIcons.arrow_up_right, kRed),
-      _Tile(tr('كل العملات'), tr('وسعر اليوم'), CupertinoIcons.money_dollar_circle_fill, const Color(0xFF2F6FB5)),
-      _Tile(tr('الأقساط'), tr('وتذكيرها'), CupertinoIcons.calendar, const Color(0xFF7C56B8)),
-      _Tile(tr('الصندوق'), tr('دخل ومصروف'), CupertinoIcons.chart_pie_fill, const Color(0xFFB9722A)),
+      _Tile(tr('كل العملات'), tr('وسعر اليوم'), CupertinoIcons.money_dollar_circle_fill, const Color(0xFF636366)),
+      _Tile(tr('الأقساط'), tr('وتذكيرها'), CupertinoIcons.calendar, const Color(0xFF636366)),
+      _Tile(tr('الصندوق'), tr('دخل ومصروف'), CupertinoIcons.chart_pie_fill, const Color(0xFF636366)),
       _Tile(tr('وضع التاجر'), tr('محلّك'), CupertinoIcons.bag_fill, kGoldDeep),
     ];
     return AnimatedBuilder(
@@ -300,7 +300,7 @@ class _Speak extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
             decoration: BoxDecoration(
-              color: dark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF6F3EC),
+              color: dark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF2F2F7),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: kGold.withValues(alpha: 0.5), width: 1.4),
             ),
@@ -315,7 +315,7 @@ class _Speak extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-            chip(name, const Color(0xFF2F6FB5), c1),
+            chip(name, const Color(0xFF636366), c1),
             chip(tr('50 دولار'), kGreen, c2),
             chip(tr('حق الباقة'), kGoldDeep, c3),
           ]),
@@ -327,7 +327,7 @@ class _Speak extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [Color(0xFF173B2C), Color(0xFF0F271D)]),
+                  gradient: const LinearGradient(colors: [Color(0xFF2C2C2E), Color(0xFF0A0A0A)]),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(children: [
@@ -381,7 +381,7 @@ class _Confirm extends StatelessWidget {
                 width: 230,
                 padding: const EdgeInsets.fromLTRB(12, 28, 12, 14),
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF1C1915) : const Color(0xFFF3F0E8),
+                  color: dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7),
                   borderRadius: BorderRadius.circular(34),
                   border: Border.all(color: dark ? Colors.white24 : Colors.black12, width: 5),
                 ),
@@ -415,7 +415,7 @@ class _Confirm extends StatelessWidget {
                   width: 280,
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: dark ? const Color(0xFF2A2620) : Colors.white,
+                    color: dark ? const Color(0xFF2C2C2E) : Colors.white,
                     borderRadius: BorderRadius.circular(18),
                     boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.16), blurRadius: 24, offset: const Offset(0, 8))],
                   ),
@@ -530,7 +530,7 @@ class _Cards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pays = kDemoPays[Ledger.I.lang] ?? kDemoPays['ar']!;
-    final colors = [const Color(0xFF1E5546), const Color(0xFF2F6FB5), const Color(0xFFB9722A)];
+    final colors = [const Color(0xFF1C1C1E), const Color(0xFF3A3A3C), const Color(0xFF636366)];
     return AnimatedBuilder(
       animation: a,
       builder: (_, __) => SizedBox(
@@ -616,7 +616,7 @@ class _Bells extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                     decoration: BoxDecoration(
-                      color: dark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF6F3EC),
+                      color: dark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF2F2F7),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(children: [
@@ -641,7 +641,7 @@ class _Safe extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = [
-      (CupertinoIcons.cloud_fill, tr('محفوظ في حسابك'), tr('ويعود كاملًا على أي جوال'), const Color(0xFF2F6FB5)),
+      (CupertinoIcons.cloud_fill, tr('محفوظ في حسابك'), tr('ويعود كاملًا على أي جوال'), const Color(0xFF636366)),
       (Icons.fingerprint_rounded, tr('قفل بالبصمة'), tr('لا يفتحه غيرك'), kGreen),
       (CupertinoIcons.globe, tr('تسع لغات'), 'العربية · English · اردو · हिन्दी · 中文', const Color(0xFF7C56B8)),
     ];
@@ -704,7 +704,7 @@ class _OfferState extends State<_Offer> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    const gold = Color(0xFFF0CF78);
+    const gold = Color(0xFFE5E5EA);
     final items = [
       (CupertinoIcons.link, tr('إقرار الزبون برابط'), tr('يوافق على كل قيد أو يعترض، ويصلك ردّه')),
       (CupertinoIcons.paperplane_fill, tr('رسالة لزبونك وحدها'), tr('مع كل قيد، أو تذكيرًا إذا تأخر')),

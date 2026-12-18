@@ -381,11 +381,11 @@ class _CashScreenState extends State<CashScreen> {
                     padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(28),
-                      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1E5546), Color(0xFF0F271D)]),
-                      boxShadow: [BoxShadow(color: const Color(0xFF0F271D).withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 10))],
+                      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2C2C2E), Color(0xFF0A0A0A)]),
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.30), blurRadius: 22, offset: const Offset(0, 10))],
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(_box == null ? tr('مجموع خزائنك') : boxName(_box!), style: const TextStyle(color: Color(0xFFE9DFC6), fontWeight: FontWeight.w600, fontSize: 13.5)),
+                      Text(_box == null ? tr('مجموع خزائنك') : boxName(_box!), style: const TextStyle(color: Color(0xFFAEAEB2), fontWeight: FontWeight.w600, fontSize: 13.5)),
                       const SizedBox(height: 4),
                       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                         Flexible(
@@ -398,7 +398,7 @@ class _CashScreenState extends State<CashScreen> {
                         const SizedBox(width: 6),
                         Padding(
                           padding: const EdgeInsets.only(bottom: 7),
-                          child: Text(curName(cur), style: const TextStyle(color: Color(0xFFF0CF78), fontWeight: FontWeight.w700)),
+                          child: Text(curName(cur), style: const TextStyle(color: Color(0xFFE5E5EA), fontWeight: FontWeight.w700)),
                         ),
                       ]),
                       const SizedBox(height: 12),
@@ -629,7 +629,7 @@ class _HeroChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withValues(alpha: 0.14))),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 14, color: const Color(0xFFF0CF78)),
+            Icon(icon, size: 14, color: const Color(0xFFE5E5EA)),
             const SizedBox(width: 5),
             Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
           ]),
@@ -664,7 +664,7 @@ class _BoxCard extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color.lerp(c, Colors.white, 0.08)!, Color.lerp(c, Colors.black, 0.14)!]),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: on ? const Color(0xFFF0CF78) : Colors.transparent, width: 2.2),
+            border: Border.all(color: on ? const Color(0xFFE5E5EA) : Colors.transparent, width: 2.2),
             boxShadow: [BoxShadow(color: c.withValues(alpha: 0.22), blurRadius: 12, offset: const Offset(0, 6))],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -733,8 +733,8 @@ class _Do extends StatelessWidget {
             Container(
               width: 56,
               height: 56,
-              decoration: BoxDecoration(color: color.withValues(alpha: isDark(context) ? 0.22 : 0.12), shape: BoxShape.circle),
-              child: Icon(icon, color: color, size: 24),
+              decoration: BoxDecoration(color: isDark(context) ? Colors.white.withValues(alpha: 0.12) : Colors.white, shape: BoxShape.circle),
+              child: Icon(icon, color: (color == kGreen || color == kRed) ? color : inkOf(context), size: 24),
             ),
             const SizedBox(height: 6),
             Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: inkOf(context))),
@@ -1130,7 +1130,7 @@ Future<void> moveBetween(BuildContext context, String cur0) async {
                 autofocus: true,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: Color(0xFF007AFF)),
+                style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700),
                 decoration: InputDecoration(hintText: '0', suffixText: curName(cur)),
               ),
               if (l.currencies.length > 1) ...[

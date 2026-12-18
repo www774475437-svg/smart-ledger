@@ -55,7 +55,7 @@ class _NavBarState extends State<NavBar> {
   @override
   Widget build(BuildContext context) {
     final dark = isDark(context);
-    final idle = dark ? const Color(0xFFEDE7D8) : const Color(0xFF1F1B14);
+    final idle = dark ? const Color(0xFFF2F2F7) : const Color(0xFF1C1C1E);
     final tone = toneOf(context);
     final items = NavBar.items;
     final cur = widget.selected;
@@ -287,7 +287,7 @@ class _DropPainter extends CustomPainter {
             Colors.white.withValues(alpha: t),
             const Color(0xFFFFB7DA).withValues(alpha: 0.75 * t),
             Colors.white.withValues(alpha: t),
-            const Color(0xFFFFE19A).withValues(alpha: 0.85 * t),
+            const Color(0xFFFFFFFF).withValues(alpha: 0.85 * t),
             Colors.white.withValues(alpha: t),
           ]).createShader(Offset.zero & s));
     final hi = RRect.fromRectAndRadius(Rect.fromLTWH(s.width * 0.2, 3, s.width * 0.6, s.height * 0.22), Radius.circular(s.height * 0.11));

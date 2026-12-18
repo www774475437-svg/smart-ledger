@@ -319,7 +319,7 @@ class _DuesCalendarScreenState extends State<DuesCalendarScreen> {
                               child: Container(
                                 margin: const EdgeInsets.all(3),
                                 decoration: BoxDecoration(
-                                  color: sel ? const Color(0xFF007AFF) : (isToday ? const Color(0xFF007AFF).withValues(alpha: 0.12) : Colors.transparent),
+                                  color: sel ? inkOf(context) : (isToday ? inkOf(context).withValues(alpha: 0.08) : Colors.transparent),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -327,7 +327,7 @@ class _DuesCalendarScreenState extends State<DuesCalendarScreen> {
                                       style: TextStyle(
                                           fontSize: 16,
                                           fontWeight: isToday || sel ? FontWeight.w700 : FontWeight.w500,
-                                          color: sel ? Colors.white : (dark ? Colors.white : const Color(0xFF1C1C1E)))),
+                                          color: sel ? (dark ? Colors.black : Colors.white) : (dark ? Colors.white : const Color(0xFF1C1C1E)))),
                                   const SizedBox(height: 3),
                                   Container(
                                     width: 6,
@@ -336,7 +336,7 @@ class _DuesCalendarScreenState extends State<DuesCalendarScreen> {
                                       shape: BoxShape.circle,
                                       color: rs.isEmpty
                                           ? Colors.transparent
-                                          : (sel ? Colors.white : (late ? const Color(0xFFFF3B30) : (undone.isEmpty ? const Color(0xFF34C759) : const Color(0xFFFF9500)))),
+                                          : (sel ? (dark ? Colors.black : Colors.white) : (late ? const Color(0xFFFF3B30) : (undone.isEmpty ? const Color(0xFF34C759) : const Color(0xFFFF9500)))),
                                     ),
                                   ),
                                 ]),

@@ -52,7 +52,7 @@ class PreviewBanner extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
-                    gradient: const LinearGradient(colors: [Color(0xFF14302A), Color(0xFF1F4A3F)]),
+                    gradient: const LinearGradient(colors: [Color(0xFF0A0A0A), Color(0xFF2C2C2E)]),
                   ),
                   child: Row(children: [
                     const Icon(CupertinoIcons.lock_fill, color: kGoldLight, size: 20),
@@ -826,7 +826,7 @@ class AutoSendScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(28),
-                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF173B2C), Color(0xFF0F271D)]),
+                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2C2C2E), Color(0xFF0A0A0A)]),
                 boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 18, offset: Offset(0, 6))],
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -835,7 +835,7 @@ class AutoSendScreen extends StatelessWidget {
                     width: 46,
                     height: 46,
                     decoration: BoxDecoration(color: kGold.withValues(alpha: 0.18), shape: BoxShape.circle),
-                    child: const Icon(Icons.send_and_archive_rounded, color: Color(0xFFF0CF78)),
+                    child: const Icon(Icons.send_and_archive_rounded, color: Color(0xFFE5E5EA)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(child: Text(tr('رسالة لزبونك وحدها'), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700))),
@@ -843,7 +843,7 @@ class AutoSendScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(
                   tr('عند كل قيد جديد، أو تذكيرًا إذا تأخر، من جوالك نفسه فلا تدفع شيئًا. تختار لكل زبون من صفحته: رقمه، وواتساب أو رسالة نصية، ومتى يُرسل.'),
-                  style: const TextStyle(color: Color(0xFFE8E2D2), height: 1.7, fontSize: 13.5, fontWeight: FontWeight.w500),
+                  style: const TextStyle(color: Color(0xFFD1D1D6), height: 1.7, fontSize: 13.5, fontWeight: FontWeight.w500),
                 ),
                 if (!Plus.I.member) ...[
                   const SizedBox(height: 12),
@@ -853,7 +853,7 @@ class AutoSendScreen extends StatelessWidget {
                       value: Plus.freeAuto == 0 ? 1 : (Plus.I.autoUsed / Plus.freeAuto).clamp(0.0, 1.0),
                       minHeight: 7,
                       backgroundColor: Colors.white.withValues(alpha: 0.15),
-                      color: Plus.I.autoLeft == 0 ? kRed : const Color(0xFFF0CF78),
+                      color: Plus.I.autoLeft == 0 ? kRed : const Color(0xFFE5E5EA),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -861,7 +861,7 @@ class AutoSendScreen extends StatelessWidget {
                     Plus.I.autoLeft == 0
                         ? tr('انتهت رسائلك التلقائية المجانية، اشترك ليستمر الإرسال')
                         : tr('بقي لك {0} رسالة تلقائية مجانية من {1}', [Plus.I.autoLeft, Plus.freeAuto]),
-                    style: TextStyle(color: Plus.I.autoLeft == 0 ? const Color(0xFFFF9B8F) : const Color(0xFFF0CF78), fontWeight: FontWeight.w700, fontSize: 13),
+                    style: TextStyle(color: Plus.I.autoLeft == 0 ? const Color(0xFFFF9B8F) : const Color(0xFFE5E5EA), fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                 ],
               ]),
@@ -1151,7 +1151,7 @@ class GuideVideo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GroupTile(
         icon: CupertinoIcons.play_rectangle_fill,
-        color: const Color(0xFFB8892C),
+        color: const Color(0xFF636366),
         title: title,
         subtitle: subtitle,
         onTap: () => showDialog(context: context, builder: (_) => _VideoSheet(asset)),
@@ -1209,7 +1209,7 @@ class _VideoSheetState extends State<_VideoSheet> {
             child: IconButton(icon: const Icon(CupertinoIcons.xmark_circle_fill, color: Colors.white70, size: 30), onPressed: () => Navigator.pop(context)),
           ),
           if (_c.value.isInitialized)
-            Positioned(left: 0, right: 0, bottom: 0, child: VideoProgressIndicator(_c, allowScrubbing: true, colors: const VideoProgressColors(playedColor: Color(0xFFF0CF78)))),
+            Positioned(left: 0, right: 0, bottom: 0, child: VideoProgressIndicator(_c, allowScrubbing: true, colors: const VideoProgressColors(playedColor: Color(0xFFE5E5EA)))),
         ]),
       );
 }

@@ -69,7 +69,7 @@ class MemberBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: const LinearGradient(colors: [Color(0xFFE9CD7E), kGoldDeep])),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: const LinearGradient(colors: [Color(0xFF48484A), Color(0xFF1C1C1E)])),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(CupertinoIcons.checkmark_seal_fill, size: 14, color: Colors.white),
           const SizedBox(width: 4),
@@ -90,11 +90,11 @@ class _Face extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A2113), Color(0xFF0F0C07)]),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3A3C), Color(0xFF1C1C1E)]),
         border: Border.all(color: kGold, width: size > 70 ? 4 : 2),
       ),
       alignment: Alignment.center,
-      child: Text(t.isEmpty ? '؟' : t.characters.first, style: TextStyle(color: const Color(0xFFE9C46A), fontSize: size * 0.42, fontWeight: FontWeight.w700)),
+      child: Text(t.isEmpty ? '؟' : t.characters.first, style: TextStyle(color: const Color(0xFFFFFFFF), fontSize: size * 0.42, fontWeight: FontWeight.w700)),
     );
   }
 }

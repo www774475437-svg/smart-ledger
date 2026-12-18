@@ -24,7 +24,7 @@ class AutoSetupSteps extends StatefulWidget {
 }
 
 const _kStep = 'sd_step', _kTried = 'sd_tried';
-const _deep = Color(0xFF173B2C), _deeper = Color(0xFF0F271D), _goldSoft = Color(0xFFF0CF78);
+const _deep = Color(0xFF2C2C2E), _deeper = Color(0xFF0A0A0A), _goldSoft = Color(0xFFE5E5EA);
 
 /// Forget the steps (on another phone, or after the shortcut was deleted): they start again.
 Future<void> resetAutoSetup() async {
@@ -389,7 +389,7 @@ class _Progress extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: i <= step ? const LinearGradient(colors: [Color(0xFFE2BE62), kGoldDeep]) : null,
+                  gradient: i <= step ? const LinearGradient(colors: [Color(0xFF48484A), Color(0xFF1C1C1E)]) : null,
                   color: i <= step ? null : muted.withValues(alpha: 0.14),
                   boxShadow: i == step ? [BoxShadow(color: kGold.withValues(alpha: 0.45), blurRadius: 12)] : null,
                 ),
@@ -435,7 +435,7 @@ class _Hero extends StatelessWidget {
             Expanded(child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700))),
           ]),
           const SizedBox(height: 12),
-          Text(body, style: const TextStyle(color: Color(0xFFE8E2D2), height: 1.75, fontSize: 14, fontWeight: FontWeight.w500)),
+          Text(body, style: const TextStyle(color: Color(0xFFD1D1D6), height: 1.75, fontSize: 14, fontWeight: FontWeight.w500)),
           if (foot != null) ...[
             const SizedBox(height: 10),
             Text(foot!, style: const TextStyle(color: _goldSoft, fontWeight: FontWeight.w700, fontSize: 13)),

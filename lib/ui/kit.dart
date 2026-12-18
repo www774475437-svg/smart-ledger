@@ -11,10 +11,11 @@ import 'package:flutter/services.dart';
 
 import '../l10n/tr.dart';
 
-/// The colours of the app: gold for the app itself, green for what he is owed, red for what he owes.
-const kGold = Color(0xFFC9A24A);
-const kGoldDeep = Color(0xFF9C7A2C);
-const kGoldLight = Color(0xFFE3C67A);
+/// The colours of the app: black, white and glass, like the iPhone's own apps; green for what he is
+/// owed and red for what he owes are the only colours. (The names kGold… are kept so nothing breaks.)
+const kGold = Color(0xFF8E8E93);
+const kGoldDeep = Color(0xFF636366);
+const kGoldLight = Color(0xFFC7C7CC);
 const kGreen = Color(0xFF2E8B63);
 const kRed = Color(0xFFD64545);
 
@@ -22,19 +23,19 @@ const kRed = Color(0xFFD64545);
 final String? kFont = (!kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS)) ? null : 'Plex';
 
 bool isDark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
-Color toneOf(BuildContext c) => isDark(c) ? const Color(0xFFDCC07A) : kGoldDeep;
-Color inkOf(BuildContext c) => isDark(c) ? Colors.white : const Color(0xFF1F1B14);
-Color mutedOf(BuildContext c) => isDark(c) ? const Color(0xFFB9AE96) : const Color(0xFF8C8577);
+Color toneOf(BuildContext c) => isDark(c) ? Colors.white : const Color(0xFF1C1C1E);
+Color inkOf(BuildContext c) => isDark(c) ? Colors.white : const Color(0xFF1C1C1E);
+Color mutedOf(BuildContext c) => isDark(c) ? const Color(0xFF98989F) : const Color(0xFF8A8A8E);
 
 ThemeData buildTheme(bool dark) {
   final bg = dark ? const Color(0xFF000000) : const Color(0xFFF2F2F7);
-  final primary = dark ? const Color(0xFFDCC07A) : kGoldDeep;
-  final scheme = ColorScheme.fromSeed(seedColor: kGold, brightness: dark ? Brightness.dark : Brightness.light).copyWith(
+  final primary = dark ? Colors.white : const Color(0xFF1C1C1E);
+  final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF8E8E93), brightness: dark ? Brightness.dark : Brightness.light).copyWith(
     primary: primary,
-    secondary: kGold,
+    secondary: const Color(0xFF8E8E93),
     surface: dark ? const Color(0xFF1C1C1E) : Colors.white,
   );
-  final ink = dark ? Colors.white : const Color(0xFF1F1B14);
+  final ink = dark ? Colors.white : const Color(0xFF1C1C1E);
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -53,12 +54,12 @@ ThemeData buildTheme(bool dark) {
       enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: dark ? Colors.white10 : const Color(0x14000000))),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: primary, width: 1.4)),
-      hintStyle: TextStyle(color: dark ? Colors.white38 : const Color(0xFFA49E92), fontWeight: FontWeight.w500),
-      labelStyle: TextStyle(color: dark ? Colors.white60 : const Color(0xFF8C8577)),
+      hintStyle: TextStyle(color: dark ? Colors.white38 : const Color(0xFFAEAEB2), fontWeight: FontWeight.w500),
+      labelStyle: TextStyle(color: dark ? Colors.white60 : const Color(0xFF8A8A8E)),
     ),
     filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-            backgroundColor: dark ? const Color(0xFFF2F2F2) : const Color(0xFF1F1B14),
+            backgroundColor: dark ? const Color(0xFFF2F2F2) : const Color(0xFF1C1C1E),
             foregroundColor: dark ? Colors.black : Colors.white,
             elevation: 0,
             minimumSize: const Size(64, 48),
@@ -89,7 +90,7 @@ ThemeData buildTheme(bool dark) {
     datePickerTheme: DatePickerThemeData(
       backgroundColor: dark ? const Color(0xFF1C1C1E) : Colors.white,
       surfaceTintColor: Colors.transparent,
-      headerBackgroundColor: dark ? const Color(0xFF2A2A2C) : const Color(0xFFF6F1E4),
+      headerBackgroundColor: dark ? const Color(0xFF2A2A2C) : const Color(0xFFF2F2F7),
       headerForegroundColor: ink,
     ),
     appBarTheme: AppBarTheme(
@@ -129,7 +130,7 @@ void toast(BuildContext c, String m, {bool bad = false}) {
             curve: Curves.easeOutCubic,
             builder: (_, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, -14 * (1 - v)), child: child)),
             child: Material(
-              color: dark ? const Color(0xFF202022) : const Color(0xFFF7F4EC),
+              color: dark ? const Color(0xFF202022) : const Color(0xFFF2F2F7),
               elevation: 6,
               shadowColor: Colors.black38,
               shape: const StadiumBorder(),
@@ -138,7 +139,7 @@ void toast(BuildContext c, String m, {bool bad = false}) {
                 child: Directionality(
                   textDirection: uiDir,
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(bad ? Icons.info_rounded : Icons.check_circle_rounded, color: bad ? kGoldDeep : kGreen, size: 22),
+                    Icon(bad ? Icons.info_rounded : Icons.check_circle_rounded, color: bad ? const Color(0xFFFF9500) : kGreen, size: 22),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(m,
@@ -149,7 +150,7 @@ void toast(BuildContext c, String m, {bool bad = false}) {
                               fontWeight: FontWeight.w600,
                               height: 1.4,
                               decoration: TextDecoration.none,
-                              color: dark ? const Color(0xFFE9E3D2) : const Color(0xFF1C1810))),
+                              color: dark ? const Color(0xFFF2F2F7) : const Color(0xFF1C1C1E))),
                     ),
                   ]),
                 ),
@@ -329,7 +330,7 @@ class _LensTabsState extends State<LensTabs> {
   @override
   Widget build(BuildContext context) {
     final dark = isDark(context);
-    final idle = dark ? const Color(0xFFB9AE96) : const Color(0xFF6E6A62);
+    final idle = dark ? const Color(0xFF98989F) : const Color(0xFF6C6C70);
     final n = widget.items.length;
     final at = _drag ?? widget.selected;
     Color toneAt(int i) => widget.tones?[i] ?? toneOf(context);
@@ -596,7 +597,7 @@ class _GlassMenuState<T> extends State<_GlassMenu<T>> {
             child: IgnorePointer(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(color: const Color(0xF21F1B14), borderRadius: BorderRadius.circular(18)),
+                decoration: BoxDecoration(color: const Color(0xF21C1C1E), borderRadius: BorderRadius.circular(18)),
                 child: Text(_tip!,
                     style: TextStyle(fontFamily: kFont, color: Colors.white, fontSize: 13, height: 1.5, fontWeight: FontWeight.w600, decoration: TextDecoration.none)),
               ),
@@ -617,27 +618,34 @@ class IconSquare extends StatelessWidget {
   const IconSquare(this.icon, {super.key, this.color, this.size = 42});
   @override
   Widget build(BuildContext context) {
-    final c = color ?? kGoldDeep;
-    // a filled rounded tile with a white sign, like the rows of the iPhone's settings
+    final dark = isDark(context);
+    // a clear glass tile with a black (or white) sign, one look on every page; red only for what deletes
+    final red = color != null && (color!.toARGB32() == 0xFFFF3B30 || color!.toARGB32() == kRed.toARGB32());
+    final sign = red ? const Color(0xFFFF3B30) : inkOf(context);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(c, Colors.white, 0.14)!, c]),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: red
+              ? [const Color(0xFFFF3B30).withValues(alpha: dark ? 0.24 : 0.12), const Color(0xFFFF3B30).withValues(alpha: dark ? 0.16 : 0.08)]
+              : dark
+                  ? [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.09)]
+                  : [const Color(0xFFF4F4F6), const Color(0xFFE9E9EE)],
+        ),
         borderRadius: BorderRadius.circular(size * 0.27),
+        border: Border.all(color: dark ? Colors.white.withValues(alpha: 0.10) : Colors.white, width: 1),
       ),
-      child: Icon(icon, color: Colors.white, size: size * 0.58),
+      child: Icon(icon, color: sign, size: size * 0.54),
     );
   }
 }
 
 /// Each row's tile takes its own colour from one family, the same for the same icon wherever it
 /// shows, so a page of rows is not all one colour. Red stays for what deletes.
-Color rowTint(BuildContext context, IconData icon) {
-  const tones = [0xFFFF9500, 0xFF34C759, 0xFF00C7BE, 0xFF30B0C7, 0xFF32ADE6, 0xFF007AFF, 0xFF5856D6, 0xFFAF52DE, 0xFFFF2D55, 0xFF8E8E93, 0xFFA2845E];
-  final h = ((icon.codePoint * 2654435761) & 0x7fffffff) >> 7;
-  return Color(tones[h % tones.length]);
-}
+Color rowTint(BuildContext context, IconData icon) => inkOf(context);
 
 /// A small rounded button with a word, for the tops of pages, all of one look.
 class TopPill extends StatelessWidget {
@@ -649,9 +657,9 @@ class TopPill extends StatelessWidget {
   const TopPill({super.key, required this.icon, required this.label, required this.onTap, this.color, this.onLongPress});
   @override
   Widget build(BuildContext context) {
-    final c = color ?? toneOf(context);
+    final c = (color == kRed || color == kGreen) ? color! : inkOf(context);
     return Material(
-      color: c.withValues(alpha: isDark(context) ? 0.16 : 0.09),
+      color: c.withValues(alpha: isDark(context) ? 0.16 : 0.07),
       shape: StadiumBorder(side: BorderSide(color: c.withValues(alpha: 0.3))),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -734,7 +742,7 @@ class GroupTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           child: Row(children: [
-            IconSquare(icon, size: 32, color: color == kRed ? const Color(0xFFFF3B30) : rowTint(context, icon)),
+            IconSquare(icon, size: 32, color: color == kRed ? const Color(0xFFFF3B30) : null),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -835,8 +843,8 @@ class SoftButton extends StatelessWidget {
       ink = inkOf(context);
     } else {
       faces = dark
-          ? [const Color(0xFFF6F4EF), const Color(0xFFE6E2DA)]
-          : [const Color(0xFF332B20), const Color(0xFF1F1B14)];
+          ? [const Color(0xFFFFFFFF), const Color(0xFFE5E5EA)]
+          : [const Color(0xFF3A3A3C), const Color(0xFF1C1C1E)];
       ink = dark ? Colors.black : Colors.white;
     }
     final off = onTap == null;
@@ -908,7 +916,7 @@ class PageHead extends StatelessWidget {
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(26),
-              boxShadow: dark ? null : const [BoxShadow(color: Color(0x145A4020), blurRadius: 12, offset: Offset(0, 3))],
+              boxShadow: dark ? null : const [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 3))],
             ),
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Row(mainAxisSize: MainAxisSize.min, children: actions),

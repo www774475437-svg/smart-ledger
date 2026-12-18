@@ -409,7 +409,7 @@ class SettingsScreen extends StatelessWidget {
                       ? GroupCard(children: [
                           GroupTile(
                             icon: CupertinoIcons.hammer_fill,
-                            color: const Color(0xFF6B4E16),
+                            color: const Color(0xFF1C1C1E),
                             title: tr('خانة المطوّر'),
                             subtitle: tr('المشتركون والدخل والاستعمال'),
                             onTap: () => openDev(context),

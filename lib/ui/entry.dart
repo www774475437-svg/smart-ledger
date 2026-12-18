@@ -452,7 +452,7 @@ class _EntryScreenState extends State<EntryScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 3),
                     child: Pulse(
                       child: Material(
-                        color: dark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF3F0E8),
+                        color: dark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF2F2F7),
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
@@ -936,7 +936,7 @@ class _QuickSheetState extends State<_QuickSheet> {
               builder: (context, _) {
                 final left = Ai.I.smartLeft;
                 return Material(
-                  color: const Color(0xFFAF52DE).withValues(alpha: isDark(context) ? 0.22 : 0.10),
+                  color: isDark(context) ? Colors.white.withValues(alpha: 0.10) : const Color(0x0F000000),
                   borderRadius: BorderRadius.circular(18),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(18),
@@ -945,8 +945,8 @@ class _QuickSheetState extends State<_QuickSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                       child: Row(children: [
                         _asking
-                            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: Color(0xFFAF52DE)))
-                            : Icon(_byAi ? CupertinoIcons.checkmark_seal_fill : CupertinoIcons.lightbulb_fill, color: const Color(0xFFAF52DE), size: 22),
+                            ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: inkOf(context)))
+                            : Icon(_byAi ? CupertinoIcons.checkmark_seal_fill : CupertinoIcons.lightbulb_fill, color: inkOf(context), size: 22),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -963,8 +963,8 @@ class _QuickSheetState extends State<_QuickSheet> {
                         if (left != null)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                            decoration: BoxDecoration(color: const Color(0xFFAF52DE).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(11)),
-                            child: Text(tr('بقي {0}', [left]), style: const TextStyle(color: Color(0xFFAF52DE), fontWeight: FontWeight.w700, fontSize: 12)),
+                            decoration: BoxDecoration(color: inkOf(context).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(11)),
+                            child: Text(tr('بقي {0}', [left]), style: TextStyle(color: inkOf(context), fontWeight: FontWeight.w700, fontSize: 12)),
                           ),
                       ]),
                     ),

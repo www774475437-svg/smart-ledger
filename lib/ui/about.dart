@@ -92,7 +92,7 @@ void explain(BuildContext c, String? text) {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xF22A2620) : const Color(0xF21F1B14),
+                  color: dark ? const Color(0xF22C2C2E) : const Color(0xF21C1C1E),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6))],
                 ),

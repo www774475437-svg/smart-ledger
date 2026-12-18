@@ -252,7 +252,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                           margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
-                            color: t.mine ? const Color(0xFF007AFF) : (dark ? const Color(0xFF1C1C1E) : Colors.white),
+                            color: t.mine ? (dark ? Colors.white : const Color(0xFF1C1C1E)) : (dark ? const Color(0xFF1C1C1E) : Colors.white),
                             borderRadius: BorderRadiusDirectional.only(
                               topStart: const Radius.circular(20),
                               topEnd: const Radius.circular(20),
@@ -316,12 +316,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   ),
                   const SizedBox(width: 8),
                   Material(
-                    color: const Color(0xFF007AFF),
+                    color: dark ? Colors.white : const Color(0xFF1C1C1E),
                     shape: const CircleBorder(),
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: _busy ? null : () => _send(),
-                      child: const SizedBox(width: 46, height: 46, child: Icon(CupertinoIcons.arrow_up, color: Colors.white, size: 22)),
+                      child: SizedBox(width: 46, height: 46, child: Icon(CupertinoIcons.arrow_up, color: dark ? Colors.black : Colors.white, size: 22)),
                     ),
                   ),
                 ]),

@@ -122,7 +122,7 @@ class _PlusScreenState extends State<PlusScreen> {
         final gold = p.subscribed;
         final dark = isDark(context);
         // a member's page is gold all through; before, the usual page
-        final bg = gold ? (dark ? const Color(0xFF1C160B) : const Color(0xFFFBF3DE)) : Theme.of(context).scaffoldBackgroundColor;
+        final bg = gold ? (dark ? const Color(0xFF000000) : const Color(0xFFF2F2F7)) : Theme.of(context).scaffoldBackgroundColor;
         return Scaffold(
           backgroundColor: bg,
           body: Stack(children: [
@@ -133,7 +133,7 @@ class _PlusScreenState extends State<PlusScreen> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: dark ? const [Color(0xFF4A3913), Color(0xFF1C160B)] : const [Color(0xFFF1D995), Color(0xFFFBF3DE)],
+                      colors: dark ? const [Color(0xFF2C2C2E), Color(0xFF000000)] : const [Color(0xFFFFFFFF), Color(0xFFF2F2F7)],
                       stops: const [0, 0.42],
                     ),
                   ),
@@ -168,7 +168,7 @@ class _PlusScreenState extends State<PlusScreen> {
                         padding: EdgeInsets.all(gold ? 4 : 0),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(30),
-                          gradient: gold ? const LinearGradient(colors: [Color(0xFFF6E3A6), kGoldDeep]) : null,
+                          gradient: gold ? const LinearGradient(colors: [Color(0xFF48484A), Color(0xFF1C1C1E)]) : null,
                           boxShadow: [BoxShadow(color: kGold.withValues(alpha: gold ? 0.45 : 0.28), blurRadius: 30, offset: const Offset(0, 10))],
                         ),
                         child: ClipRRect(borderRadius: BorderRadius.circular(26), child: Image.asset('assets/images/icon.png', width: 88, height: 88)),
@@ -414,7 +414,7 @@ class _MemberBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(colors: [Color(0xFFE9CD7E), kGoldDeep]),
+          gradient: const LinearGradient(colors: [Color(0xFF48484A), Color(0xFF1C1C1E)]),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(CupertinoIcons.checkmark_seal_fill, size: 15, color: Colors.white),
@@ -459,7 +459,7 @@ class _PlanButton extends StatelessWidget {
             child: Ink(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(28),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD8B55E), kGoldDeep]),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF48484A), Color(0xFF1C1C1E)]),
                 boxShadow: [BoxShadow(color: kGold.withValues(alpha: 0.3), blurRadius: 14, offset: const Offset(0, 5))],
               ),
               child: InkWell(
@@ -581,7 +581,7 @@ class PlusCard extends StatelessWidget {
             : p.launch
                 ? tr('عرض الإطلاق: كل الميزات مفتوحة لك {0} يومًا', [p.launchLeft])
                 : (p.inFree ? tr('ميزات أكثر لمحلّك، وادعم الدفتر') : tr('بلغت حدّ الدفتر المجاني'));
-        final ink = gold ? const Color(0xFF2B1F06) : Colors.white;
+        final ink = gold ? const Color(0xFFFFFFFF) : Colors.white;
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
           child: Pulse(
@@ -600,9 +600,9 @@ class PlusCard extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: AlignmentDirectional.topStart,
                       end: AlignmentDirectional.bottomEnd,
-                      colors: gold ? const [Color(0xFFF6E3A6), Color(0xFFD8B55E), Color(0xFFB08A35)] : const [Color(0xFF123A30), Color(0xFF1E5546), Color(0xFF14302A)],
+                      colors: gold ? const [Color(0xFF3A3A3C), Color(0xFF1C1C1E), Color(0xFF0A0A0A)] : const [Color(0xFF3A3A3C), Color(0xFF1C1C1E), Color(0xFF0A0A0A)],
                     ),
-                    boxShadow: [BoxShadow(color: (gold ? kGold : const Color(0xFF14302A)).withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 6))],
+                    boxShadow: [BoxShadow(color: (gold ? kGold : const Color(0xFF000000)).withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 6))],
                   ),
                   child: Row(children: [
                     Container(
@@ -613,7 +613,7 @@ class PlusCard extends StatelessWidget {
                         color: gold ? Colors.white.withValues(alpha: 0.35) : kGold.withValues(alpha: 0.18),
                         border: Border.all(color: gold ? Colors.white.withValues(alpha: 0.7) : kGoldLight, width: 1.4),
                       ),
-                      child: Icon(gold ? CupertinoIcons.checkmark_seal_fill : CupertinoIcons.heart_fill, color: gold ? const Color(0xFF6B4E12) : kGoldLight, size: 26),
+                      child: Icon(gold ? CupertinoIcons.checkmark_seal_fill : CupertinoIcons.heart_fill, color: gold ? const Color(0xFFFFFFFF) : kGoldLight, size: 26),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -655,7 +655,7 @@ class _Plans extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               color: plus ? null : Theme.of(context).colorScheme.surface,
-              gradient: plus ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1E5546), Color(0xFF123A30)]) : null,
+              gradient: plus ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2C2C2E), Color(0xFF0A0A0A)]) : null,
               border: Border.all(color: plus ? kGold : muted.withValues(alpha: 0.25), width: plus ? 1.6 : 1),
               boxShadow: plus ? [BoxShadow(color: kGold.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6))] : null,
             ),

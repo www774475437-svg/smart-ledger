@@ -340,7 +340,7 @@ class _StatementScreenState extends State<StatementScreen> {
             return;
           }
           await shareReceipt(context, es.last);
-        }, c: const Color(0xFF007AFF)),
+        }),
         b(Icons.send_and_archive_rounded, tr('تلقائي'), () async {
           if (!await needAuto(context) || !mounted) return;
           await showAutoSheet(context, a);
@@ -503,7 +503,7 @@ class _Hero extends StatelessWidget {
             final (lent, paid) = l.lentAndPaid(a.id, main.key);
             if (lent <= 0 || paid <= 0) return const <Widget>[];
             final f = (paid / lent).clamp(0.0, 1.0);
-            final tone = main.value > 0 ? const Color(0xFF34C759) : const Color(0xFF007AFF);
+            final tone = main.value > 0 ? const Color(0xFF34C759) : inkOf(context);
             return <Widget>[
               const SizedBox(height: 12),
               ClipRRect(

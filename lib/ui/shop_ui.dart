@@ -119,11 +119,11 @@ class ShopScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(28),
-                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1E5546), Color(0xFF123A30)]),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C2C2E), Color(0xFF0A0A0A)]),
                   boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 8))],
                 ),
                 child: Row(children: [
-                  PayMark(name.isEmpty ? tr('محلّي') : name, 0xFFC9A24A, size: 58),
+                  PayMark(name.isEmpty ? tr('محلّي') : name, 0xFF3A3A3C, size: 58),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
