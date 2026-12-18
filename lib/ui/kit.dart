@@ -996,16 +996,8 @@ class NameCircle extends StatelessWidget {
   final String name;
   final double size;
   const NameCircle(this.name, {super.key, this.size = 44});
-  static const _tones = [
-    Color(0xFFB08A3E),
-    Color(0xFF3E7C6B),
-    Color(0xFF5B6FA8),
-    Color(0xFFA8605B),
-    Color(0xFF7A5BA8),
-    Color(0xFF4F8AA0),
-    Color(0xFF8A7A4F),
-    Color(0xFF6B8A3E),
-  ];
+  // One calm tone for every name, like the iPhone contacts list: no rainbow of colours.
+  static const _tones = [Color(0xFF8E96A3)];
   @override
   Widget build(BuildContext context) {
     final t = name.trim();
