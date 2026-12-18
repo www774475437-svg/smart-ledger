@@ -7,7 +7,8 @@ import '../l10n/tr.dart';
 import '../services/ai.dart';
 import '../services/plus.dart';
 import 'kit.dart';
-import 'plus_screen.dart' show showPlus;
+import '../data/smart.dart';
+import 'plus_screen.dart' show showPlus, mayWrite, mayAddPerson;
 
 /// «المساعد»: he asks about his book in his own words and gets a short answer: a summary, who is
 /// late, where the money went, a polite reminder to send. It reads the book and never changes it.
@@ -21,14 +22,15 @@ class _AssistantScreenState extends State<AssistantScreen> {
   final _talk = <Turn>[];
   final _t = TextEditingController();
   final _scroll = ScrollController();
+  final _focus = FocusNode();
   bool _busy = false;
 
-  List<String> get _ideas => [
-        tr('لخّص دفتري'),
-        tr('من الأكثر تأخرًا في السداد؟'),
-        if (Ledger.I.cash.isNotEmpty) tr('لخّص صرف هذا الشهر'),
-        tr('من أطالبه أولًا؟'),
-        tr('اكتب رسالة تذكير مهذبة لأكبر دين'),
+  /// What he may ask, in three kinds: about the book, to write in it, and about the app.
+  List<(IconData, Color, String, String)> get _ideas => [
+        (CupertinoIcons.doc_text_fill, const Color(0xFF007AFF), tr('لخّص دفتري'), tr('ما لك وما عليك، ومن عليه أكثر')),
+        (CupertinoIcons.clock_fill, const Color(0xFFFF9500), tr('من الأكثر تأخرًا في السداد؟'), tr('مرتبين بالأقدم حركة')),
+        if (Ledger.I.cash.isNotEmpty) (CupertinoIcons.chart_pie_fill, const Color(0xFF34C759), tr('لخّص صرف هذا الشهر'), tr('على ماذا صرفت من الصندوق')),
+        (CupertinoIcons.chat_bubble_text_fill, const Color(0xFF30B0C7), tr('اكتب رسالة تذكير مهذبة لأكبر دين'), tr('تنسخها وترسلها لزبونك')),
       ];
 
   Future<void> _send([String? ready]) async {
@@ -49,9 +51,110 @@ class _AssistantScreenState extends State<AssistantScreen> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _talk.add(Turn(false, a ?? tr('تعذّر الجواب الآن. تأكد من الإنترنت وحاول بعد قليل.')));
+      _talk.add(a ?? Turn(false, tr('تعذّر الجواب الآن. تأكد من الإنترنت وحاول بعد قليل.')));
     });
     _down();
+  }
+
+  bool _may(Understood x) => x.ready && (x.account != null || x.choices.isEmpty);
+
+  /// Writes in the book the lines the helper made ready, after he pressed «سجّل».
+  Future<void> _save(Turn t) async {
+    if (t.state != 0 || !t.entries.every(_may)) return;
+    if (!await mayWrite(context) || !mounted) return;
+    final l = Ledger.I;
+    for (final u in t.entries) {
+      var acc = u.account ?? l.findByName(u.name);
+      if (acc == null) {
+        if (!await mayAddPerson(context) || !mounted) return;
+        acc = l.addAccount(u.name);
+      }
+      final e = l.addEntry(acc: acc.id, amount: u.amount!, dir: u.dir!, cur: u.cur ?? acc.cur, note: u.note);
+      Ledger.onNewLine?.call(e);
+    }
+    if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    setState(() => t.state = 1);
+    toast(context, t.entries.length > 1 ? tr('سُجّلت {0} قيود', [t.entries.length]) : tr('سُجّل القيد'));
+  }
+
+  Widget _card(Turn t) {
+    final dark = isDark(context);
+    final muted = mutedOf(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: dark ? const Color(0xFF1C1C1E) : Colors.white, borderRadius: BorderRadius.circular(20)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (i, u) in t.entries.indexed) ...[
+          if (i > 0) Divider(height: 18, color: muted.withValues(alpha: 0.2)),
+          Row(children: [
+            NameCircle(u.name.isEmpty ? '؟' : u.name, size: 34),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(u.name.isEmpty ? tr('لم أعرف الاسم') : (u.account != null ? u.name : tr('{0} (جديد)', [u.name])), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                if (u.note.isNotEmpty) Text(u.note, style: TextStyle(color: muted, fontSize: 13)),
+              ]),
+            ),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(u.amount == null ? '—' : '${money(u.amount!)} ${curName(u.cur ?? (u.account?.cur ?? Ledger.I.defaultCur))}',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: u.dir == null ? null : (u.dir! > 0 ? kGreen : kRed))),
+              Text(u.dir == null ? '—' : (u.dir! > 0 ? tr('عنده لي') : tr('عندي له')), style: TextStyle(color: muted, fontSize: 12.5)),
+            ]),
+          ]),
+          if (t.state == 0 && u.account == null && u.choices.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(spacing: 8, runSpacing: 6, children: [
+                Padding(padding: const EdgeInsets.only(top: 7), child: Text(tr('هل تقصد؟'), style: const TextStyle(fontWeight: FontWeight.w700, color: kGoldDeep, fontSize: 13))),
+                for (final a in u.choices)
+                  ActionChip(
+                    label: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    shape: const StadiumBorder(),
+                    onPressed: () => setState(() {
+                      u.account = a;
+                      u.newName = null;
+                    }),
+                  ),
+                ActionChip(
+                  avatar: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                  label: Text(tr('حساب جديد: {0}', [u.newName ?? ''])),
+                  shape: const StadiumBorder(),
+                  onPressed: () => setState(() => u.choices = const []),
+                ),
+              ]),
+            ),
+        ],
+        const SizedBox(height: 12),
+        if (t.state == 1)
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(CupertinoIcons.checkmark_circle_fill, color: kGreen, size: 20),
+            const SizedBox(width: 6),
+            Text(tr('سُجّل في الدفتر'), style: const TextStyle(color: kGreen, fontWeight: FontWeight.w700)),
+          ])
+        else if (t.state == 2)
+          Center(child: Text(tr('أُلغي'), style: TextStyle(color: muted, fontWeight: FontWeight.w600)))
+        else
+          Row(children: [
+            Expanded(
+              child: SoftButton(
+                label: t.entries.length > 1 ? tr('سجّل القيود ({0})', [t.entries.length]) : tr('سجّل الآن'),
+                icon: Icons.check_rounded,
+                color: kGreen,
+                onTap: t.entries.every(_may) ? () => _save(t) : null,
+              ),
+            ),
+            const SizedBox(width: 10),
+            SoftButton(label: tr('إلغاء'), soft: true, onTap: () => setState(() => t.state = 2)),
+          ]),
+        if (t.state == 0 && !t.entries.every((u) => u.ready))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(tr('ينقص القيد اسم أو مبلغ أو اتجاه. اكتبه لي كاملًا.'), style: const TextStyle(color: kGoldDeep, fontWeight: FontWeight.w600, fontSize: 13)),
+          ),
+      ]),
+    );
   }
 
   void _down() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -62,6 +165,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   void dispose() {
     _t.dispose();
     _scroll.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -94,41 +198,48 @@ class _AssistantScreenState extends State<AssistantScreen> {
             Expanded(
               child: ListView(
                 controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                padding: EdgeInsets.fromLTRB(_talk.isEmpty ? 0 : 16, 10, _talk.isEmpty ? 0 : 16, 16),
                 children: [
                   if (_talk.isEmpty) ...[
-                    const SizedBox(height: 18),
-                    const Center(child: IconSquare(CupertinoIcons.lightbulb_fill, size: 64, color: Color(0xFFAF52DE))),
-                    const SizedBox(height: 14),
-                    Text(tr('اسأل عن دفترك'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
-                    Text(tr('يلخّص لك الدفتر، ويخبرك من تأخر ومن تطالبه أولًا، ويكتب لك رسالة التذكير. يقرأ دفترك ولا يغيّر فيه شيئًا.'),
-                        textAlign: TextAlign.center, style: TextStyle(color: muted, height: 1.65, fontSize: 14)),
-                    const SizedBox(height: 18),
-                    for (final q in _ideas)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Material(
-                          color: dark ? const Color(0xFF1C1C1E) : Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: () => _send(q),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                              child: Row(children: [
-                                Expanded(child: Text(q, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5))),
-                                Icon(uiRtl ? CupertinoIcons.arrow_up_left : CupertinoIcons.arrow_up_right, size: 17, color: muted),
-                              ]),
-                            ),
-                          ),
-                        ),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 4, end: 4, top: 6, bottom: 2),
+                      child: Text(tr('يجيبك من دفترك، ويسجّل لك القيد، ويشرح لك التطبيق. ولا يُكتب شيء في الدفتر حتى تضغط «سجّل».'),
+                          style: TextStyle(color: muted, height: 1.6, fontSize: 14)),
+                    ),
+                    GroupCard(title: tr('اسأل عن دفترك'), children: [
+                      for (final q in _ideas)
+                        GroupTile(icon: q.$1, color: q.$2, title: q.$3, subtitle: q.$4, onTap: () => _send(q.$3)),
+                    ]),
+                    GroupCard(title: tr('سجّل بالكلام'), children: [
+                      GroupTile(
+                        icon: CupertinoIcons.pencil,
+                        color: kGoldDeep,
+                        title: tr('أضف عند محمد 600 ريال'),
+                        subtitle: tr('اكتب القيد كما تقوله، فيجهّزه لك لتراجعه وتسجّله'),
+                        onTap: () {
+                          _t.text = '${tr('أضف عند')} ';
+                          _t.selection = TextSelection.collapsed(offset: _t.text.length);
+                          _focus.requestFocus();
+                        },
                       ),
-                    const SizedBox(height: 10),
-                    Text(tr('ليجيبك، تُرسل خلاصة قصيرة من دفترك مع سؤالك إلى خدمة الذكاء الاصطناعي من Google، ولا تُحفظ المحادثة عندنا.'),
-                        textAlign: TextAlign.center, style: TextStyle(color: muted, height: 1.6, fontSize: 12)),
+                    ]),
+                    GroupCard(title: tr('اسأل عن التطبيق'), children: [
+                      GroupTile(
+                        icon: CupertinoIcons.paperplane_fill,
+                        color: const Color(0xFF5856D6),
+                        title: tr('كيف أرسل رسالة تلقائية للزبون؟'),
+                        subtitle: tr('يدلّك على الزر ومكانه خطوة خطوة'),
+                        onTap: () => _send(tr('كيف أرسل رسالة تلقائية للزبون؟')),
+                      ),
+                    ]),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 20, end: 20, top: 4),
+                      child: Text(tr('ليجيبك، تُرسل خلاصة قصيرة من دفترك مع سؤالك إلى خدمة الذكاء الاصطناعي من Google، ولا تُحفظ المحادثة عندنا.'),
+                          style: TextStyle(color: muted, height: 1.6, fontSize: 12)),
+                    ),
                   ],
-                  for (final t in _talk)
+                  for (final t in _talk) ...[
+                    if (t.text.isNotEmpty)
                     Align(
                       alignment: t.mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
                       child: GestureDetector(
@@ -153,6 +264,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         ),
                       ),
                     ),
+                    if (t.entries.isNotEmpty) _card(t),
+                  ],
                   if (_busy)
                     Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -185,13 +298,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       padding: const EdgeInsetsDirectional.only(start: 16, end: 6),
                       child: TextField(
                         controller: _t,
+                        focusNode: _focus,
                         minLines: 1,
                         maxLines: 4,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _send(),
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                         decoration: InputDecoration(
-                            hintText: tr('اسأل عن دفترك…'),
+                            hintText: tr('اسأل، أو اكتب قيدًا…'),
                             filled: false,
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,

@@ -671,8 +671,12 @@ class _QuickSheetState extends State<_QuickSheet> {
 
   void _read(String v) => setState(() {
         _u = v.trim().isEmpty ? null : understand(v, Ledger.I);
+        _rest = [];
         _byAi = false;
       });
+
+  /// The other lines of the same sentence, when he said several («… وكذلك أضف عنده 70 دولار»).
+  List<Understood> _rest = [];
 
   bool _asking = false, _byAi = false;
 
@@ -687,10 +691,12 @@ class _QuickSheetState extends State<_QuickSheet> {
       return;
     }
     setState(() => _asking = true);
-    final u = await Ai.I.understandLine(text);
+    final got = await Ai.I.understandLine(text);
+    final u = got == null ? null : got.first;
     if (!mounted) return;
     setState(() {
       _asking = false;
+      if (got != null) _rest = got.sublist(1);
       if (u != null) {
         // what the book itself read stays where the model left a gap
         final old = _u;
@@ -706,23 +712,41 @@ class _QuickSheetState extends State<_QuickSheet> {
 
   bool _writing = false;
 
+  /// A line may be saved when it is whole and its account is settled.
+  bool _may(Understood x) => x.ready && (x.account != null || x.choices.isEmpty);
+
   Future<void> _write() async {
-    final u = _u;
-    if (u == null || !u.ready) return;
+    final first = _u;
+    if (first == null) return;
+    final all = [first, ..._rest];
+    if (!all.every(_may)) return;
     final l = Ledger.I;
-    var found = u.account ?? l.findByName(u.name);
-    if (found == null) {
-      if (!await mayAddPerson(context) || !mounted) return;
-      found = l.addAccount(u.name);
+    Account? shown;
+    var cur = '';
+    for (final u in all) {
+      var found = u.account ?? l.findByName(u.name);
+      if (found == null) {
+        if (!await mayAddPerson(context) || !mounted) return;
+        found = l.addAccount(u.name);
+      }
+      final c = u.cur ?? found.cur;
+      final e = l.addEntry(acc: found.id, amount: u.amount!, dir: u.dir!, cur: c, note: u.note);
+      Ledger.onNewLine?.call(e);
+      Plus.I.used('smart');
+      if (shown == null) {
+        shown = found;
+        cur = c;
+      }
     }
-    final acc = found;
-    final cur = u.cur ?? acc.cur;
-    final e = l.addEntry(acc: acc.id, amount: u.amount!, dir: u.dir!, cur: cur, note: u.note);
-    Ledger.onNewLine?.call(e);
-    Plus.I.used('smart');
+    if (!mounted || shown == null) return;
+    final acc = shown;
     HapticFeedback.mediumImpact();
     final b = l.balances(acc.id)[cur] ?? 0;
-    toast(context, tr('سُجّل لـ{0} • {1}', [acc.name, b == 0 ? tr('الحساب خالص') : '${balanceWords(b)} ${money(b.abs())} ${curName(cur)}']));
+    toast(
+        context,
+        all.length > 1
+            ? tr('سُجّلت {0} قيود', [all.length])
+            : tr('سُجّل لـ{0} • {1}', [acc.name, b == 0 ? tr('الحساب خالص') : '${balanceWords(b)} ${money(b.abs())} ${curName(cur)}']));
     // straight to that account's statement, to see the line landed in the right place
     final nav = Navigator.of(context);
     nav.pop();
@@ -876,18 +900,25 @@ class _QuickSheetState extends State<_QuickSheet> {
             ]),
           ],
           if (u != null) ...[
-            SizedBox(height: 12),
-            Container(
-              padding: EdgeInsets.all(14),
-              decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(22)),
-              child: Column(children: [
-                line(Icons.person_rounded, tr('الحساب'), u.account != null ? u.name : (u.name.isEmpty ? '' : tr('{0} (جديد)', [u.name]))),
-                line(Icons.payments_rounded, tr('المبلغ'), u.amount == null ? '' : '${money(u.amount!)} ${curName(u.cur ?? (u.account?.cur ?? Ledger.I.defaultCur))}'),
-                line(Icons.swap_vert_rounded, tr('الاتجاه'), u.dir == null ? '' : (u.dir! > 0 ? tr('عنده لي') : tr('عندي له')),
-                    c: u.dir == null ? null : (u.dir! > 0 ? kGreen : kRed)),
-                line(Icons.notes_rounded, tr('التفاصيل'), u.note),
-              ]),
-            ),
+            for (final (i, x) in [u, ..._rest].indexed) ...[
+              SizedBox(height: 12),
+              Container(
+                padding: EdgeInsets.all(14),
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(22)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (_rest.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(tr('القيد {0}', [i + 1]), style: TextStyle(color: toneOf(context), fontWeight: FontWeight.w700, fontSize: 13)),
+                    ),
+                  line(Icons.person_rounded, tr('الحساب'), x.account != null ? x.name : (x.name.isEmpty ? '' : tr('{0} (جديد)', [x.name]))),
+                  line(Icons.payments_rounded, tr('المبلغ'), x.amount == null ? '' : '${money(x.amount!)} ${curName(x.cur ?? (x.account?.cur ?? Ledger.I.defaultCur))}'),
+                  line(Icons.swap_vert_rounded, tr('الاتجاه'), x.dir == null ? '' : (x.dir! > 0 ? tr('عنده لي') : tr('عندي له')),
+                      c: x.dir == null ? null : (x.dir! > 0 ? kGreen : kRed)),
+                  line(Icons.notes_rounded, tr('التفاصيل'), x.note),
+                ]),
+              ),
+            ],
             if (!u.ready)
               Padding(
                 padding: EdgeInsets.only(top: 8),
@@ -918,8 +949,16 @@ class _QuickSheetState extends State<_QuickSheet> {
                             : Icon(_byAi ? CupertinoIcons.checkmark_seal_fill : CupertinoIcons.lightbulb_fill, color: const Color(0xFFAF52DE), size: 22),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(_asking ? tr('يفهم الجملة…') : (_byAi ? tr('فهمها الذكاء الاصطناعي، راجعها ثم سجّل') : tr('افهمها بالذكاء الاصطناعي')),
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(_asking ? tr('يفهم الجملة…') : (_byAi ? tr('فهمها الذكاء الاصطناعي، راجعها ثم سجّل') : tr('افهمها بالذكاء الاصطناعي')),
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                            if (!_asking && !_byAi)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(tr('إن لم تُفهم جملتك كما تريد اضغط هنا: يقرؤها الذكاء الاصطناعي فيعرف الاسم والمبلغ والعملة، ويفصل القيود إن قلت أكثر من قيد.'),
+                                    style: TextStyle(color: mutedOf(context), fontSize: 11.5, height: 1.5, fontWeight: FontWeight.w500)),
+                              ),
+                          ]),
                         ),
                         if (left != null)
                           Container(
@@ -938,10 +977,10 @@ class _QuickSheetState extends State<_QuickSheet> {
           Row(children: [
             Expanded(
               child: SoftButton(
-                label: tr('سجّل الآن'),
+                label: _rest.isEmpty ? tr('سجّل الآن') : tr('سجّل القيود ({0})', [_rest.length + 1]),
                 icon: Icons.check_rounded,
                 color: u?.dir == null ? null : (u!.dir! > 0 ? kGreen : kRed),
-                onTap: ((u?.ready ?? false) && (u!.account != null || u.choices.isEmpty)) ? _write : null,
+                onTap: (u != null && [u, ..._rest].every(_may)) ? _write : null,
               ),
             ),
             SizedBox(width: 10),
