@@ -73,7 +73,10 @@ class Ai extends ChangeNotifier {
   }
 
   /// Offered at all: the developer turned it on, and he is in his account.
-  bool get on => demo || (Plus.aiOn && FirebaseAuth.instance.currentUser != null);
+  /// On the iPhone, the iPad and Android: there the app can prove itself to the server.
+  bool get _can => !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android);
+
+  bool get on => demo || (_can && Plus.aiOn && FirebaseAuth.instance.currentUser != null);
 
   /// How many lines he may still have read this month; null for a member (no count shown).
   int? get smartLeft {

@@ -47,9 +47,9 @@ class Plus extends ChangeNotifier {
     final m = (linesLeft / (written / days) / 30).round();
     return m < 1 ? 1 : m;
   }
-  /// The helper that reads lines and answers questions (Gemini through Firebase): off until the
-  /// developer turns it on («meta/config»: ai, aiModels, aiSmart, aiChat, aiDay).
-  static bool aiOn = false;
+  /// The helper that reads lines and answers questions (Gemini through Firebase): on unless the
+  /// developer turns it off («meta/config»: ai: false; and aiModels, aiSmart, aiChat, aiDay).
+  static bool aiOn = true;
   static List<String> aiModels = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-3.1-flash-lite'];
   /// A non-member's tries: lines read in a month, and questions asked in a day.
   static int aiSmartFree = 70;
@@ -329,7 +329,7 @@ class Plus extends ChangeNotifier {
         }
         freeAuto = (m['freeAuto'] as num?)?.toInt() ?? freeAuto;
         final p = await SharedPreferences.getInstance();
-        aiOn = m['ai'] == true;
+        aiOn = m['ai'] != false;
         if (m['aiModels'] is List && (m['aiModels'] as List).isNotEmpty) aiModels = [for (final x in m['aiModels'] as List) '$x'];
         aiSmartFree = (m['aiSmart'] as num?)?.toInt() ?? aiSmartFree;
         aiChatFree = (m['aiChat'] as num?)?.toInt() ?? aiChatFree;

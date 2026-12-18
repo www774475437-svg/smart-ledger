@@ -42,6 +42,7 @@ p.write_bytes(plistlib.dumps(d))
 <plist version="1.0"><dict>
 <key>com.apple.developer.applesignin</key><array><string>Default</string></array>
 <key>aps-environment</key><string>production</string>
+<key>com.apple.developer.devicecheck.appattest-environment</key><string>production</string>
 <key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)com.abualathari.smartLedger</string><string>$(AppIdentifierPrefix)com.abualathari.ledgerShare</string></array>
 </dict></plist>
 ''')

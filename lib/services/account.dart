@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -81,6 +82,15 @@ class Account extends ChangeNotifier {
     number = p.getInt('acc_num') ?? 0;
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: kIsWeb ? _web : (onApple ? _ios : _android));
+      // the proof that a request comes from this app itself (the helper's server asks for it)
+      if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+        try {
+          await FirebaseAppCheck.instance.activate(
+              providerAndroid: const AndroidPlayIntegrityProvider(), providerApple: const AppleAppAttestWithDeviceCheckFallbackProvider());
+        } catch (e) {
+          debugPrint('app check: $e');
+        }
+      }
       ready = true;
       user = FirebaseAuth.instance.currentUser;
       FirebaseAuth.instance.authStateChanges().listen(_onUser);
