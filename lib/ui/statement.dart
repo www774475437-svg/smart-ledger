@@ -329,7 +329,7 @@ class _StatementScreenState extends State<StatementScreen> {
           final ok = await sendWhatsApp(statementText(a), phone: a.phone);
           if (!ok && mounted) toast(context, tr('تعذّر فتح واتساب'), bad: true);
         }, c: const Color(0xFF25A35A)),
-        b(Icons.picture_as_pdf_rounded, 'PDF', () => makeAndSharePdf(context, () => statementPdf(a, from: _from), tr('كشف حساب {0}', [a.name])), c: const Color(0xFFD9542B)),
+        b(Icons.picture_as_pdf_rounded, 'PDF', () => makeAndSharePdf(context, () => statementPdf(a, from: _from), tr('كشف حساب {0}', [a.name]))),
         b(CupertinoIcons.bell_circle_fill, tr('ذكّره'), () => _remindSheet(a), c: kGoldDeep),
         b(CupertinoIcons.alarm, tr('تنبيه'), () => addReminderFlow(context, a)),
         b(CupertinoIcons.arrow_right_arrow_left, tr('تحويل'), () => openTransfer(context, from: a)),

@@ -132,7 +132,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 if (!l.hints.contains('quick2'))
                   HintCard(
                     icon: Icons.lightbulb_rounded,
-                    text: tr('زر الذهب في الأسفل يكتب قيدًا جديدًا، وزر المصباح في الأعلى بجانب البحث يكتب القيد كما تتكلم: «عند محمد علي قاسم المعزبي 50 دولار حق الباقة».'),
+                    text: tr('زر + في الأسفل يكتب قيدًا جديدًا، وزر المصباح في الأعلى بجانب البحث يكتب القيد كما تتكلم: «عند محمد علي قاسم المعزبي 50 دولار حق الباقة».'),
                     onClose: () => l.seeHint('quick2'),
                   ),
                 if (ins.isNotEmpty) _Insights(ins),
@@ -210,7 +210,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
         SizedBox(height: 8),
         if (!searched && !_archived)
-          Text(tr('ابدأ بقيدك الأول من زر الذهب في الأسفل،\nأو أنشئ حسابًا من هنا.'),
+          Text(tr('ابدأ بقيدك الأول من زر + في الأسفل،\nأو أنشئ حسابًا من هنا.'),
               textAlign: TextAlign.center, style: TextStyle(color: mutedOf(context), height: 1.7)),
         if (!searched && !_archived) ...[
           SizedBox(height: 18),
