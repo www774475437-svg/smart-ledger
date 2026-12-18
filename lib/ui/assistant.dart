@@ -202,7 +202,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 children: [
                   if (_talk.isEmpty) ...[
                     Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 4, end: 4, top: 6, bottom: 2),
+                      padding: const EdgeInsetsDirectional.only(start: 20, end: 20, top: 6, bottom: 2),
                       child: Text(tr('يجيبك من دفترك، ويسجّل لك القيد، ويشرح لك التطبيق. ولا يُكتب شيء في الدفتر حتى تضغط «سجّل».'),
                           style: TextStyle(color: muted, height: 1.6, fontSize: 14)),
                     ),
