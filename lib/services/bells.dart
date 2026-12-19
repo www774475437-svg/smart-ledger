@@ -27,7 +27,7 @@ class Bells {
     if (!_phone) return false;
     try {
       tzd.initializeTimeZones();
-      await _n.initialize(const InitializationSettings(
+      await _n.initialize(settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
       ));
@@ -85,11 +85,11 @@ class Bells {
             ? '${r.note.isEmpty ? tr('القسط') : r.note}: ${money(r.amount!)} ${curName(r.cur ?? l.defaultCur)}'
             : (r.note.isEmpty ? tr('موعد تذكيره اليوم') : r.note);
         await _n.zonedSchedule(
-          id++,
-          a.name,
-          what,
-          tz.TZDateTime.from(d.toUtc(), tz.UTC),
-          details,
+          id: id++,
+          title: a.name,
+          body: what,
+          scheduledDate: tz.TZDateTime.from(d.toUtc(), tz.UTC),
+          notificationDetails: details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );
       }
