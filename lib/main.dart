@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/ledger.dart';
 import 'l10n/tr.dart';
+import 'services/bells.dart';
 import 'services/account.dart' as me;
 import 'services/cloud.dart';
 import 'services/widgets.dart';
@@ -51,6 +52,8 @@ Future<void> main() async {
   await Ledger.I.load();
   await History.load();
   Ledger.I.runRepeats();
+  Ledger.onPlan = Bells.I.soon;
+  Bells.I.soon();
   await Logos.I.load();
   if (!Ledger.I.welcomed && Ledger.I.entries.isNotEmpty) Ledger.I.welcomed = true;
   // the website opened with «?shot=accounts&lang=en»: a made-up book, opened on one screen, to take

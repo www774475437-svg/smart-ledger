@@ -31,6 +31,10 @@ if kts.exists():
     # the release check of the libraries is not needed here and can crash on some plugins
     if 'checkReleaseBuilds' not in s:
         s = re.sub(r'^(\s*)defaultConfig\s*\{', r'\1lint {\n\1    checkReleaseBuilds = false\n\1    abortOnError = false\n\1}\n\n\1defaultConfig {', s, count=1, flags=re.M)
+    # the phone's own reminders (flutter_local_notifications) need the newer Java library
+    if 'isCoreLibraryDesugaringEnabled' not in s:
+        s = re.sub(r'compileOptions\s*\{', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', s, count=1)
+        s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
     kts.write_text(s)
 elif groovy.exists():
     s = groovy.read_text()
@@ -51,6 +55,9 @@ elif groovy.exists():
     s = re.sub(r'minSdkVersion\s+flutter\.minSdkVersion', 'minSdkVersion 23', s)
     if 'checkReleaseBuilds' not in s:
         s = re.sub(r'^(\s*)defaultConfig\s*\{', r'\1lintOptions {\n\1    checkReleaseBuilds false\n\1    abortOnError false\n\1}\n\n\1defaultConfig {', s, count=1, flags=re.M)
+    if 'coreLibraryDesugaringEnabled' not in s:
+        s = re.sub(r'compileOptions\s*\{', 'compileOptions {\n        coreLibraryDesugaringEnabled true', s, count=1)
+        s += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
     groovy.write_text(s)
 
 man = app / 'src/main/AndroidManifest.xml'
@@ -72,6 +79,20 @@ if 'android.speech.RecognitionService' not in m:
         m = m.replace('<queries>', '<queries>\n        <intent><action android:name="android.speech.RecognitionService"/></intent>', 1)
     else:
         m = m.replace('</manifest>', '    <queries>\n        <intent><action android:name="android.speech.RecognitionService"/></intent>\n    </queries>\n</manifest>', 1)
+# reminders that ring on their day, and again after the phone restarts
+if 'ScheduledNotificationReceiver' not in m:
+    m = re.sub(r'(<manifest[^>]*>)', r'\1\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n'
+               r'    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>', m, count=1)
+    m = m.replace('</application>',
+                  '    <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n'
+                  '        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n'
+                  '            <intent-filter>\n'
+                  '                <action android:name="android.intent.action.BOOT_COMPLETED"/>\n'
+                  '                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>\n'
+                  '                <action android:name="android.intent.action.QUICKBOOT_POWERON" />\n'
+                  '                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>\n'
+                  '            </intent-filter>\n'
+                  '        </receiver>\n    </application>', 1)
 man.write_text(m)
 
 # the fingerprint lock needs the app's screen to be a FragmentActivity

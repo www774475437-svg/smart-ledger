@@ -653,10 +653,14 @@ class Ledger extends ChangeNotifier {
     final sp = _sp ?? await SharedPreferences.getInstance();
     await sp.setString(_key, jsonEncode(toJson()));
     onSaved?.call();
+    onPlan?.call();
   }
 
   /// Told after each save (keeping the book in his account listens here).
   static void Function()? onSaved;
+
+  /// Told after each save too: the reminders are planned again on the phone.
+  static void Function()? onPlan;
 
   void savePrefs() {
     notifyListeners();
