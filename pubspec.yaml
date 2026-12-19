@@ -34,8 +34,8 @@ dependencies:
   in_app_purchase: ^3.2.0
   video_player: ^2.9.2
   in_app_purchase_android: any
-  image: ^4.2.0
-  archive: any
+  image: '>=4.12.0 <5.0.0'
+  archive: '>=4.5.0 <5.0.0'
   home_widget: ^0.7.0
   flutter_local_notifications: ^19.5.0
   timezone: ^0.10.0
