@@ -618,34 +618,43 @@ class IconSquare extends StatelessWidget {
   const IconSquare(this.icon, {super.key, this.color, this.size = 42});
   @override
   Widget build(BuildContext context) {
-    final dark = isDark(context);
-    // a clear glass tile with a black (or white) sign, one look on every page; red only for what deletes
-    final red = color != null && (color!.toARGB32() == 0xFFFF3B30 || color!.toARGB32() == kRed.toARGB32());
-    final sign = red ? const Color(0xFFFF3B30) : inkOf(context);
+    // a filled rounded tile with a white sign, like the rows of the iPhone's settings
+    var c = color ?? rowTint(context, icon);
+    // a tile never takes the colour of the words (black or white): it takes the colour of its meaning
+    if (c == inkOf(context) || c == toneOf(context)) c = rowTint(context, icon);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: red
-              ? [const Color(0xFFFF3B30).withValues(alpha: dark ? 0.24 : 0.12), const Color(0xFFFF3B30).withValues(alpha: dark ? 0.16 : 0.08)]
-              : dark
-                  ? [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.09)]
-                  : [const Color(0xFFF4F4F6), const Color(0xFFE9E9EE)],
-        ),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(c, Colors.white, 0.10)!, c]),
         borderRadius: BorderRadius.circular(size * 0.27),
-        border: Border.all(color: dark ? Colors.white.withValues(alpha: 0.10) : Colors.white, width: 1),
       ),
-      child: Icon(icon, color: sign, size: size * 0.54),
+      child: Icon(icon, color: Colors.white, size: size * 0.58),
     );
   }
 }
 
-/// Each row's tile takes its own colour from one family, the same for the same icon wherever it
-/// shows, so a page of rows is not all one colour. Red stays for what deletes.
-Color rowTint(BuildContext context, IconData icon) => inkOf(context);
+/// The iPhone's own way: each tile has a colour by what it means, from Apple's few system colours —
+/// gray for the book's own things, blue for the look and the internet, green for money and safety,
+/// orange for the shop and the membership, red for alerts and deleting. The same icon is the same
+/// colour on every page.
+final Map<IconData, int> _meaning = {
+  for (final i in [CupertinoIcons.paintbrush, CupertinoIcons.globe, CupertinoIcons.cloud_upload, CupertinoIcons.link, CupertinoIcons.share,
+    CupertinoIcons.person_fill, CupertinoIcons.person_crop_circle_fill, CupertinoIcons.person_add_solid, CupertinoIcons.square_arrow_right,
+    CupertinoIcons.paperplane_fill, CupertinoIcons.paperplane, CupertinoIcons.question_circle, CupertinoIcons.building_2_fill,
+    CupertinoIcons.photo, CupertinoIcons.photo_fill, CupertinoIcons.doc_text_fill, CupertinoIcons.play_rectangle_fill]) i: 0xFF007AFF,
+  for (final i in [CupertinoIcons.money_dollar_circle, CupertinoIcons.creditcard_fill, CupertinoIcons.checkmark_shield, CupertinoIcons.checkmark_shield_fill,
+    CupertinoIcons.lock_shield, CupertinoIcons.chat_bubble_2_fill, CupertinoIcons.phone_fill, CupertinoIcons.phone, CupertinoIcons.hand_thumbsup,
+    Icons.payments_rounded, Icons.fingerprint_rounded, CupertinoIcons.arrow_down_left]) i: 0xFF34C759,
+  for (final i in [CupertinoIcons.lightbulb, CupertinoIcons.lightbulb_fill, Icons.lightbulb_rounded, CupertinoIcons.bag_fill, CupertinoIcons.checkmark_seal,
+    CupertinoIcons.checkmark_seal_fill, CupertinoIcons.pencil, Icons.storefront_rounded, Icons.verified_rounded]) i: 0xFFFF9500,
+  for (final i in [CupertinoIcons.app_badge, CupertinoIcons.bell, CupertinoIcons.bell_fill, CupertinoIcons.calendar, CupertinoIcons.trash,
+    CupertinoIcons.delete, CupertinoIcons.delete_solid, CupertinoIcons.clock_fill, CupertinoIcons.arrow_up_right]) i: 0xFFFF3B30,
+  CupertinoIcons.heart_fill: 0xFFFF2D55,
+  for (final i in [CupertinoIcons.person_2_fill, CupertinoIcons.person_3_fill, CupertinoIcons.waveform, CupertinoIcons.mic]) i: 0xFF5856D6,
+};
+
+Color rowTint(BuildContext context, IconData icon) => Color(_meaning[icon] ?? 0xFF8E8E93);
 
 /// A small rounded button with a word, for the tops of pages, all of one look.
 class TopPill extends StatelessWidget {
@@ -742,7 +751,7 @@ class GroupTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           child: Row(children: [
-            IconSquare(icon, size: 32, color: color == kRed ? const Color(0xFFFF3B30) : null),
+            IconSquare(icon, size: 32, color: color == kRed ? const Color(0xFFFF3B30) : rowTint(context, icon)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

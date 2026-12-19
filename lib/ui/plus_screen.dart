@@ -390,7 +390,7 @@ class _Feature extends StatelessWidget {
         child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 13),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          IconSquare(icon, color: toneOf(context)),
+          IconSquare(icon),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

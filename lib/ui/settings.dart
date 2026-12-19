@@ -518,7 +518,7 @@ class _CurrenciesScreen extends StatelessWidget {
           GroupCard(children: [
             for (final c in l.currencies)
               ListTile(
-                leading: IconSquare(Icons.payments_rounded, color: c == l.defaultCur ? kGoldDeep : null),
+                leading: IconSquare(Icons.payments_rounded, color: c == l.defaultCur ? const Color(0xFF34C759) : null),
                 title: Text(curName(c), style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: c == l.defaultCur ? Text(tr('الأساسية'), style: TextStyle(color: kGoldDeep, fontWeight: FontWeight.w600)) : null,
                 trailing: Builder(

@@ -835,7 +835,7 @@ class _QuickSheetState extends State<_QuickSheet> {
                   width: 40, height: 5, decoration: BoxDecoration(color: mutedOf(context).withValues(alpha: 0.4), borderRadius: BorderRadius.circular(3)))),
           SizedBox(height: 14),
           Row(children: [
-            IconSquare(Icons.lightbulb_rounded, color: kGoldDeep, size: 38),
+            IconSquare(Icons.lightbulb_rounded, size: 38),
             SizedBox(width: 10),
             Expanded(child: Text(tr('اكتب كما تتكلم'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
           ]),

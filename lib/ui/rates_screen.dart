@@ -119,7 +119,7 @@ class _RatesScreenState extends State<RatesScreen> {
               children: [
                 for (final c in l.currencies)
                   ListTile(
-                    leading: IconSquare(Icons.payments_rounded, color: r.isManual(c) ? kGoldDeep : null),
+                    leading: IconSquare(Icons.payments_rounded, color: r.isManual(c) ? const Color(0xFFFF9500) : null),
                     title: Text(curName(c), style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(
                       r.isManual(c) ? tr('سعر كتبته أنت') : (r.perDollar(c) == null ? tr('غير معروف، اضغط لتكتبه') : tr('من الإنترنت')),

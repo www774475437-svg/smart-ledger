@@ -295,7 +295,7 @@ class WorkShopsScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 26, 24, 10),
                   child: Column(children: [
-                    const IconSquare(CupertinoIcons.building_2_fill, size: 64, color: Color(0xFF30B0C7)),
+                    IconSquare(CupertinoIcons.building_2_fill, size: 64),
                     const SizedBox(height: 18),
                     SoftButton(label: tr('انضم برمز'), icon: CupertinoIcons.number, onTap: () => _join(context)),
                   ]),
